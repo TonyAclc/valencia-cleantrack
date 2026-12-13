@@ -149,20 +149,21 @@ class DriverController extends Controller
         if (RouteStop::count() === 0) {
             foreach ($units as $u) {
                 foreach ($u['stops'] as $idx => $s) {
-                    RouteStop::create([
-                        'truck_code' => $u['id'],
-                        'stop_key' => $s['id'],
-                        'sort_order' => $idx + 1,
-                        'barangay' => $s['barangay'],
-                        'checkpoint' => $s['checkpoint'],
-                        'lat' => $s['lat'],
-                        'lng' => $s['lng'],
-                        'est_tons' => $s['est_tons'],
-                        'eta' => $s['eta'] ?? null,
-                        'done' => (bool) ($s['done'] ?? false),
-                        'done_at' => $s['done_at'] ?? null,
-                        'is_landfill' => (bool) ($s['is_landfill'] ?? false),
-                    ]);
+                    RouteStop::updateOrCreate(
+                        ['truck_code' => $u['id'], 'stop_key' => $s['id']],
+                        [
+                            'sort_order' => $idx + 1,
+                            'barangay' => $s['barangay'],
+                            'checkpoint' => $s['checkpoint'],
+                            'lat' => $s['lat'],
+                            'lng' => $s['lng'],
+                            'est_tons' => $s['est_tons'],
+                            'eta' => $s['eta'] ?? null,
+                            'done' => (bool) ($s['done'] ?? false),
+                            'done_at' => $s['done_at'] ?? null,
+                            'is_landfill' => (bool) ($s['is_landfill'] ?? false),
+                        ]
+                    );
                 }
             }
         }
