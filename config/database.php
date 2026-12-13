@@ -84,20 +84,32 @@ return [
             ]) : [],
         ],
 
-        'pgsql' => [
-            'driver' => 'pgsql',
-            'url' => env('DB_URL'),
-            'host' => env('DB_HOST', '127.0.0.1'),
-            'port' => env('DB_PORT', '5432'),
-            'database' => env('DB_DATABASE', 'laravel'),
-            'username' => env('DB_USERNAME', 'root'),
-            'password' => env('DB_PASSWORD', ''),
-            'charset' => env('DB_CHARSET', 'utf8'),
-            'prefix' => '',
-            'prefix_indexes' => true,
-            'search_path' => 'public',
-            'sslmode' => env('DB_SSLMODE', 'prefer'),
-        ],
+        'pgsql' => (function () {
+            $rawUrl = trim((string) env('DB_URL', ''));
+            // Strip accidental `psql '...'` wrapper or quotes copied from Neon dashboard
+            $rawUrl = preg_replace('/^psql\s+/i', '', $rawUrl);
+            $rawUrl = trim($rawUrl, " \t\n\r\0\x0B'\"");
+            // Strip channel_binding query param which causes PDO libpq errors on some PHP containers
+            if ($rawUrl !== '') {
+                $rawUrl = preg_replace('/([?&])channel_binding=[^&]*(&?)/i', '$1', $rawUrl);
+                $rawUrl = rtrim($rawUrl, '?&');
+            }
+
+            return [
+                'driver' => 'pgsql',
+                'url' => $rawUrl !== '' ? $rawUrl : null,
+                'host' => env('DB_HOST', '127.0.0.1'),
+                'port' => env('DB_PORT', '5432'),
+                'database' => env('DB_DATABASE', 'laravel'),
+                'username' => env('DB_USERNAME', 'root'),
+                'password' => env('DB_PASSWORD', ''),
+                'charset' => env('DB_CHARSET', 'utf8'),
+                'prefix' => '',
+                'prefix_indexes' => true,
+                'search_path' => 'public',
+                'sslmode' => env('DB_SSLMODE', 'require'),
+            ];
+        })(),
 
         'sqlsrv' => [
             'driver' => 'sqlsrv',
