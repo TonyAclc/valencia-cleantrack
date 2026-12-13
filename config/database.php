@@ -89,8 +89,9 @@ return [
             // Strip accidental `psql '...'` wrapper or quotes copied from Neon dashboard
             $rawUrl = preg_replace('/^psql\s+/i', '', $rawUrl);
             $rawUrl = trim($rawUrl, " \t\n\r\0\x0B'\"");
-            // Strip channel_binding query param which causes PDO libpq errors on some PHP containers
+            // Strip channel_binding query param & Neon -pooler suffix (PgBouncer blocks Laravel DDL migrations)
             if ($rawUrl !== '') {
+                $rawUrl = preg_replace('/-pooler(\.[a-z0-9.-]+\.neon\.tech)/i', '$1', $rawUrl);
                 $rawUrl = preg_replace('/([?&])channel_binding=[^&]*(&?)/i', '$1', $rawUrl);
                 $rawUrl = rtrim($rawUrl, '?&');
             }
