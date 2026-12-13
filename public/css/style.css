@@ -1,0 +1,240 @@
+/* Valencia CleanTrack Custom Styles & Scroll-Morph Motion System */
+
+/* ======================================================== */
+/* 1. SCROLL PROGRESS MORPH BAR                             */
+/* ======================================================== */
+#scroll-morph-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0%;
+    z-index: 9999;
+    background: linear-gradient(90deg, #10b981 0%, #059669 50%, #34d399 100%);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.55);
+    border-radius: 0 9999px 9999px 0;
+    pointer-events: none;
+    transition: width 120ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+    will-change: width;
+}
+
+/* ======================================================== */
+/* 2. FLUID SCROLL-MORPH REVEAL ENGINE                      */
+/* ======================================================== */
+:root {
+    --morph-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --morph-duration: 720ms;
+}
+
+/* Base hidden state before entering viewport (only active when JS enables .morph-ready) */
+.morph-ready [data-morph] {
+    opacity: 0;
+    will-change: transform, opacity, filter;
+    transition:
+        opacity var(--morph-duration) var(--morph-ease),
+        transform var(--morph-duration) var(--morph-ease),
+        filter var(--morph-duration) var(--morph-ease),
+        border-radius var(--morph-duration) var(--morph-ease),
+        box-shadow 400ms var(--morph-ease);
+}
+
+/* Variant: Upward Glide + Soft Morph */
+.morph-ready [data-morph="up"] {
+    transform: translate3d(0, 32px, 0) scale(0.97);
+    filter: blur(4px);
+}
+
+/* Variant: Scale + Shape Morph (Cards / Feature Panels) */
+.morph-ready [data-morph="scale"] {
+    transform: translate3d(0, 22px, 0) scale(0.93);
+    filter: blur(5px);
+}
+
+/* Variant: Left Slide Morph */
+.morph-ready [data-morph="left"] {
+    transform: translate3d(-34px, 0, 0) scale(0.97);
+    filter: blur(4px);
+}
+
+/* Variant: Right Slide Morph */
+.morph-ready [data-morph="right"] {
+    transform: translate3d(34px, 0, 0) scale(0.97);
+    filter: blur(4px);
+}
+
+/* Variant: Soft Blur & Depth Morph (Ideal for Maps - avoids sticky transform bugs) */
+.morph-ready [data-morph="depth"] {
+    transform: translate3d(0, 20px, 0);
+    filter: blur(3px);
+}
+
+/* Visible / Settled State */
+.morph-ready [data-morph].is-visible {
+    opacity: 1;
+    transform: none;
+    filter: blur(0px);
+}
+
+/* Staggered Grid Children Cascade */
+.morph-ready [data-morph="stagger"] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+}
+
+.morph-ready [data-morph="stagger"] > * {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.95);
+    filter: blur(3px);
+    transition:
+        opacity 620ms var(--morph-ease),
+        transform 620ms var(--morph-ease),
+        filter 620ms var(--morph-ease),
+        box-shadow 300ms ease,
+        border-color 300ms ease;
+    transition-delay: var(--stagger-delay, 0ms);
+}
+
+.morph-ready [data-morph="stagger"].is-visible > * {
+    opacity: 1;
+    transform: none;
+    filter: blur(0px);
+}
+
+/* ======================================================== */
+/* 3. STICKY HEADER MORPH ON SCROLL                         */
+/* ======================================================== */
+header[data-scroll-header] {
+    transition:
+        background-color 350ms var(--morph-ease),
+        box-shadow 350ms var(--morph-ease),
+        backdrop-filter 350ms var(--morph-ease),
+        border-color 350ms var(--morph-ease);
+}
+
+header[data-scroll-header].header-morphed {
+    background-color: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.12);
+    border-color: rgba(226, 232, 240, 0.9);
+}
+
+header[data-scroll-header] .header-inner {
+    transition: height 350ms var(--morph-ease), padding 350ms var(--morph-ease);
+}
+
+header[data-scroll-header].header-morphed .header-inner {
+    height: 4.25rem;
+}
+
+/* ======================================================== */
+/* 4. SILKY CARD HOVER MORPH & TAB PANEL TRANSITIONS        */
+/* ======================================================== */
+.morph-card {
+    transition:
+        transform 320ms var(--morph-ease),
+        box-shadow 320ms var(--morph-ease),
+        border-color 280ms ease;
+}
+
+.morph-card:hover {
+    transform: translate3d(0, -3px, 0);
+    box-shadow: 0 14px 28px -12px rgba(15, 23, 42, 0.10), 0 4px 10px -4px rgba(16, 185, 129, 0.08);
+}
+
+@keyframes panelMorphIn {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0) scale(0.99);
+        filter: blur(2px);
+    }
+    100% {
+        opacity: 1;
+        transform: none;
+        filter: blur(0);
+    }
+}
+
+.panel-morph-enter {
+    animation: panelMorphIn 380ms var(--morph-ease) both;
+}
+
+/* Ambient Floating Glow Morph (Hero) */
+@keyframes ambientBlobMorph {
+    0%, 100% {
+        border-radius: 58% 42% 46% 54% / 52% 48% 52% 48%;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        border-radius: 44% 56% 58% 42% / 46% 58% 42% 54%;
+        transform: translate3d(14px, -12px, 0) scale(1.06);
+    }
+}
+
+.blob-morph {
+    animation: ambientBlobMorph 14s ease-in-out infinite;
+    will-change: transform, border-radius;
+}
+
+/* ======================================================== */
+/* 5. MAP PULSE MARKER & CUSTOM SCROLLBAR                   */
+/* ======================================================== */
+.map-pulse-marker {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.pulse-ring {
+    position: absolute;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    animation: pulse-ring-anim 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+@keyframes pulse-ring-anim {
+    0% {
+        transform: scale(0.5);
+        opacity: 0.8;
+    }
+    80%, 100% {
+        transform: scale(2.2);
+        opacity: 0;
+    }
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Accessibility: Respect user reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+    .morph-ready [data-morph],
+    .morph-ready [data-morph="stagger"] > *,
+    .morph-card,
+    .panel-morph-enter,
+    .blob-morph,
+    #scroll-morph-progress {
+        animation: none !important;
+        transition: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+        filter: none !important;
+    }
+}

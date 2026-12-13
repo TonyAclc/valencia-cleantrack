@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Driver Mobile Console — Valencia CleanTrack</title>
+
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#ECFDF5',
+                            100: '#D1FAE5',
+                            500: '#10B981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065F46',
+                            900: '#064E3B',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        heading: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Leaflet 1.9.4 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Alpine.js 3.14.8 -->
+    <script defer src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js"></script>
+
+    <!-- Shared Scroll-Morph & Motion Engine -->
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <script defer src="{{ asset('js/motion.js') }}"></script>
+
+    <style>
+        [x-cloak] { display: none !important; }
+        body { -webkit-tap-highlight-color: transparent; }
+    </style>
+</head>
+<body class="min-h-screen antialiased font-sans transition-colors duration-300"
+      :class="darkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-200/70 text-slate-800'"
+      x-data="driverConsole()" x-init="initConsole()" x-cloak>
+
+<!-- Outer Desktop Centering Frame (Full-Bleed on Mobile Android) -->
+<div class="min-h-screen mx-auto flex flex-col transition-all duration-300 relative"
+     :class="[
+         wideMode ? 'max-w-4xl' : 'max-w-md',
+         darkMode ? 'bg-slate-900 sm:border-x sm:border-slate-800 sm:shadow-2xl' : 'bg-slate-50 sm:border-x sm:border-slate-200/90 sm:shadow-xl'
+     ]">
+
+    <!-- ======================================================== -->
+    <!-- TOP STICKY ANDROID DRIVER HEADER                         -->
+    <!-- ======================================================== -->
+    <header data-scroll-header class="sticky top-0 z-30 px-4 py-3 border-b transition-colors"
+            :class="darkMode ? 'bg-slate-900/95 border-slate-800' : 'bg-white/95 border-slate-200/90'">
+        <div class="flex items-center justify-between gap-2">
+            <!-- Left: Branding & Driver Identity -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <i data-lucide="truck" class="w-4.5 h-4.5"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-heading font-bold text-xs tracking-tight truncate" :class="darkMode ? 'text-white' : 'text-slate-900'">CleanTrack Driver</h1>
+                        <span class="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider"
+                              :class="isBroadcasting ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : 'bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
+                              x-text="isBroadcasting ? 'LIVE GPS' : 'STANDBY'"></span>
+                    </div>
+                    <p class="text-[10px] truncate" :class="darkMode ? 'text-slate-400' : 'text-slate-500'" x-text="activeUnit.driver + ' • ' + activeUnit.plate"></p>
+                </div>
+            </div>
+
+            <!-- Right: Unit Selector, Theme & Width Toggles -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <!-- Day / Night Shift Toggle -->
+                <button @click="toggleDarkMode()" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
+                        :class="darkMode ? 'bg-slate-800 border-slate-700 text-amber-400 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
+                        :title="darkMode ? 'Switch to Daylight Mode' : 'Switch to Night Shift Mode'">
+                    <i data-lucide="sun" class="w-3.5 h-3.5" x-show="darkMode"></i>
+                    <i data-lucide="moon" class="w-3.5 h-3.5" x-show="!darkMode"></i>
+                </button>
+
+                <!-- Desktop Wide Toggle (Hidden on phones) -->
+                <button @click="toggleWideMode()" class="hidden sm:flex w-8 h-8 rounded-lg items-center justify-center border transition"
+                        :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
+                        :title="wideMode ? 'Switch to Phone View' : 'Switch to Tablet / Wide View'">
+                    <i data-lucide="smartphone" class="w-3.5 h-3.5" x-show="wideMode"></i>
+                    <i data-lucide="tablet" class="w-3.5 h-3.5" x-show="!wideMode"></i>
+                </button>
+
+                <!-- Exit / Portal Switcher -->
+                <a href="{{ route('landing') }}" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
+                   :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
+                   title="Back to Public Portal">
+                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                </a>
+
+                <!-- Sign Out -->
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
+                            :class="darkMode ? 'bg-slate-800 border-slate-700 text-rose-400 hover:bg-slate-700' : 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100'"
+                            title="Sign Out ({{ auth()->user()->name ?? 'Driver' }})">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Compact Unit Switcher Strip -->
+        <div class="mt-2.5 flex items-center gap-2">
+            <div class="relative flex-1">
+                <select x-model="selectedUnitId" @change="onUnitChange()"
+                        class="w-full appearance-none text-xs font-bold rounded-lg py-1.5 pl-3 pr-8 border focus:outline-hidden focus:ring-1 focus:ring-emerald-500 transition cursor-pointer"
+                        :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-800'">
+                    <template x-for="u in units" :key="u.id">
+                        <option :value="u.id" x-text="u.name + ' — ' + u.cluster"></option>
+                    </template>
+                </select>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-2 pointer-events-none"></i>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-semibold shrink-0"
+                 :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'"
+                 x-text="currentTime">--:--</div>
+        </div>
+    </header>
+
+    <!-- ======================================================== -->
+    <!-- MAIN SCROLLABLE CONTENT AREA                             -->
+    <!-- ======================================================== -->
+    <main data-scroll-container class="flex-1 p-4 pb-24 space-y-4 overflow-y-auto custom-scrollbar">
+
+        <!-- LIVE INCOMING REPORT ALERT BANNER (Shows whenever active citizen reports exist) -->
+        <div x-show="openReportsCount > 0 && activeTab !== 'dispatch'" x-transition
+             @click="switchTab('dispatch')"
+             class="rounded-2xl p-3 border cursor-pointer flex items-center justify-between gap-3 shadow-xs transition active:scale-[0.99]"
+             :class="darkMode ? 'bg-amber-950/50 border-amber-700/70 text-amber-200' : 'bg-amber-50 border-amber-300 text-amber-950'">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 animate-pulse">
+                    <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">
+                        <span x-text="openReportsCount"></span> Active Citizen Report<span x-show="openReportsCount > 1">s</span> Incoming
+                    </div>
+                    <div class="text-[10px] truncate opacity-80"
+                         x-text="latestOpenReport ? ('Brgy. ' + latestOpenReport.barangay + ' — ' + latestOpenReport.type) : 'Tap to view & accept job'"></div>
+                </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[10px] font-bold shrink-0">View &rarr;</span>
+        </div>
+
+        <!-- ==================================================== -->
+        <!-- ALWAYS-ON GPS BROADCASTER & COMPACTOR LOAD BAR       -->
+        <!-- ==================================================== -->
+        <div class="rounded-2xl p-4 border shadow-2xs space-y-3 transition-colors"
+             :class="darkMode ? 'bg-slate-800/80 border-slate-700/80' : 'bg-white border-slate-200/90'">
+            
+            <!-- Top Row: GPS Broadcast Big Toggle -->
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                         :class="isBroadcasting ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30' : (darkMode ? 'bg-slate-700 text-slate-400' : 'bg-slate-100 text-slate-400')">
+                        <i data-lucide="satellite" class="w-5 h-5" :class="isBroadcasting ? 'animate-pulse' : ''"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold flex items-center gap-1.5" :class="darkMode ? 'text-white' : 'text-slate-900'">
+                            <span x-text="isBroadcasting ? 'Broadcasting GPS to CENRO' : 'GPS Broadcast Paused'"></span>
+                        </div>
+                        <div class="text-[11px] font-mono truncate" :class="darkMode ? 'text-slate-400' : 'text-slate-500'"
+                             x-text="gpsStatusText"></div>
+                    </div>
+                </div>
+
+                <!-- Toggle Button -->
+                <button @click="toggleGpsBroadcast()"
+                        class="px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition active:scale-95 shrink-0 flex items-center gap-1.5"
+                        :class="isBroadcasting ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'">
+                    <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                    <span x-text="isBroadcasting ? 'Stop' : 'Go Live'"></span>
+                </button>
+            </div>
+
+            <!-- GPS Mode Switcher (Real Android GPS vs Route Demo Simulator) -->
+            <div class="flex items-center justify-between gap-2 pt-2 border-t text-[11px]"
+                 :class="darkMode ? 'border-slate-700/70' : 'border-slate-100'">
+                <div class="flex items-center gap-1.5">
+                    <button @click="setGpsMode('device')"
+                            class="px-2 py-1 rounded-md font-semibold transition"
+                            :class="gpsMode === 'device' ? 'bg-emerald-600 text-white' : (darkMode ? 'bg-slate-700/70 text-slate-300' : 'bg-slate-100 text-slate-600')">
+                        Android GPS
+                    </button>
+                    <button @click="setGpsMode('sim')"
+                            class="px-2 py-1 rounded-md font-semibold transition"
+                            :class="gpsMode === 'sim' ? 'bg-emerald-600 text-white' : (darkMode ? 'bg-slate-700/70 text-slate-300' : 'bg-slate-100 text-slate-600')">
+                        Simulate Drive
+                    </button>
+                </div>
+                <div class="font-mono text-[10px]" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+                    <span x-text="gpsCoords.speed + ' km/h'">0 km/h</span> &bull;
+                    <span x-text="'±' + gpsCoords.accuracy + 'm'">±12m</span>
+                </div>
+            </div>
+
+            <!-- Telemetry Mini Strip: Load Meter & Stops Done -->
+            <div class="pt-2 border-t space-y-1.5" :class="darkMode ? 'border-slate-700/70' : 'border-slate-100'">
+                <div class="flex items-center justify-between text-[11px]">
+                    <span :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+                        Compactor Load: <strong :class="loadPercent >= 85 ? 'text-rose-500' : (darkMode ? 'text-white' : 'text-slate-900')" x-text="collectedTons.toFixed(1) + ' / ' + activeUnit.capacity_tons + 't (' + loadPercent + '%)'"></strong>
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold text-emerald-600 dark:text-emerald-400" x-text="completedStopsCount + '/' + activeStops.length + ' Stops'"></span>
+                        <button @click="resetShiftRoute()" type="button"
+                                class="text-[10px] font-semibold px-2 py-0.5 rounded-md border transition"
+                                :class="darkMode ? 'border-slate-700 text-slate-300 hover:bg-slate-700' : 'border-slate-200 text-slate-500 hover:bg-slate-100'"
+                                title="Reset checkpoints for a new shift">Reset Shift</button>
+                    </div>
+                </div>
+                <div class="w-full h-2 rounded-full overflow-hidden" :class="darkMode ? 'bg-slate-700' : 'bg-slate-100'">
+                    <div class="h-2 rounded-full transition-all duration-500"
+                         :class="loadPercent >= 85 ? 'bg-rose-500' : (loadPercent >= 65 ? 'bg-amber-500' : 'bg-emerald-500')"
+                         :style="'width: ' + Math.min(100, loadPercent) + '%'"></div>
+                </div>
+                <!-- Over-85% Landfill Alert -->
+                <div x-show="loadPercent >= 85" class="mt-1.5 px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-[11px] font-semibold flex items-center gap-1.5">
+                    <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Compactor near full! Proceed to Lurugan Sanitary Landfill for weighing.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================================================== -->
+        <!-- TAB 1: ROUTE STOP WAYPOINT CHECKLIST                 -->
+        <!-- ==================================================== -->
+        <section x-show="activeTab === 'route'" class="panel-morph-enter space-y-3.5">
+
+            <!-- Next Stop Spotlight Card -->
+            <template x-if="nextStop">
+                <div class="morph-card rounded-2xl p-4 border-2 shadow-sm space-y-3"
+                     :class="nextStop.is_dispatch
+                         ? (darkMode ? 'border-amber-500/80 bg-amber-950/35' : 'border-amber-400 bg-amber-50/70')
+                         : (darkMode ? 'border-emerald-500/70 bg-emerald-950/30' : 'border-emerald-500/70 bg-emerald-50/60')">
+                    <div class="flex items-center justify-between">
+                        <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full text-white"
+                              :class="nextStop.is_dispatch ? 'bg-amber-600' : 'bg-emerald-600'">
+                            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                            <span x-text="nextStop.is_dispatch ? ('Dispatched Priority • ' + (nextStop.ticket_code || 'Job')) : (nextStop.is_landfill ? 'Final Tipping Stop' : 'Next Waypoint')"></span>
+                        </span>
+                        <span class="text-xs font-mono font-bold"
+                              :class="nextStop.is_dispatch ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'"
+                              x-text="nextStop.is_dispatch ? 'PRIORITY' : ('Target: ' + nextStop.eta)"></span>
+                    </div>
+
+                    <div>
+                        <h2 class="font-heading font-bold text-base" :class="darkMode ? 'text-white' : 'text-slate-900'" x-text="'Brgy. ' + nextStop.barangay"></h2>
+                        <p class="text-xs mt-0.5" :class="darkMode ? 'text-slate-300' : 'text-slate-600'" x-text="nextStop.checkpoint"></p>
+                        <p class="text-[11px] font-mono mt-1" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+                            <span x-text="Number(nextStop.lat).toFixed(4) + '° N, ' + Number(nextStop.lng).toFixed(4) + '° E'"></span>
+                            <span x-show="nextStop.est_tons > 0" x-text="' • Est. ' + nextStop.est_tons + ' Tons'"></span>
+                        </p>
+                    </div>
+
+                    <!-- Big Thumb-Friendly Actions -->
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <button @click="focusStopOnMap(nextStop)"
+                                class="py-2.5 px-2 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1 transition active:scale-95"
+                                :class="darkMode ? 'bg-slate-800 border-slate-700 text-emerald-400 hover:bg-slate-700' : 'bg-white border-slate-200 text-emerald-700 hover:bg-slate-50'">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                            <span>Live Map</span>
+                        </button>
+                        <a :href="getNavigationUrl(nextStop)"
+                           target="_blank" rel="noopener"
+                           class="py-2.5 px-2 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1 transition active:scale-95"
+                           :class="darkMode ? 'bg-slate-800 border-slate-700 text-sky-400 hover:bg-slate-700' : 'bg-white border-slate-200 text-sky-700 hover:bg-slate-50'">
+                            <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                            <span>Navigate</span>
+                        </a>
+                        <button @click="toggleStopDone(nextStop)"
+                                class="py-2.5 px-2 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center justify-center gap-1 transition active:scale-95">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                            <span x-text="nextStop.is_dispatch ? 'Cleared' : (nextStop.is_landfill ? 'Tipped' : 'Done')"></span>
+                        </button>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Shift Complete Banner -->
+            <template x-if="!nextStop">
+                <div class="rounded-2xl p-5 border text-center space-y-2"
+                     :class="darkMode ? 'bg-emerald-950/30 border-emerald-800' : 'bg-emerald-50 border-emerald-200'">
+                    <div class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto">
+                        <i data-lucide="award" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-heading font-bold text-sm" :class="darkMode ? 'text-white' : 'text-emerald-900'">All Route Stops Completed!</h3>
+                    <p class="text-xs" :class="darkMode ? 'text-slate-300' : 'text-emerald-800'">Total logged load: <strong x-text="collectedTons.toFixed(1) + ' Tons'"></strong>. Great job keeping Valencia City clean!</p>
+                </div>
+            </template>
+
+            <!-- Full Route Waypoint List -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-[11px] font-bold uppercase tracking-wider" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+                        Today's Waypoints (<span x-text="activeUnit.waste_stream"></span>)
+                    </h3>
+                    <button @click="resetRouteStops()" class="text-[11px] font-semibold text-emerald-600 hover:underline">Reset Shift</button>
+                </div>
+
+                <div class="space-y-2">
+                    <template x-for="(stop, idx) in activeStops" :key="stop.id">
+                        <div class="morph-card rounded-xl p-3 border flex items-center justify-between gap-3 transition-colors"
+                             :class="[
+                                 stop.done
+                                     ? (darkMode ? 'bg-slate-800/50 border-slate-800 opacity-75' : 'bg-white/70 border-slate-200/70 opacity-85')
+                                     : (nextStop && nextStop.id === stop.id
+                                         ? (darkMode ? 'bg-slate-800 border-emerald-500/60' : 'bg-white border-emerald-400')
+                                         : (darkMode ? 'bg-slate-800/80 border-slate-700/80' : 'bg-white border-slate-200/90'))
+                             ]">
+                            <!-- Left: Stop Number & Details -->
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0"
+                                     :class="stop.done ? 'bg-emerald-600 text-white' : (stop.is_dispatch ? 'bg-amber-500 text-white' : (stop.is_landfill ? 'bg-rose-500/15 text-rose-500 border border-rose-500/30' : (darkMode ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600')))">
+                                    <i data-lucide="check" class="w-4 h-4" x-show="stop.done"></i>
+                                    <span x-show="!stop.done && stop.is_dispatch">🚨</span>
+                                    <span x-show="!stop.done && !stop.is_dispatch" x-text="idx + 1"></span>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-bold truncate" :class="[stop.done ? 'line-through' : '', darkMode ? 'text-white' : 'text-slate-900']" x-text="'Brgy. ' + stop.barangay"></span>
+                                        <span x-show="stop.is_dispatch" class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">DISPATCH</span>
+                                        <span x-show="stop.is_landfill" class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">SLF</span>
+                                    </div>
+                                    <div class="text-[11px] truncate" :class="darkMode ? 'text-slate-400' : 'text-slate-500'" x-text="stop.checkpoint"></div>
+                                    <div class="text-[10px] font-mono mt-0.5" :class="stop.done ? 'text-emerald-600 dark:text-emerald-400' : (darkMode ? 'text-slate-500' : 'text-slate-400')"
+                                         x-text="stop.done ? ('Completed at ' + stop.done_at) : ('ETA ' + stop.eta + (stop.est_tons > 0 ? ' • ' + stop.est_tons + 't' : ''))"></div>
+                                </div>
+                            </div>
+
+                            <!-- Right: Map Pin + 1-Tap Action -->
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button @click="focusStopOnMap(stop)"
+                                        class="w-8 h-8 rounded-lg border flex items-center justify-center transition active:scale-95"
+                                        :class="darkMode ? 'bg-slate-700/80 border-slate-600 text-sky-400 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-sky-600 hover:bg-slate-100'"
+                                        title="View & Navigate on Live Map">
+                                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button @click="toggleStopDone(stop)"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition active:scale-95"
+                                        :class="stop.done
+                                            ? (darkMode ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')
+                                            : 'bg-emerald-600 hover:bg-emerald-700 text-white'">
+                                    <span x-text="stop.done ? 'Undo' : 'Done'"></span>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================== -->
+        <!-- TAB 2: LIVE ROUTE & GPS MAP                          -->
+        <!-- ==================================================== -->
+        <section x-show="activeTab === 'map'" class="panel-morph-enter space-y-3">
+            <div class="rounded-2xl overflow-hidden border shadow-2xs"
+                 :class="darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200/90'">
+                <!-- Map Controls -->
+                <div class="p-3 border-b flex items-center justify-between gap-2 text-xs"
+                     :class="darkMode ? 'border-slate-700 bg-slate-800/80' : 'border-slate-100 bg-slate-50/70'">
+                    <div class="flex items-center gap-1.5 font-bold" :class="darkMode ? 'text-white' : 'text-slate-800'">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                        <span x-text="activeUnit.name + ' Route'"></span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button @click="toggleMapTile()" class="px-2 py-1 rounded-md text-[11px] font-semibold border transition"
+                                :class="darkMode ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-white border-slate-200 text-slate-700'"
+                                x-text="isSatellite ? 'Street' : 'Satellite'"></button>
+                        <button @click="fitRouteBounds()" class="px-2 py-1 rounded-md text-[11px] font-semibold border transition"
+                                :class="darkMode ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-white border-slate-200 text-slate-700'">
+                            Fit Route
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Leaflet Canvas -->
+                <div id="driver-route-map" class="w-full h-[380px] z-10"></div>
+
+                <!-- Legend -->
+                <div class="p-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-[10px]"
+                     :class="darkMode ? 'border-slate-700 text-slate-400' : 'border-slate-100 text-slate-500'">
+                    <div class="flex items-center gap-3">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Dispatched</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Done</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> Next</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Landfill</span>
+                    </div>
+                    <span class="font-mono" x-text="gpsCoords.lat.toFixed(4) + '°N, ' + gpsCoords.lng.toFixed(4) + '°E'"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================== -->
+        <!-- TAB 3: 1-TAP ROAD HAZARD & INCIDENT REPORTER         -->
+        <!-- ==================================================== -->
+        <section x-show="activeTab === 'hazard'" class="panel-morph-enter space-y-4">
+            <div class="rounded-2xl p-4 border shadow-2xs space-y-3"
+                 :class="darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-white border-slate-200/90'">
+                <div>
+                    <h2 class="font-heading font-bold text-sm" :class="darkMode ? 'text-white' : 'text-slate-900'">1-Tap Road Hazard Reporter</h2>
+                    <p class="text-[11px] mt-0.5" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+                        Tap any hazard below to alert Valencia CENRO Dispatch with your live GPS coordinates.
+                    </p>
+                </div>
+
+                <!-- 6 Big Thumb-Friendly Quick Hazard Buttons -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <template x-for="h in hazardPresets" :key="h.id">
+                        <button @click="selectHazardPreset(h)"
+                                class="morph-card p-3 rounded-xl border text-left transition active:scale-95 flex flex-col justify-between gap-2"
+                                :class="selectedHazard && selectedHazard.id === h.id
+                                    ? 'border-rose-500 bg-rose-500/10 ring-1 ring-rose-500'
+                                    : (darkMode ? 'bg-slate-900/70 border-slate-700 hover:border-slate-500' : 'bg-slate-50 border-slate-200 hover:border-slate-300')">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xl" x-text="h.icon"></span>
+                                <span class="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded"
+                                      :class="h.severity === 'High' ? 'bg-rose-500/15 text-rose-500' : 'bg-amber-500/15 text-amber-600'"
+                                      x-text="h.severity"></span>
+                            </div>
+                            <div class="text-xs font-bold leading-snug" :class="darkMode ? 'text-slate-100' : 'text-slate-800'" x-text="h.label"></div>
+                        </button>
+                    </template>
+                </div>
+
+                <!-- Optional Note & Instant Send -->
+                <div class="space-y-2 pt-2 border-t" :class="darkMode ? 'border-slate-700' : 'border-slate-100'">
+                    <input type="text" x-model="hazardNote" placeholder="Optional landmark note (e.g. Near Purok 3 wooden bridge)..."
+                           class="w-full rounded-xl px-3 py-2 text-xs border focus:outline-hidden focus:ring-1 focus:ring-rose-500"
+                           :class="darkMode ? 'bg-slate-900 border-slate-700 text-white placeholder:text-slate-500' : 'bg-slate-50 border-slate-200 text-slate-800'">
+
+                    <button @click="submitHazardReport()"
+                            :disabled="!selectedHazard"
+                            class="w-full py-2.5 rounded-xl text-xs font-bold text-white transition active:scale-95 flex items-center justify-center gap-1.5 shadow-xs"
+                            :class="selectedHazard ? 'bg-rose-600 hover:bg-rose-700' : 'bg-slate-400 cursor-not-allowed opacity-60'">
+                        <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                        <span x-text="selectedHazard ? ('Send Alert: ' + selectedHazard.label) : 'Select a Hazard Above'"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Logged Hazards Feed -->
+            <div class="space-y-2">
+                <h3 class="text-[11px] font-bold uppercase tracking-wider px-1" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+                    Submitted Hazard Alerts (<span x-text="hazardLogs.length"></span>)
+                </h3>
+                <template x-if="hazardLogs.length === 0">
+                    <div class="rounded-xl p-5 border text-center text-xs"
+                         :class="darkMode ? 'bg-slate-800/50 border-slate-800 text-slate-400' : 'bg-white border-slate-200 text-slate-400'">
+                        No road hazards reported on this shift. All roads clear.
+                    </div>
+                </template>
+                <div class="space-y-2" x-show="hazardLogs.length > 0">
+                    <template x-for="log in hazardLogs" :key="log.id">
+                        <div class="rounded-xl p-3 border text-xs flex items-start justify-between gap-2"
+                             :class="darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'">
+                            <div class="space-y-0.5 min-w-0">
+                                <div class="font-bold flex items-center gap-1.5" :class="darkMode ? 'text-white' : 'text-slate-900'">
+                                    <span x-text="log.icon"></span>
+                                    <span x-text="log.type"></span>
+                                </div>
+                                <div class="text-[11px]" :class="darkMode ? 'text-slate-400' : 'text-slate-500'" x-text="'Brgy. ' + log.barangay + (log.note ? ' — ' + log.note : '')"></div>
+                                <div class="text-[10px] font-mono text-slate-400" x-text="log.time + ' • ' + log.coords"></div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-500/15 text-rose-500 shrink-0">Sent</span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================== -->
+        <!-- TAB 4: 2-WAY CENRO DISPATCH & BARANGAY REQUESTS      -->
+        <!-- ==================================================== -->
+        <section x-show="activeTab === 'dispatch'" class="panel-morph-enter space-y-4">
+
+            <!-- Direct Radio / Call Card -->
+            <div class="rounded-2xl p-4 border shadow-2xs space-y-3"
+                 :class="darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-white border-slate-200/90'">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-heading font-bold text-sm" :class="darkMode ? 'text-white' : 'text-slate-900'">CENRO Dispatch Link</h2>
+                        <p class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">VHF Ch 4 • 148.650 MHz Online</p>
+                    </div>
+                    <a href="tel:09178822367" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-xs active:scale-95 transition">
+                        <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                        <span>Call Base</span>
+                    </a>
+                </div>
+
+                <!-- 1-Tap Quick Status Replies -->
+                <div class="pt-2 border-t space-y-2" :class="darkMode ? 'border-slate-700' : 'border-slate-100'">
+                    <div class="text-[10px] font-bold uppercase tracking-wider" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">1-Tap Status Reply</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button @click="sendQuickDispatch('Copy, En Route to next Barangay MRF')" class="py-2 px-2.5 rounded-xl text-[11px] font-semibold border transition active:scale-95 text-left"
+                                :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
+                            ✅ Copy, En Route
+                        </button>
+                        <button @click="sendQuickDispatch('Arrived at Barangay MRF — Loading now')" class="py-2 px-2.5 rounded-xl text-[11px] font-semibold border transition active:scale-95 text-left"
+                                :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
+                            📍 Arrived at MRF
+                        </button>
+                        <button @click="sendQuickDispatch('Compactor full — Heading to Lurugan Landfill')" class="py-2 px-2.5 rounded-xl text-[11px] font-semibold border transition active:scale-95 text-left"
+                                :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
+                            🏔️ Heading to Landfill
+                        </button>
+                        <button @click="sendQuickDispatch('Requesting backup compactor unit for heavy volume')" class="py-2 px-2.5 rounded-xl text-[11px] font-semibold border transition active:scale-95 text-left"
+                                :class="darkMode ? 'bg-slate-900 border-slate-700 text-amber-400 hover:bg-slate-700' : 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100'">
+                            🆘 Need Backup Unit
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Incoming Citizen Reports & Dispatched Jobs (Live synced from / and /admin) -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5"
+                        :class="darkMode ? 'text-amber-400' : 'text-amber-700'">
+                        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse" x-show="openReportsCount > 0"></span>
+                        <span>Incoming Citizen Reports (<span x-text="filteredCitizenReports.length"></span>)</span>
+                    </h3>
+                    <div class="flex items-center gap-1 text-[10px]">
+                        <button @click="reportScope = 'all'"
+                                class="px-2 py-0.5 rounded-md font-bold transition"
+                                :class="reportScope === 'all' ? 'bg-emerald-600 text-white' : (darkMode ? 'bg-slate-800 text-slate-400' : 'bg-slate-200/80 text-slate-600')">
+                            All City
+                        </button>
+                        <button @click="reportScope = 'route'"
+                                class="px-2 py-0.5 rounded-md font-bold transition"
+                                :class="reportScope === 'route' ? 'bg-emerald-600 text-white' : (darkMode ? 'bg-slate-800 text-slate-400' : 'bg-slate-200/80 text-slate-600')">
+                            My Route
+                        </button>
+                    </div>
+                </div>
+
+                <template x-if="filteredCitizenReports.length === 0">
+                    <div class="rounded-xl p-4 border text-center text-xs"
+                         :class="darkMode ? 'bg-slate-800/50 border-slate-800 text-slate-400' : 'bg-white border-slate-200 text-slate-500'">
+                        No citizen incident reports in this view.
+                        <button x-show="reportScope === 'route' && citizenReports.length > 0"
+                                @click="reportScope = 'all'"
+                                class="block mx-auto mt-1.5 text-emerald-600 font-bold underline">
+                            Show all <span x-text="citizenReports.length"></span> city reports
+                        </button>
+                    </div>
+                </template>
+
+                <div class="space-y-2.5" x-show="filteredCitizenReports.length > 0">
+                    <template x-for="rep in filteredCitizenReports" :key="rep.code">
+                        <div class="rounded-2xl p-3.5 border text-xs space-y-2.5 shadow-2xs transition"
+                             :class="rep.status === 'Resolved'
+                                 ? (darkMode ? 'bg-slate-800/40 border-slate-800 opacity-75' : 'bg-slate-50 border-slate-200 opacity-80')
+                                 : (darkMode ? 'bg-amber-950/25 border-amber-700/60' : 'bg-white border-amber-300/90')">
+                            <!-- Header -->
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span class="font-mono font-bold text-[11px]" :class="darkMode ? 'text-amber-300' : 'text-amber-800'" x-text="rep.code"></span>
+                                    <span x-show="isReportForMyUnit(rep)" class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-600 text-white">YOUR ROUTE</span>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0"
+                                      :class="{
+                                          'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30': rep.status === 'Pending',
+                                          'bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30': rep.status === 'Dispatched',
+                                          'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30': rep.status === 'Resolved'
+                                      }"
+                                      x-text="rep.status"></span>
+                            </div>
+
+                            <!-- Details -->
+                            <div>
+                                <div class="font-bold text-xs" :class="darkMode ? 'text-white' : 'text-slate-900'" x-text="rep.type"></div>
+                                <div class="text-[11px] mt-0.5 flex items-center gap-1" :class="darkMode ? 'text-slate-300' : 'text-slate-600'">
+                                    <i data-lucide="map-pin" class="w-3 h-3 text-rose-500 shrink-0"></i>
+                                    <span x-text="rep.address || ('Brgy. ' + rep.barangay)"></span>
+                                </div>
+                                <p x-show="rep.notes" class="text-[11px] mt-1.5 p-2 rounded-lg italic"
+                                   :class="darkMode ? 'bg-slate-900/70 text-slate-300' : 'bg-slate-50 text-slate-600'"
+                                   x-text="rep.notes"></p>
+                            </div>
+
+                            <!-- Photo Proof -->
+                            <template x-if="rep.photo">
+                                <img :src="rep.photo" alt="Incident Photo" class="w-full h-28 object-cover rounded-xl border border-slate-200/80">
+                            </template>
+
+                            <!-- Meta & Assigned Truck -->
+                            <div class="flex items-center justify-between text-[10px]" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+                                <span x-text="(rep.reporter || 'Citizen') + ' • ' + (rep.timestamp || 'Just now')"></span>
+                                <span x-show="rep.assignedTruck" class="font-bold text-emerald-600 dark:text-emerald-400" x-text="rep.assignedTruck"></span>
+                            </div>
+
+                            <!-- Driver 1-Tap Actions -->
+                            <div class="grid grid-cols-2 gap-2 pt-1 border-t" :class="darkMode ? 'border-slate-700/70' : 'border-slate-100'" x-show="rep.status !== 'Resolved'">
+                                <button @click="acceptAndRouteReport(rep, false)"
+                                        x-show="rep.status === 'Pending'"
+                                        class="py-2 rounded-xl text-[11px] font-bold bg-sky-600 hover:bg-sky-700 text-white transition active:scale-95 flex items-center justify-center gap-1">
+                                    <i data-lucide="route" class="w-3.5 h-3.5"></i>
+                                    <span>Accept &amp; Route</span>
+                                </button>
+                                <button @click="acceptAndRouteReport(rep, true)"
+                                        x-show="rep.status === 'Dispatched'"
+                                        class="py-2 rounded-xl text-[11px] font-bold bg-sky-600 hover:bg-sky-700 text-white transition active:scale-95 flex items-center justify-center gap-1">
+                                    <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                                    <span>Navigate Map</span>
+                                </button>
+                                <button @click="updateCitizenReportStatus(rep, 'Resolved')"
+                                        class="py-2 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition active:scale-95 flex items-center justify-center gap-1">
+                                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                    <span>Mark Cleared</span>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Incoming Barangay LGU Hauling Requests (Live synced from /barangay) -->
+            <div class="space-y-2" x-show="barangayHaulRequests.length > 0">
+                <h3 class="text-[11px] font-bold uppercase tracking-wider px-1 text-sky-600 dark:text-sky-400">
+                    Incoming Barangay & CENRO Orders (<span x-text="barangayHaulRequests.length"></span>)
+                </h3>
+                <template x-for="req in barangayHaulRequests" :key="req.id">
+                    <div class="rounded-xl p-3 border text-xs space-y-2"
+                         :class="darkMode ? 'bg-sky-950/30 border-sky-800/70' : 'bg-sky-50/70 border-sky-200'">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold" :class="darkMode ? 'text-sky-300' : 'text-sky-900'" x-text="'Brgy. ' + (req.barangay || 'Poblacion') + ' • ' + req.estTons + 't'"></span>
+                            <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-sky-600 text-white" x-text="req.urgency || 'Normal'"></span>
+                        </div>
+                        <div class="text-[11px]" :class="darkMode ? 'text-slate-300' : 'text-slate-600'" x-text="req.wasteType + ' — ' + (req.location || 'Barangay MRF')"></div>
+                        <div class="text-[10px] flex items-center justify-between" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
+                            <span x-text="'Requested by ' + req.requestedBy"></span>
+                            <span class="font-bold text-sky-600 dark:text-sky-400" x-text="req.assignedUnit || ''"></span>
+                        </div>
+                        <div class="pt-1 border-t grid grid-cols-2 gap-2" :class="darkMode ? 'border-sky-900/60' : 'border-sky-200/80'">
+                            <button @click="addHaulOrderToRoute(req, false)"
+                                    class="py-1.5 rounded-lg text-[11px] font-bold bg-sky-600 hover:bg-sky-700 text-white transition active:scale-95">
+                                Add to Route
+                            </button>
+                            <button @click="addHaulOrderToRoute(req, true)"
+                                    class="py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95"
+                                    :class="darkMode ? 'bg-slate-800 border-slate-700 text-sky-300' : 'bg-white border-sky-300 text-sky-700'">
+                                Navigate Map
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- 2-Way Message Log -->
+            <div class="space-y-2.5">
+                <h3 class="text-[11px] font-bold uppercase tracking-wider px-1" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">2-Way Radio Dispatch (Live)</h3>
+                <form @submit.prevent="sendCustomRadio()" class="flex gap-2">
+                    <input type="text" x-model="driverRadioInput" placeholder="Reply to CENRO Dispatch..."
+                           class="flex-1 text-xs rounded-xl px-3 py-2 border focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                           :class="darkMode ? 'bg-slate-800 border-slate-700 text-white placeholder-slate-400' : 'bg-white border-slate-200 text-slate-800 placeholder-slate-400'">
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 active:scale-95 transition">Send</button>
+                </form>
+                <div class="space-y-2">
+                    <template x-for="msg in dispatchFeed" :key="msg.id">
+                        <div class="rounded-xl p-3 border text-xs space-y-1"
+                             :class="msg.from === 'driver'
+                                 ? (darkMode ? 'bg-emerald-950/40 border-emerald-800/60 ml-6' : 'bg-emerald-50 border-emerald-200 ml-6')
+                                 : (darkMode ? 'bg-slate-800 border-slate-700 mr-6' : 'bg-white border-slate-200 mr-6')">
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-bold" :class="msg.from === 'driver' ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-sky-400'"
+                                      x-text="msg.from === 'driver' ? activeUnit.name : 'CENRO Base Dispatch'"></span>
+                                <span class="font-mono text-slate-400" x-text="msg.time"></span>
+                            </div>
+                            <p :class="darkMode ? 'text-slate-200' : 'text-slate-700'" x-text="msg.text"></p>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ======================================================== -->
+    <!-- TOAST NOTIFICATION                                       -->
+    <!-- ======================================================== -->
+    <div x-show="toastMessage" x-transition
+         class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg border border-slate-700 whitespace-nowrap">
+        <span x-text="toastMessage"></span>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- BOTTOM ANDROID NAVIGATION BAR                            -->
+    <!-- ======================================================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full z-40 border-t px-2 py-1.5 transition-all duration-300"
+         :class="[
+             wideMode ? 'max-w-4xl' : 'max-w-md',
+             darkMode ? 'bg-slate-900/95 border-slate-800 backdrop-blur-md' : 'bg-white/95 border-slate-200 backdrop-blur-md'
+         ]">
+        <div class="grid grid-cols-4 gap-1">
+            <button @click="switchTab('route')"
+                    class="py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition"
+                    :class="activeTab === 'route' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10' : (darkMode ? 'text-slate-400' : 'text-slate-500')">
+                <i data-lucide="list-checks" class="w-4.5 h-4.5"></i>
+                <span>Route</span>
+            </button>
+
+            <button @click="switchTab('map')"
+                    class="py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition"
+                    :class="activeTab === 'map' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10' : (darkMode ? 'text-slate-400' : 'text-slate-500')">
+                <i data-lucide="map" class="w-4.5 h-4.5"></i>
+                <span>Live Map</span>
+            </button>
+
+            <button @click="switchTab('hazard')"
+                    class="py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition relative"
+                    :class="activeTab === 'hazard' ? 'text-rose-600 dark:text-rose-400 bg-rose-500/10' : (darkMode ? 'text-slate-400' : 'text-slate-500')">
+                <i data-lucide="alert-triangle" class="w-4.5 h-4.5"></i>
+                <span>Hazards</span>
+            </button>
+
+            <button @click="switchTab('dispatch')"
+                    class="py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition relative"
+                    :class="activeTab === 'dispatch' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10' : (darkMode ? 'text-slate-400' : 'text-slate-500')">
+                <div class="relative">
+                    <i data-lucide="radio" class="w-4.5 h-4.5"></i>
+                    <span x-show="(openReportsCount + barangayHaulRequests.length) > 0"
+                          class="min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center absolute -top-1.5 -right-2.5 shadow-xs"
+                          x-text="openReportsCount + barangayHaulRequests.length"></span>
+                </div>
+                <span>Dispatch</span>
+            </button>
+        </div>
+    </nav>
+
+</div>
+
+<script>
+function driverConsole() {
+    return {
+        units: @json($units),
+        selectedUnitId: @json($defaultUnitId ?? 'compactor-01'),
+        activeUnit: {},
+        activeStops: [],
+        activeTab: 'route',
+        darkMode: false,
+        wideMode: false,
+        currentTime: '',
+        toastMessage: '',
+        toastTimer: null,
+        driverRadioInput: '',
+        lastRadioId: 0,
+
+        // GPS Broadcaster State
+        isBroadcasting: false,
+        gpsMode: 'sim', // 'device' (HTML5 Geolocation) or 'sim' (Simulated Route Drive)
+        geoWatchId: null,
+        simInterval: null,
+        gpsStatusText: 'Tap "Go Live" to broadcast GPS to CENRO',
+        gpsCoords: {
+            lat: 7.9073,
+            lng: 125.0920,
+            speed: 0,
+            accuracy: 10
+        },
+
+        // Map Engine
+        driverMap: null,
+        tileLayer: null,
+        isSatellite: false,
+        driverMarker: null,
+        stopMarkers: [],
+        routePolyline: null,
+
+        // Hazard Reporter
+        selectedHazard: null,
+        hazardNote: '',
+        hazardPresets: [
+            { id: 'muddy', icon: '🌧️', label: 'Muddy / Slippery Road', severity: 'High' },
+            { id: 'flood', icon: '🌊', label: 'Flooded Bridge / Creek', severity: 'High' },
+            { id: 'blocked', icon: '🚧', label: 'Road Obstruction', severity: 'High' },
+            { id: 'unsegregated', icon: '🗑️', label: 'Unsegregated Pile (RA 9003)', severity: 'Medium' },
+            { id: 'mechanical', icon: '🔧', label: 'Truck Mechanical Issue', severity: 'High' },
+            { id: 'locked', icon: '🔒', label: 'MRF Gate Locked', severity: 'Medium' },
+        ],
+        hazardLogs: [],
+
+        // 2-Way Dispatch & Incoming Reports
+        reportScope: 'all',
+        citizenReports: [],
+        lastKnownReportIds: [],
+        hasInitialSynced: false,
+        barangayHaulRequests: [],
+        focusedStopId: null,
+        dispatchFeed: [
+            { id: 1, from: 'base', time: '05:45 AM', text: 'Good morning! Please enforce RA 9003 "No Segregation, No Collection" and weigh in at Lurugan SLF Cell 2.' }
+        ],
+
+        // Verified PhilAtlas / OpenStreetMap GIS coordinates for all 31 Valencia City Barangays
+        barangayCoords: {
+            'poblacion': [7.9073, 125.0920],
+            'bagontaas': [7.9477, 125.1009],
+            'banlag': [7.8340, 125.1684],
+            'barobo': [7.9061, 125.0325],
+            'batangan': [7.9058, 125.1172],
+            'catumbalon': [7.8494, 125.1013],
+            'colonia': [7.9903, 125.1163],
+            'concepcion': [7.8832, 125.2193],
+            'dagat-kidavao': [7.8265, 125.1305],
+            'guinoyoran': [7.8952, 125.0018],
+            'guinoyuran': [7.8952, 125.0018],
+            'kahaponan': [7.9410, 125.1571],
+            'kahapunan': [7.9410, 125.1571],
+            'laligan': [7.8864, 125.1806],
+            'lilingayon': [7.9937, 124.9694],
+            'lourdes': [7.8961, 124.9502],
+            'lumbayao': [7.9464, 125.2458],
+            'lumbo': [7.8971, 125.0818],
+            'lurugan': [7.9670, 125.0460],
+            'lurogan': [7.9670, 125.0460],
+            'maapag': [7.8625, 125.1090],
+            'mabuhay': [7.8440, 125.1354],
+            'mailag': [7.9722, 125.1358],
+            'mt. nebo': [7.9728, 124.9866],
+            'mount nebo': [7.9728, 124.9866],
+            'nabag-o': [7.9649, 125.1559],
+            'nabago': [7.9649, 125.1559],
+            'pinatilan': [7.8881, 125.1038],
+            'san carlos': [7.9618, 125.0729],
+            'san isidro': [7.9590, 125.1934],
+            'sinabuagan': [7.9444, 125.2151],
+            'sinayawan': [7.8717, 125.1419],
+            'sugod': [7.9432, 125.1189],
+            'tongantongan': [7.9100, 125.1635],
+            'tugaya': [7.9159, 125.0163],
+            'vintar': [7.9463, 125.1747]
+        },
+
+        initConsole() {
+            this.updateClock();
+            setInterval(() => this.updateClock(), 1000);
+
+            this.loadUnit(this.selectedUnitId);
+            this.syncExternalStorage(false);
+
+            // Expose live navigation launcher for Leaflet popups so origin is always fresh
+            window.openDriverStopNav = (stopId) => {
+                const target = this.activeStops.find(s => s.id === stopId);
+                if (target) {
+                    window.open(this.getNavigationUrl(target), '_blank', 'noopener');
+                }
+            };
+
+            // Real-time cross-tab sync + 3s heartbeat fallback
+            window.addEventListener('storage', () => this.syncExternalStorage(true));
+            setInterval(() => this.syncExternalStorage(true), 3000);
+
+            this.$nextTick(() => {
+                if (window.lucide) lucide.createIcons();
+            });
+        },
+
+        updateClock() {
+            this.currentTime = new Date().toLocaleTimeString('en-US', {
+                timeZone: 'Asia/Manila',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+        },
+
+        loadUnit(unitId) {
+            const found = this.units.find(u => u.id === unitId) || this.units[0];
+            this.activeUnit = found;
+            // Deep clone stops so driver can toggle freely
+            this.activeStops = JSON.parse(JSON.stringify(found.stops));
+
+            // Position truck realistically at the last completed stop (or Valencia CENRO Motorpool in Poblacion if none done yet)
+            const completed = this.activeStops.filter(s => s.done);
+            const anchor = completed.length > 0 ? completed[completed.length - 1] : null;
+            if (anchor) {
+                this.gpsCoords.lat = Number(anchor.lat.toFixed(5));
+                this.gpsCoords.lng = Number(anchor.lng.toFixed(5));
+                this.gpsStatusText = `At Brgy. ${anchor.barangay} • ${this.gpsCoords.lat.toFixed(4)}°N, ${this.gpsCoords.lng.toFixed(4)}°E`;
+            } else {
+                // Default Valencia City CENRO Motorpool (Poblacion)
+                this.gpsCoords.lat = 7.90420;
+                this.gpsCoords.lng = 125.09280;
+                this.gpsStatusText = 'At CENRO Motorpool (Poblacion) • 7.9042°N, 125.0928°E';
+            }
+        },
+
+        getNavigationUrl(stop) {
+            if (!stop) return 'https://www.google.com/maps';
+            let origLat = Number(this.gpsCoords.lat);
+            let origLng = Number(this.gpsCoords.lng);
+            const destLat = Number(stop.lat);
+            const destLng = Number(stop.lng);
+
+            // Prevent Google Maps "could not calculate driving directions" when truck is already at this stop (~<150m)
+            const tooClose = Math.abs(origLat - destLat) < 0.0015 && Math.abs(origLng - destLng) < 0.0015;
+            if (tooClose) {
+                const idx = this.activeStops.findIndex(s => s.id === stop.id);
+                // Find the closest prior distinct waypoint in the route
+                let fallback = null;
+                for (let i = idx - 1; i >= 0; i--) {
+                    const cand = this.activeStops[i];
+                    if (Math.abs(Number(cand.lat) - destLat) >= 0.0015 || Math.abs(Number(cand.lng) - destLng) >= 0.0015) {
+                        fallback = cand;
+                        break;
+                    }
+                }
+                if (fallback) {
+                    origLat = Number(fallback.lat);
+                    origLng = Number(fallback.lng);
+                } else {
+                    // Default Valencia City CENRO Motorpool (Poblacion) — offset slightly if destination is also Poblacion
+                    origLat = Math.abs(7.9042 - destLat) >= 0.0015 ? 7.9042 : 7.8971;
+                    origLng = Math.abs(125.0928 - destLng) >= 0.0015 ? 125.0928 : 125.0818;
+                }
+            }
+
+            return `https://www.google.com/maps/dir/?api=1&origin=${origLat.toFixed(5)},${origLng.toFixed(5)}&destination=${destLat.toFixed(5)},${destLng.toFixed(5)}&travelmode=driving`;
+        },
+
+        moveTruckToLocation(lat, lng, label = '') {
+            // Only override coordinates when not locked to a live physical Android GPS sensor
+            if (this.gpsMode === 'device' && this.isBroadcasting) return;
+            this.gpsCoords.lat = Number(Number(lat).toFixed(5));
+            this.gpsCoords.lng = Number(Number(lng).toFixed(5));
+            this.gpsStatusText = `${label ? 'At ' + label + ' • ' : ''}${this.gpsCoords.lat.toFixed(4)}°N, ${this.gpsCoords.lng.toFixed(4)}°E`;
+            this.updateDriverMarker();
+            this.publishTelemetry();
+        },
+
+        onUnitChange() {
+            this.stopGpsBroadcast(true);
+            this.loadUnit(this.selectedUnitId);
+            this.syncDispatchedJobsIntoRoute();
+            if (this.driverMap) {
+                this.renderMapObjects();
+            }
+            this.showToast('Switched to ' + this.activeUnit.name);
+            this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+        },
+
+        get nextStop() {
+            return this.activeStops.find(s => !s.done) || null;
+        },
+
+        get completedStopsCount() {
+            return this.activeStops.filter(s => s.done).length;
+        },
+
+        get collectedTons() {
+            return this.activeStops
+                .filter(s => s.done && !s.is_landfill)
+                .reduce((sum, s) => sum + Number(s.est_tons || 0), 0);
+        },
+
+        get loadPercent() {
+            const cap = Number(this.activeUnit.capacity_tons || 6.5);
+            return Math.min(100, Math.round((this.collectedTons / cap) * 100));
+        },
+
+        toggleStopDone(stop) {
+            stop.done = !stop.done;
+            if (stop.done) {
+                stop.done_at = new Date().toLocaleTimeString('en-US', {
+                    timeZone: 'Asia/Manila',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                });
+                // Advance truck's current GPS position to this just-completed stop so next navigation starts from here
+                this.moveTruckToLocation(stop.lat, stop.lng, 'Brgy. ' + stop.barangay);
+
+                this.showToast(stop.is_landfill ? 'Landfill tipping logged!' : `Brgy. ${stop.barangay} marked collected`);
+                this.dispatchFeed.unshift({
+                    id: Date.now(),
+                    from: 'driver',
+                    time: stop.done_at,
+                    text: stop.is_landfill
+                        ? `Tipped & weighed at Lurugan SLF (${this.collectedTons.toFixed(1)}t total).`
+                        : `Completed collection at Brgy. ${stop.barangay} — ${stop.checkpoint}.`
+                });
+
+                // If this route stop came from a dispatched citizen report or hauling order, mark it Completed/Resolved across all portals
+                if (stop.is_dispatch && stop.ticket_code) {
+                    const linked = this.citizenReports.find(r => r.code === stop.ticket_code);
+                    if (linked && linked.status !== 'Resolved') {
+                        this.updateCitizenReportStatus(linked, 'Resolved', true);
+                    }
+                    const linkedHaul = this.barangayHaulRequests.find(h => h.id === stop.ticket_code);
+                    if (linkedHaul && linkedHaul.status !== 'Completed') {
+                        linkedHaul.status = 'Completed';
+                        fetch('/api/haul-requests/' + encodeURIComponent(linkedHaul.id), {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            body: JSON.stringify({ status: 'Completed', assigned_unit: this.activeUnit.name })
+                        }).catch(() => {});
+                    }
+                }
+            } else {
+                stop.done_at = null;
+            }
+
+            // Persist standard route stop completion to Laravel Database
+            if (!stop.is_dispatch && stop.id) {
+                fetch('/api/route-stops/' + encodeURIComponent(this.activeUnit.id) + '/' + encodeURIComponent(stop.id), {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        done: !!stop.done,
+                        done_at: stop.done_at
+                    })
+                }).catch(() => {});
+            }
+
+            this.publishTelemetry();
+            if (this.driverMap) {
+                this.renderMapObjects();
+            }
+            this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+        },
+
+        resetShiftRoute() {
+            this.activeStops.forEach(s => {
+                if (!s.is_dispatch) {
+                    s.done = false;
+                    s.done_at = null;
+                }
+            });
+            fetch('/api/route-stops/' + encodeURIComponent(this.activeUnit.id) + '/reset', {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' }
+            }).catch(() => {});
+            if (this.driverMap) this.renderMapObjects();
+            this.showToast(`Shift route reset for ${this.activeUnit.name}.`);
+        },
+
+        resetRouteStops() {
+            this.activeStops.forEach((s, i) => {
+                s.done = false;
+                s.done_at = null;
+            });
+            if (this.driverMap) this.renderMapObjects();
+            this.showToast('Shift waypoints reset');
+        },
+
+        // ====================================================
+        // GPS BROADCASTER (REAL HTML5 ANDROID GPS + SIMULATOR)
+        // ====================================================
+        setGpsMode(mode) {
+            this.gpsMode = mode;
+            if (this.isBroadcasting) {
+                this.stopGpsBroadcast(true);
+                this.startGpsBroadcast();
+            } else {
+                this.gpsStatusText = mode === 'device'
+                    ? 'Ready for Android device GPS'
+                    : 'Ready for simulated route telemetry';
+            }
+        },
+
+        toggleGpsBroadcast() {
+            if (this.isBroadcasting) {
+                this.stopGpsBroadcast();
+            } else {
+                this.startGpsBroadcast();
+            }
+        },
+
+        startGpsBroadcast() {
+            this.isBroadcasting = true;
+
+            if (this.gpsMode === 'device' && 'geolocation' in navigator) {
+                this.gpsStatusText = 'Acquiring Android GPS satellite lock...';
+                this.geoWatchId = navigator.geolocation.watchPosition(
+                    (pos) => {
+                        this.gpsCoords.lat = pos.coords.latitude;
+                        this.gpsCoords.lng = pos.coords.longitude;
+                        this.gpsCoords.accuracy = Math.round(pos.coords.accuracy || 10);
+                        this.gpsCoords.speed = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 18;
+                        this.gpsStatusText = `${this.gpsCoords.lat.toFixed(5)}°N, ${this.gpsCoords.lng.toFixed(5)}°E`;
+                        this.updateDriverMarker();
+                        this.publishTelemetry();
+                    },
+                    (err) => {
+                        // Graceful fallback to simulated drive if browser denies geolocation or no GPS chip
+                        this.gpsMode = 'sim';
+                        this.showToast('Device GPS unavailable — switched to Simulated Drive');
+                        this.runSimulatedDrive();
+                    },
+                    { enableHighAccuracy: true, maximumAge: 3000, timeout: 8000 }
+                );
+            } else {
+                this.runSimulatedDrive();
+            }
+        },
+
+        runSimulatedDrive() {
+            if (this.simInterval) clearInterval(this.simInterval);
+            this.gpsCoords.speed = 24;
+            this.gpsCoords.accuracy = 8;
+            this.gpsStatusText = `Simulating route • ${this.gpsCoords.lat.toFixed(4)}°N, ${this.gpsCoords.lng.toFixed(4)}°E`;
+
+            this.simInterval = setInterval(() => {
+                const target = this.nextStop || this.activeStops[this.activeStops.length - 1];
+                if (!target) return;
+
+                const dLat = target.lat - this.gpsCoords.lat;
+                const dLng = target.lng - this.gpsCoords.lng;
+
+                if (Math.abs(dLat) > 0.0002 || Math.abs(dLng) > 0.0002) {
+                    this.gpsCoords.lat += dLat * 0.12;
+                    this.gpsCoords.lng += dLng * 0.12;
+                    this.gpsCoords.speed = 18 + Math.floor(Math.random() * 14);
+                } else {
+                    this.gpsCoords.speed = 0;
+                }
+
+                this.gpsStatusText = `${this.gpsCoords.lat.toFixed(5)}°N, ${this.gpsCoords.lng.toFixed(5)}°E`;
+                this.updateDriverMarker();
+                this.publishTelemetry();
+            }, 2000);
+        },
+
+        stopGpsBroadcast(silent = false) {
+            this.isBroadcasting = false;
+            if (this.geoWatchId !== null && 'geolocation' in navigator) {
+                navigator.geolocation.clearWatch(this.geoWatchId);
+                this.geoWatchId = null;
+            }
+            if (this.simInterval) {
+                clearInterval(this.simInterval);
+                this.simInterval = null;
+            }
+            this.gpsCoords.speed = 0;
+            this.gpsStatusText = 'GPS broadcast paused';
+            if (!silent) this.showToast('GPS broadcast paused');
+        },
+
+        publishTelemetry() {
+            try {
+                const payload = {
+                    unitId: this.activeUnit.id,
+                    unitName: this.activeUnit.name,
+                    driver: this.activeUnit.driver,
+                    lat: this.gpsCoords.lat,
+                    lng: this.gpsCoords.lng,
+                    speed: this.gpsCoords.speed,
+                    loadPercent: this.loadPercent,
+                    nextBarangay: this.nextStop ? this.nextStop.barangay : 'Shift Complete',
+                    updatedAt: new Date().toISOString()
+                };
+                localStorage.setItem('cleanTrack_driverTelemetry', JSON.stringify(payload));
+
+                // Persist live GPS telemetry to Laravel Database (throttled to every 2.5s)
+                const nowMs = Date.now();
+                if (!this._lastApiTelemetryMs || nowMs - this._lastApiTelemetryMs >= 2500) {
+                    this._lastApiTelemetryMs = nowMs;
+                    fetch('/api/trucks/' + encodeURIComponent(this.activeUnit.id || this.activeUnit.name) + '/telemetry', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({
+                            lat: this.gpsCoords.lat,
+                            lng: this.gpsCoords.lng,
+                            speed: this.gpsCoords.speed,
+                            fill_percent: this.loadPercent,
+                            status: this.isBroadcasting ? 'En Route' : 'Standby',
+                            next_barangay: this.nextStop ? this.nextStop.barangay : 'Shift Complete'
+                        })
+                    }).catch(() => {});
+                }
+            } catch (e) {}
+        },
+
+        // ====================================================
+        // LEAFLET ROUTE MAP
+        // ====================================================
+        switchTab(tab) {
+            this.activeTab = tab;
+            if (tab === 'map') {
+                this.$nextTick(() => {
+                    if (!this.driverMap) {
+                        this.initDriverMap();
+                    } else {
+                        setTimeout(() => {
+                            this.driverMap.invalidateSize();
+                            this.fitRouteBounds();
+                        }, 150);
+                    }
+                });
+            }
+            this.$nextTick(() => {
+                if (window.lucide) lucide.createIcons();
+                if (window.refreshScrollMorph) window.refreshScrollMorph();
+            });
+        },
+
+        initDriverMap() {
+            const container = document.getElementById('driver-route-map');
+            if (!container || this.driverMap) return;
+
+            this.driverMap = L.map('driver-route-map', {
+                zoomControl: true,
+                attributionControl: false
+            }).setView([this.gpsCoords.lat, this.gpsCoords.lng], 13);
+
+            this.tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19
+            }).addTo(this.driverMap);
+
+            this.renderMapObjects();
+            setTimeout(() => { if (this.driverMap) this.driverMap.invalidateSize(); }, 200);
+        },
+
+        renderMapObjects() {
+            if (!this.driverMap) return;
+
+            // Clear existing stop markers & route line
+            this.stopMarkers.forEach(m => { try { this.driverMap.removeLayer(m); } catch (e) {} });
+            this.stopMarkers = [];
+            if (this.routePolyline) {
+                try { this.driverMap.removeLayer(this.routePolyline); } catch (e) {}
+            }
+
+            const coords = [];
+            let focusedMarker = null;
+            this.activeStops.forEach((s, idx) => {
+                coords.push([s.lat, s.lng]);
+                const isNext = this.nextStop && this.nextStop.id === s.id;
+                const bg = s.done ? '#10b981' : (s.is_dispatch ? '#f59e0b' : (s.is_landfill ? '#e11d48' : (isNext ? '#0284c7' : '#64748b')));
+                const label = s.done ? '✓' : (s.is_dispatch ? '🚨' : (idx + 1));
+
+                const icon = L.divIcon({
+                    className: 'driver-stop-pin',
+                    html: `<div style="background:${bg};color:white;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.35);">${label}</div>`,
+                    iconSize: [26, 26],
+                    iconAnchor: [13, 13]
+                });
+
+                const badgeHtml = s.is_dispatch
+                    ? `<span style="display:inline-block;background:#fef3c7;color:#92400e;font-size:9px;font-weight:700;padding:1px 6px;border-radius:999px;margin-bottom:3px;">DISPATCHED PRIORITY</span><br>`
+                    : '';
+
+                const marker = L.marker([s.lat, s.lng], { icon })
+                    .addTo(this.driverMap)
+                    .bindPopup(`
+                        <div style="font-family:inherit;font-size:12px;min-width:170px;">
+                            ${badgeHtml}
+                            <strong>Brgy. ${s.barangay}</strong><br>
+                            <span style="font-size:11px;color:#475569;">${s.checkpoint}</span><br>
+                            <button type="button" onclick="window.openDriverStopNav('${s.id}')" style="display:inline-block;margin-top:6px;background:#0284c7;color:white;font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;border:none;cursor:pointer;">Navigate in Google Maps &rarr;</button>
+                        </div>
+                    `);
+                this.stopMarkers.push(marker);
+                if (this.focusedStopId && this.focusedStopId === s.id) {
+                    focusedMarker = { marker, stop: s };
+                }
+            });
+
+            if (coords.length > 1) {
+                this.routePolyline = L.polyline(coords, {
+                    color: '#059669',
+                    weight: 3,
+                    opacity: 0.75,
+                    dashArray: '6, 8'
+                }).addTo(this.driverMap);
+            }
+
+            // Driver live marker
+            this.updateDriverMarker();
+
+            if (focusedMarker) {
+                this.driverMap.setView([focusedMarker.stop.lat, focusedMarker.stop.lng], 15);
+                focusedMarker.marker.openPopup();
+                this.focusedStopId = null;
+            } else {
+                this.fitRouteBounds();
+            }
+        },
+
+        updateDriverMarker() {
+            if (!this.driverMap) return;
+            if (!this.driverMarker) {
+                const truckIcon = L.divIcon({
+                    className: 'driver-truck-pin',
+                    html: `<div style="background:#059669;color:white;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;border:2.5px solid white;box-shadow:0 4px 10px rgba(0,0,0,0.35);">🚛</div>`,
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 16]
+                });
+                this.driverMarker = L.marker([this.gpsCoords.lat, this.gpsCoords.lng], { icon: truckIcon })
+                    .addTo(this.driverMap)
+                    .bindPopup(`<strong>${this.activeUnit.name}</strong><br>${this.activeUnit.driver}`);
+            } else {
+                this.driverMarker.setLatLng([this.gpsCoords.lat, this.gpsCoords.lng]);
+            }
+        },
+
+        fitRouteBounds() {
+            if (!this.driverMap || !this.activeStops.length) return;
+            const pts = this.activeStops.map(s => [s.lat, s.lng]);
+            pts.push([this.gpsCoords.lat, this.gpsCoords.lng]);
+            this.driverMap.fitBounds(pts, { padding: [30, 30] });
+        },
+
+        toggleMapTile() {
+            this.isSatellite = !this.isSatellite;
+            if (this.tileLayer && this.driverMap) {
+                this.driverMap.removeLayer(this.tileLayer);
+            }
+            const url = this.isSatellite
+                ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+                : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+            this.tileLayer = L.tileLayer(url, { maxZoom: 19 }).addTo(this.driverMap);
+        },
+
+        // ====================================================
+        // HAZARD REPORTER & 2-WAY DISPATCH
+        // ====================================================
+        selectHazardPreset(preset) {
+            this.selectedHazard = preset;
+        },
+
+        submitHazardReport() {
+            if (!this.selectedHazard) return;
+            const bName = this.nextStop ? this.nextStop.barangay : (this.activeStops[0]?.barangay || 'Poblacion');
+            const timeStr = new Date().toLocaleTimeString('en-US', {
+                timeZone: 'Asia/Manila',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+
+            const entry = {
+                id: 'HZ-' + Date.now(),
+                unit: this.activeUnit.name,
+                driver: this.activeUnit.driver,
+                icon: this.selectedHazard.icon,
+                type: this.selectedHazard.label,
+                severity: this.selectedHazard.severity,
+                barangay: bName,
+                note: this.hazardNote.trim(),
+                coords: `${this.gpsCoords.lat.toFixed(4)}°N, ${this.gpsCoords.lng.toFixed(4)}°E`,
+                time: timeStr
+            };
+
+            this.hazardLogs.unshift(entry);
+            try {
+                localStorage.setItem('cleanTrack_driverHazards', JSON.stringify(this.hazardLogs));
+            } catch (e) {}
+
+            // Persist hazard broadcast directly to Laravel DB
+            fetch('/api/hazards', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                    code: entry.id,
+                    unit_name: entry.unit,
+                    driver_name: entry.driver,
+                    icon: entry.icon,
+                    type: entry.type,
+                    severity: entry.severity,
+                    barangay: entry.barangay,
+                    note: entry.note,
+                    lat: this.gpsCoords.lat,
+                    lng: this.gpsCoords.lng
+                })
+            }).catch(() => {});
+
+            this.dispatchFeed.unshift({
+                id: Date.now(),
+                from: 'driver',
+                time: timeStr,
+                text: `HAZARD ALERT (${entry.type}) near Brgy. ${bName}${entry.note ? ' — ' + entry.note : ''}`
+            });
+
+            this.selectedHazard = null;
+            this.hazardNote = '';
+            this.showToast('Hazard alert sent to CENRO Dispatch!');
+        },
+
+        sendQuickDispatch(text) {
+            const timeStr = new Date().toLocaleTimeString('en-US', {
+                timeZone: 'Asia/Manila',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+            this.dispatchFeed.unshift({
+                id: 'local-' + Date.now(),
+                from: 'driver',
+                time: timeStr,
+                text
+            });
+            fetch('/api/radio', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                    truck_code: this.activeUnit.id,
+                    truck_name: this.activeUnit.name,
+                    message: text
+                })
+            }).catch(() => {});
+            this.showToast('Radio message sent to CENRO Dispatch');
+        },
+
+        sendCustomRadio() {
+            const text = (this.driverRadioInput || '').trim();
+            if (!text) return;
+            this.driverRadioInput = '';
+            this.sendQuickDispatch(text);
+        },
+
+        get openReportsCount() {
+            return this.citizenReports.filter(r => r.status !== 'Resolved').length;
+        },
+
+        get latestOpenReport() {
+            return this.citizenReports.find(r => r.status !== 'Resolved') || null;
+        },
+
+        isReportForMyUnit(rep) {
+            if (!rep) return false;
+            if (rep.assignedTruck && this.activeUnit.name && rep.assignedTruck.toLowerCase() === this.activeUnit.name.toLowerCase()) {
+                return true;
+            }
+            const myBarangays = (this.activeStops || []).map(s => (s.barangay || '').toLowerCase());
+            return rep.barangay && myBarangays.includes(rep.barangay.toLowerCase());
+        },
+
+        get filteredCitizenReports() {
+            if (this.reportScope === 'route') {
+                return this.citizenReports.filter(r => this.isReportForMyUnit(r));
+            }
+            return this.citizenReports;
+        },
+
+        resolveBarangayCoords(barangayName) {
+            const key = (barangayName || 'poblacion').trim().toLowerCase();
+            if (this.barangayCoords[key]) {
+                return this.barangayCoords[key];
+            }
+            // Partial match fallback
+            const matchKey = Object.keys(this.barangayCoords).find(k => key.includes(k) || k.includes(key));
+            return matchKey ? this.barangayCoords[matchKey] : [7.9073, 125.0920];
+        },
+
+        addDispatchedStopToRoute(job) {
+            const stopId = 'dispatch-' + job.id;
+            let existing = this.activeStops.find(s => s.id === stopId);
+            if (!existing) {
+                const [lat, lng] = this.resolveBarangayCoords(job.barangay);
+                // Slight offset so pin doesn't overlap exact MRF pin if same barangay
+                const newStop = {
+                    id: stopId,
+                    ticket_code: job.ticket_code || null,
+                    barangay: job.barangay || 'Poblacion',
+                    checkpoint: job.checkpoint || 'Dispatched Cleanup Site',
+                    lat: Number((lat + 0.0009).toFixed(5)),
+                    lng: Number((lng + 0.0009).toFixed(5)),
+                    est_tons: Number(job.est_tons || 0.8),
+                    eta: 'PRIORITY',
+                    done: job.done || false,
+                    done_at: job.done ? 'Cleared' : null,
+                    is_dispatch: true,
+                    is_landfill: false
+                };
+
+                // Insert right before the first uncompleted stop (so it becomes Next Priority Waypoint)
+                const insertIdx = this.activeStops.findIndex(s => !s.done);
+                if (insertIdx >= 0) {
+                    this.activeStops.splice(insertIdx, 0, newStop);
+                } else {
+                    const slfIdx = this.activeStops.findIndex(s => s.is_landfill);
+                    if (slfIdx >= 0) {
+                        this.activeStops.splice(slfIdx, 0, newStop);
+                    } else {
+                        this.activeStops.unshift(newStop);
+                    }
+                }
+                existing = newStop;
+            } else if (job.done && !existing.done) {
+                existing.done = true;
+                existing.done_at = new Date().toLocaleTimeString('en-US', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: true });
+            }
+
+            if (this.driverMap) {
+                this.renderMapObjects();
+            }
+            return existing;
+        },
+
+        focusStopOnMap(stop) {
+            if (!stop) return;
+            this.focusedStopId = stop.id;
+            this.activeTab = 'map';
+            this.$nextTick(() => {
+                if (!this.driverMap) {
+                    this.initDriverMap();
+                } else {
+                    setTimeout(() => {
+                        this.driverMap.invalidateSize();
+                        this.renderMapObjects();
+                    }, 150);
+                }
+                if (window.lucide) lucide.createIcons();
+            });
+        },
+
+        acceptAndRouteReport(rep, openMap = false) {
+            if (rep.status === 'Pending') {
+                this.updateCitizenReportStatus(rep, 'Dispatched', false);
+            }
+            const stop = this.addDispatchedStopToRoute({
+                id: rep.code,
+                ticket_code: rep.code,
+                barangay: rep.barangay,
+                checkpoint: `${rep.type} — ${rep.address || ('Brgy. ' + rep.barangay)}`,
+                est_tons: 0.8,
+                done: rep.status === 'Resolved'
+            });
+
+            if (openMap) {
+                this.focusStopOnMap(stop);
+            } else {
+                this.switchTab('route');
+                this.showToast(`Added ${rep.code} to Route! Tap Live Map or Navigate.`);
+            }
+        },
+
+        addHaulOrderToRoute(req, openMap = false) {
+            const stop = this.addDispatchedStopToRoute({
+                id: req.id,
+                ticket_code: req.id,
+                barangay: req.barangay || 'Poblacion',
+                checkpoint: `${req.wasteType} (${req.location || 'Barangay MRF'})`,
+                est_tons: Number(req.estTons || 2.0),
+                done: false
+            });
+
+            if (openMap) {
+                this.focusStopOnMap(stop);
+            } else {
+                this.switchTab('route');
+                this.showToast(`Added Brgy. ${req.barangay || 'Poblacion'} order to Route!`);
+            }
+        },
+
+        syncDispatchedJobsIntoRoute() {
+            // Auto-inject any citizen report already Dispatched by CENRO Admin to this active Compactor Unit
+            this.citizenReports.forEach(rep => {
+                if (rep.status === 'Dispatched' && rep.assignedTruck && this.activeUnit.name &&
+                    rep.assignedTruck.toLowerCase() === this.activeUnit.name.toLowerCase()) {
+                    this.addDispatchedStopToRoute({
+                        id: rep.code,
+                        ticket_code: rep.code,
+                        barangay: rep.barangay,
+                        checkpoint: `${rep.type} — ${rep.address || ('Brgy. ' + rep.barangay)}`,
+                        est_tons: 0.8,
+                        done: false
+                    });
+                } else if (rep.status === 'Resolved') {
+                    const existing = this.activeStops.find(s => s.id === 'dispatch-' + rep.code);
+                    if (existing && !existing.done) {
+                        existing.done = true;
+                        existing.done_at = existing.done_at || 'Cleared';
+                    }
+                }
+            });
+
+            // Auto-inject Barangay/CENRO hauling orders once CENRO Admin dispatches them to this unit
+            this.barangayHaulRequests.forEach(req => {
+                if (req.status === 'Dispatched' && req.assignedUnit && this.activeUnit.name &&
+                    req.assignedUnit.toLowerCase() === this.activeUnit.name.toLowerCase()) {
+                    this.addDispatchedStopToRoute({
+                        id: req.id,
+                        ticket_code: req.id,
+                        barangay: req.barangay || 'Poblacion',
+                        checkpoint: `${req.wasteType} (${req.location || 'Barangay MRF'})`,
+                        est_tons: Number(req.estTons || 2.0),
+                        done: false
+                    });
+                } else if (req.status === 'Completed') {
+                    const existing = this.activeStops.find(s => s.id === 'dispatch-' + req.id);
+                    if (existing && !existing.done) {
+                        existing.done = true;
+                        existing.done_at = existing.done_at || 'Hauled';
+                    }
+                }
+            });
+        },
+
+        updateCitizenReportStatus(rep, newStatus, silent = false) {
+            rep.status = newStatus;
+            rep.assignedTruck = this.activeUnit.name;
+
+            try {
+                const stored = JSON.parse(localStorage.getItem('valencia_citizen_tickets') || '[]');
+                const found = stored.find(c => (c.code || c.id) === rep.code);
+                if (found) {
+                    found.status = newStatus;
+                    found.assignedTruck = this.activeUnit.name;
+                    found.action = newStatus === 'Resolved'
+                        ? `Cleared by ${this.activeUnit.name} (${this.activeUnit.driver})`
+                        : `${this.activeUnit.name} (${this.activeUnit.driver}) en route to incident site`;
+                    localStorage.setItem('valencia_citizen_tickets', JSON.stringify(stored));
+                }
+            } catch (e) {}
+
+            // Persist accept/resolve update directly to Laravel DB
+            fetch('/api/complaints/' + encodeURIComponent(rep.code), {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                    status: newStatus,
+                    assigned_truck: this.activeUnit.name,
+                    action_note: newStatus === 'Resolved'
+                        ? `Cleared by ${this.activeUnit.name} (${this.activeUnit.driver})`
+                        : `${this.activeUnit.name} (${this.activeUnit.driver}) en route to incident site`
+                })
+            }).catch(() => {});
+
+            // Sync linked route stop state & advance truck position to the cleared incident site
+            const linkedStop = this.activeStops.find(s => s.id === 'dispatch-' + rep.code);
+            if (newStatus === 'Resolved') {
+                if (linkedStop) {
+                    if (!linkedStop.done) {
+                        linkedStop.done = true;
+                        linkedStop.done_at = new Date().toLocaleTimeString('en-US', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: true });
+                    }
+                    this.moveTruckToLocation(linkedStop.lat, linkedStop.lng, 'Brgy. ' + linkedStop.barangay);
+                } else {
+                    const [rLat, rLng] = this.resolveBarangayCoords(rep.barangay);
+                    this.moveTruckToLocation(rLat, rLng, 'Brgy. ' + rep.barangay);
+                }
+                if (this.driverMap) this.renderMapObjects();
+            }
+
+            if (!silent) {
+                const timeStr = new Date().toLocaleTimeString('en-US', {
+                    timeZone: 'Asia/Manila',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                });
+                this.dispatchFeed.unshift({
+                    id: Date.now(),
+                    from: 'driver',
+                    time: timeStr,
+                    text: newStatus === 'Resolved'
+                        ? `Cleared citizen report ${rep.code} in Brgy. ${rep.barangay}.`
+                        : `Accepted report ${rep.code} in Brgy. ${rep.barangay} — Added to Route.`
+                });
+                this.showToast(newStatus === 'Resolved' ? `Report ${rep.code} marked cleared!` : `Accepted ${rep.code} — Added to Route!`);
+            }
+        },
+
+        syncExternalStorage(notifyNew = false) {
+            // Pull live cross-device updates from Laravel DB API first
+            fetch('/api/state', { headers: { 'Accept': 'application/json' } })
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (!data) return;
+
+                    if (Array.isArray(data.hazards)) {
+                        this.hazardLogs = data.hazards.map(h => ({
+                            id: h.code,
+                            unit: h.unit_name,
+                            driver: h.driver_name,
+                            icon: h.icon || '⚠️',
+                            type: h.type,
+                            severity: h.severity,
+                            barangay: h.barangay,
+                            note: h.note || '',
+                            coords: `${Number(h.lat || 7.9073).toFixed(4)}°N, ${Number(h.lng || 125.0920).toFixed(4)}°E`,
+                            time: h.time || 'Just now'
+                        }));
+                    }
+
+                    if (Array.isArray(data.haul_requests)) {
+                        this.barangayHaulRequests = data.haul_requests.map(r => ({
+                            id: r.code,
+                            barangay: r.barangay,
+                            wasteType: r.waste_type,
+                            estTons: r.est_tons,
+                            urgency: r.urgency,
+                            location: r.pickup_location,
+                            requestedBy: r.requested_by,
+                            assignedUnit: r.assigned_unit,
+                            status: r.status,
+                            date: r.time || 'Today'
+                        }));
+                    }
+
+                    if (Array.isArray(data.radio_messages)) {
+                        const myCode = (this.activeUnit.id || '').toLowerCase();
+                        const myName = (this.activeUnit.name || '').toLowerCase();
+                        const unitMsgs = data.radio_messages.filter(m =>
+                            (m.truck_code || '').toLowerCase() === myCode ||
+                            (m.truck_name || '').toLowerCase() === myName
+                        );
+                        if (unitMsgs.length > 0) {
+                            const newest = unitMsgs[0];
+                            if (notifyNew && this.lastRadioId && newest.id > this.lastRadioId && newest.sender_role !== 'driver') {
+                                this.showToast(`📻 ${newest.sender}: ${newest.text}`);
+                            }
+                            this.lastRadioId = newest.id;
+                            this.dispatchFeed = unitMsgs.map(m => ({
+                                id: m.id,
+                                from: m.sender_role === 'driver' ? 'driver' : 'base',
+                                time: (m.sender_role === 'barangay_lgu' ? (m.sender + ' • ') : '') + (m.time || 'Just now'),
+                                text: m.text
+                            }));
+                        }
+                    }
+
+                    if (Array.isArray(data.complaints)) {
+                        const normalized = data.complaints.map(t => ({
+                            code: t.code,
+                            reporter: t.reporter_name || 'Citizen Reporter',
+                            phone: t.phone || '',
+                            barangay: t.barangay || 'Poblacion',
+                            address: t.address || t.purok || ('Brgy. ' + (t.barangay || 'Poblacion')),
+                            type: t.type || 'Uncollected Waste',
+                            notes: t.details || '',
+                            photo: t.photo_url || null,
+                            assignedTruck: t.assigned_truck || null,
+                            timestamp: t.time || 'Just now',
+                            status: (t.status === 'Received (Under Review)' || !t.status) ? 'Pending' : t.status
+                        }));
+
+                        if (notifyNew && this.hasInitialSynced) {
+                            const brandNew = normalized.filter(r => !this.lastKnownReportIds.includes(r.code));
+                            if (brandNew.length > 0) {
+                                const newest = brandNew[0];
+                                this.showToast(`🚨 New Report: Brgy. ${newest.barangay} (${newest.code})`);
+                                this.dispatchFeed.unshift({
+                                    id: Date.now(),
+                                    from: 'base',
+                                    time: new Date().toLocaleTimeString('en-US', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: true }),
+                                    text: `New citizen report ${newest.code} in Brgy. ${newest.barangay}: ${newest.type}.`
+                                });
+                                this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+                            }
+                        }
+
+                        this.lastKnownReportIds = normalized.map(r => r.code);
+                        this.citizenReports = normalized;
+                        this.hasInitialSynced = true;
+                        this.syncDispatchedJobsIntoRoute();
+                    }
+                })
+                .catch(() => {
+                    // Fallback to localStorage if offline
+                    try {
+                        const hazards = JSON.parse(localStorage.getItem('cleanTrack_driverHazards') || '[]');
+                        if (Array.isArray(hazards)) this.hazardLogs = hazards;
+
+                        const reqs = JSON.parse(localStorage.getItem('cleanTrack_dispatchRequests') || '[]');
+                        if (Array.isArray(reqs)) this.barangayHaulRequests = reqs;
+
+                        const rawTickets = JSON.parse(localStorage.getItem('valencia_citizen_tickets') || '[]');
+                        if (Array.isArray(rawTickets)) {
+                            const normalized = rawTickets.map(t => ({
+                                code: t.code || t.id,
+                                reporter: t.reporter || t.name || 'Citizen Reporter',
+                                phone: t.phone || '',
+                                barangay: t.barangay || 'Poblacion',
+                                address: t.address || ('Brgy. ' + (t.barangay || 'Poblacion')),
+                                type: t.type || t.title || 'Uncollected Waste',
+                                notes: t.notes || t.details || '',
+                                photo: t.photo || t.photoPreview || null,
+                                assignedTruck: t.assignedTruck || null,
+                                timestamp: t.timestamp || t.date || 'Just now',
+                                status: (t.status === 'Received (Under Review)' || !t.status) ? 'Pending' : t.status
+                            }));
+                            this.lastKnownReportIds = normalized.map(r => r.code);
+                            this.citizenReports = normalized;
+                            this.hasInitialSynced = true;
+                        }
+                        this.syncDispatchedJobsIntoRoute();
+                    } catch (e) {}
+                });
+        },
+
+        // ====================================================
+        // UI HELPERS
+        // ====================================================
+        toggleDarkMode() {
+            this.darkMode = !this.darkMode;
+            this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+        },
+
+        toggleWideMode() {
+            this.wideMode = !this.wideMode;
+            setTimeout(() => {
+                if (this.driverMap) this.driverMap.invalidateSize();
+                if (window.lucide) lucide.createIcons();
+            }, 300);
+        },
+
+        showToast(msg) {
+            this.toastMessage = msg;
+            if (this.toastTimer) clearTimeout(this.toastTimer);
+            this.toastTimer = setTimeout(() => {
+                this.toastMessage = '';
+            }, 2600);
+        }
+    };
+}
+</script>
+</body>
+</html>

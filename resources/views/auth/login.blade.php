@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In | Valencia CleanTrack</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-center py-10 px-4 sm:px-6">
+
+    @php
+        $requestedPortal = $requestedPortal ?? request()->query('portal');
+        $portalHeading = match($requestedPortal) {
+            'admin' => 'CENRO Admin Sign In',
+            'barangay' => 'Barangay LGU Sign In',
+            'driver' => 'Compactor Driver Sign In',
+            default => 'Portal Access Sign In',
+        };
+    @endphp
+
+    <div class="w-full max-w-md mx-auto">
+        <!-- Brand Header -->
+        <div class="text-center mb-7">
+            <a href="{{ route('landing') }}" class="inline-flex items-center gap-2.5 group">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 group-hover:scale-105 transition">
+                    <i data-lucide="recycle" class="w-6 h-6"></i>
+                </div>
+                <div class="text-left">
+                    <div class="text-xl font-extrabold tracking-tight text-slate-900 leading-none">
+                        Valencia <span class="text-emerald-600">CleanTrack</span>
+                    </div>
+                    <div class="text-[11px] font-semibold text-slate-500 mt-0.5">CENRO Solid Waste Operations · RA 9003</div>
+                </div>
+            </a>
+        </div>
+
+        <!-- Login Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xl shadow-slate-200/50 p-6 sm:p-8">
+            <div class="mb-5">
+                <h1 class="text-lg font-bold text-slate-900">{{ $portalHeading }}</h1>
+                <p class="text-xs text-slate-500 mt-1">Each staff portal requires its own role-authorized account. Public citizens do not need to log in.</p>
+            </div>
+
+            @auth
+                <div class="mb-4 p-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs flex items-center justify-between gap-2">
+                    <div class="truncate">
+                        Signed in as <strong class="text-slate-900">{{ auth()->user()->name }}</strong>
+                    </div>
+                    @if (!empty($currentPortalUrl))
+                        <a href="{{ $currentPortalUrl }}" class="font-semibold text-emerald-700 hover:underline shrink-0">My Portal &rarr;</a>
+                    @endif
+                </div>
+            @endauth
+
+            @if (session('status'))
+                <div class="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+                    <span>{{ session('status') }}</span>
+                </div>
+            @endif
+
+            @if (session('info'))
+                <div class="mb-4 p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-medium flex items-center gap-2">
+                    <i data-lucide="info" class="w-4 h-4 shrink-0 text-sky-600"></i>
+                    <span>{{ session('info') }}</span>
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-rose-600"></i>
+                    <span>{{ session('error') }}</span>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+                    {{ $errors->first() }}
+                </div>
+            @endif
+
+            <form method="POST" action="{{ route('login.post') }}" id="loginForm" class="space-y-4">
+                @csrf
+                <div>
+                    <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5">Official Email</label>
+                    <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus
+                        placeholder="user@valencia.gov.ph"
+                        class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition">
+                </div>
+
+                <div>
+                    <label for="password" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+                    <input type="password" id="password" name="password" required
+                        placeholder="••••••••"
+                        class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition">
+                </div>
+
+                <div class="flex items-center justify-between text-xs">
+                    <label class="inline-flex items-center gap-2 text-slate-600 cursor-pointer">
+                        <input type="checkbox" name="remember" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                        <span>Keep me signed in</span>
+                    </label>
+                    <a href="{{ route('landing') }}" class="font-semibold text-emerald-600 hover:text-emerald-700">Public Citizen Portal &rarr;</a>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Sign In to Portal</span>
+                </button>
+            </form>
+
+            @if (config('app.show_demo_logins', true))
+            <!-- Role Account Demo Switcher -->
+            <div class="mt-6 pt-5 border-t border-slate-100">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Role Accounts (Password: password123)</p>
+                <div class="grid grid-cols-1 gap-2">
+                    <button type="button" onclick="fillAndSubmit('admin@valencia.gov.ph', 'password123')"
+                        class="w-full px-3.5 py-2.5 rounded-xl border text-left transition flex items-center justify-between group {{ $requestedPortal === 'admin' ? 'border-emerald-500 bg-emerald-50/80 ring-2 ring-emerald-500/20' : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/60' }}">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                            </span>
+                            <div>
+                                <div class="text-xs font-bold text-slate-800">CENRO Admin Command Center</div>
+                                <div class="text-[11px] text-slate-500">admin@valencia.gov.ph · /admin only</div>
+                            </div>
+                        </div>
+                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition"></i>
+                    </button>
+
+                    <button type="button" onclick="fillAndSubmit('barangay@valencia.gov.ph', 'password123')"
+                        class="w-full px-3.5 py-2.5 rounded-xl border text-left transition flex items-center justify-between group {{ $requestedPortal === 'barangay' ? 'border-sky-500 bg-sky-50/80 ring-2 ring-sky-500/20' : 'border-slate-200 hover:border-sky-300 hover:bg-sky-50/60' }}">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center">
+                                <i data-lucide="building-2" class="w-4 h-4"></i>
+                            </span>
+                            <div>
+                                <div class="text-xs font-bold text-slate-800">Barangay LGU (BSWMC Officer)</div>
+                                <div class="text-[11px] text-slate-500">barangay@valencia.gov.ph · /barangay only</div>
+                            </div>
+                        </div>
+                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-sky-600 transition"></i>
+                    </button>
+
+                    <button type="button" onclick="fillAndSubmit('driver@valencia.gov.ph', 'password123')"
+                        class="w-full px-3.5 py-2.5 rounded-xl border text-left transition flex items-center justify-between group {{ $requestedPortal === 'driver' ? 'border-amber-500 bg-amber-50/80 ring-2 ring-amber-500/20' : 'border-slate-200 hover:border-amber-300 hover:bg-amber-50/60' }}">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                                <i data-lucide="truck" class="w-4 h-4"></i>
+                            </span>
+                            <div>
+                                <div class="text-xs font-bold text-slate-800">Compactor Driver Console</div>
+                                <div class="text-[11px] text-slate-500">driver@valencia.gov.ph · /driver only</div>
+                            </div>
+                        </div>
+                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-amber-600 transition"></i>
+                    </button>
+                </div>
+            </div>
+            @endif
+        </div>
+
+        <p class="text-center text-[11px] text-slate-400 mt-5">
+            City Environment and Natural Resources Office · Valencia City, Bukidnon
+        </p>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        function fillAndSubmit(email, pass) {
+            document.getElementById('email').value = email;
+            document.getElementById('password').value = pass;
+            document.getElementById('loginForm').submit();
+        }
+    </script>
+</body>
+</html>
