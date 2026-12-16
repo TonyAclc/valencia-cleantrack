@@ -99,16 +99,7 @@ class CleanTrackSeeder extends Seeder
             Truck::updateOrCreate(['code' => $t['code']], $t);
         }
 
-        // 4. Initial Citizen Complaints
-        $complaints = [
-            ['code' => 'VAL-2026-081', 'reporter_name' => 'Maria Santos', 'phone' => '0917-823-4512', 'barangay' => 'Poblacion', 'purok' => 'Purok 4', 'address' => 'Purok 4, Near Public Market', 'type' => 'Uncollected Household Waste', 'details' => 'Biodegradable bags left on sidewalk since 7 AM.', 'photo_url' => 'https://images.unsplash.com/photo-1605600659873-d808a13e4d2a?w=400&q=80', 'status' => 'Pending', 'assigned_truck' => null, 'action_note' => 'Awaiting CENRO dispatch'],
-            ['code' => 'VAL-2026-079', 'reporter_name' => 'Junrey Alfeche', 'phone' => '0928-112-9043', 'barangay' => 'Bagontaas', 'purok' => 'Purok 7', 'address' => 'Purok 7, Beside Daycare Center', 'type' => 'Illegal Dumping Site', 'details' => 'Construction debris and mixed plastics piled up near creek.', 'photo_url' => 'https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=400&q=80', 'status' => 'Dispatched', 'assigned_truck' => 'Compactor-02', 'action_note' => 'Compactor-02 dispatched for cleanup'],
-            ['code' => 'VAL-2026-074', 'reporter_name' => 'Elena Carreon', 'phone' => '0905-443-8871', 'barangay' => 'Mailag', 'purok' => 'Purok 2', 'address' => 'Purok 2 Highway Corner', 'type' => 'Overflowing Public Bin', 'details' => 'Barangay segregation bin overflowing with cardboard boxes.', 'photo_url' => 'https://images.unsplash.com/photo-1528323273322-d81458248d40?w=400&q=80', 'status' => 'Pending', 'assigned_truck' => null, 'action_note' => 'Queued for review'],
-        ];
-
-        foreach ($complaints as $c) {
-            Complaint::updateOrCreate(['code' => $c['code']], $c);
-        }
+        // 4. Citizen Complaints start empty (populated live from Residents Public Portal)
 
         // 5. Initial Lurugan Landfill Weighbridge Logs
         $logs = [

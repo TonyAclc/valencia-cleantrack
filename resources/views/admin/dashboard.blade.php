@@ -2376,34 +2376,30 @@
                                 }
                             }
 
-                            // 2. Live Citizen Complaints from Database
+                            // 2. Live Citizen Complaints from Database (Server is single source of truth)
                             if (Array.isArray(data.complaints)) {
-                                data.complaints.forEach(c => {
-                                    const existing = this.tickets.find(t => t.code === c.code);
+                                const prevCodes = new Set(this.tickets.map(t => t.code));
+                                const mappedTickets = data.complaints.map(c => {
                                     const normStatus = (c.status === 'Received (Under Review)' || !c.status) ? 'Pending' : c.status;
-                                    if (!existing) {
-                                        this.tickets.unshift({
-                                            code: c.code,
-                                            reporter: c.reporter_name || 'Valencia Resident',
-                                            phone: c.phone || '0917-000-0000',
-                                            barangay: c.barangay,
-                                            address: c.address || c.purok || ('Brgy. ' + c.barangay),
-                                            type: c.type,
-                                            status: normStatus,
-                                            assignedTruck: c.assigned_truck || '',
-                                            timestamp: c.time || 'Today',
-                                            photo: c.photo_url || 'https://images.unsplash.com/photo-1605600659873-d808a13e4d2a?w=400&q=80',
-                                            notes: c.details || 'Submitted via Citizen Portal'
-                                        });
-                                        if (notify) {
-                                            this.showToast(`🚨 New Citizen Report: ${c.code} in Brgy. ${c.barangay}`);
-                                        }
-                                    } else {
-                                        existing.status = normStatus;
-                                        if (c.assigned_truck) existing.assignedTruck = c.assigned_truck;
-                                        if (c.photo_url) existing.photo = c.photo_url;
+                                    if (notify && !prevCodes.has(c.code)) {
+                                        this.showToast(`🚨 New Citizen Report: ${c.code} in Brgy. ${c.barangay}`);
                                     }
+                                    return {
+                                        code: c.code,
+                                        reporter: c.reporter_name || 'Valencia Resident',
+                                        phone: c.phone || '0917-000-0000',
+                                        barangay: c.barangay,
+                                        address: c.address || c.purok || ('Brgy. ' + c.barangay),
+                                        type: c.type,
+                                        status: normStatus,
+                                        assignedTruck: c.assigned_truck || '',
+                                        timestamp: c.time || 'Today',
+                                        photo: c.photo_url || null,
+                                        notes: c.details || 'Submitted via Citizen Portal'
+                                    };
                                 });
+                                this.tickets = mappedTickets;
+                                try { localStorage.setItem('valencia_citizen_tickets', JSON.stringify(mappedTickets)); } catch (e) {}
                             }
 
                             // 3. Live Driver Hazards from Database
