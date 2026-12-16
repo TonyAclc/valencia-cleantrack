@@ -1328,6 +1328,7 @@
                 truckMarkers: {},
                 barangayMarkers: {},
                 purokMarkers: [],
+                focusedRouteLine: null,
 
                 get citywideAdvisories() {
                     return this.activeAdvisories.filter(a => !a.barangay_slug);
@@ -1607,6 +1608,10 @@
                 clearPurokPins() {
                     this.purokMarkers.forEach(m => { try { this.map.removeLayer(m); } catch (e) {} });
                     this.purokMarkers = [];
+                    if (this.focusedRouteLine) {
+                        try { this.map.removeLayer(this.focusedRouteLine); } catch (e) {}
+                        this.focusedRouteLine = null;
+                    }
                 },
 
                 renderFocusedPurokPins() {
@@ -1614,21 +1619,38 @@
                     this.clearPurokPins();
                     if (this.mapFilterBarangay === 'ALL') return;
 
+                    const truck = this.focusedTruck;
+                    const routePts = [];
+                    if (truck && truck.lat && truck.lng) routePts.push([Number(truck.lat), Number(truck.lng)]);
+
                     this.focusedTodayPuroks.forEach((p, i) => {
+                        if (!p.lat || !p.lng) return;
+                        routePts.push([Number(p.lat), Number(p.lng)]);
                         const bg = p.collected ? '#059669' : '#d97706';
-                        const numMatch = (p.purok_name || '').match(/Purok\s+([0-9A-Za-z-]+)/i);
-                        const label = p.collected ? '✓' : (numMatch ? ('P' + numMatch[1]) : ('P' + (i + 1)));
+                        const ring = p.collected
+                            ? 'box-shadow:0 2px 6px rgba(5,150,105,0.4);'
+                            : 'box-shadow:0 0 0 4px rgba(217,119,6,0.25), 0 2px 6px rgba(0,0,0,0.3);';
+                        const label = p.collected ? '✓' : ('P' + (p.sort_order || (i + 1)));
                         const pin = L.divIcon({
                             className: 'purok-stop-pin',
-                            html: `<div style="background:${bg};color:white;min-width:28px;height:28px;padding:0 5px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;border:2.5px solid white;box-shadow:0 2px 8px rgba(15,23,42,0.3);">${label}</div>`,
-                            iconSize: [28, 28],
-                            iconAnchor: [14, 14]
+                            html: `<div style="background:${bg};color:white;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;border:2px solid white;${ring}">${label}</div>`,
+                            iconSize: [26, 26],
+                            iconAnchor: [13, 13]
                         });
                         const m = L.marker([Number(p.lat), Number(p.lng)], { icon: pin }).addTo(this.map)
-                            .bindTooltip(`${p.purok_name} • ${p.collected ? 'Collected' : 'Today'}`, { direction: 'top', offset: [0, -14] })
-                            .bindPopup(`<div class="text-xs font-sans"><strong>${p.purok_name}</strong><br><span class="text-slate-500">${this.effectiveTodayDay} • ${p.time_window}</span><br><strong style="color:${bg};">${p.collected ? 'Collected (' + (p.collected_at || 'Done') + ')' : 'Scheduled Today'}</strong></div>`);
+                            .bindTooltip(`${p.purok_name}${p.collected ? ' ✓' : ' • TODAY'}`, { direction: 'top', offset: [0, -12], opacity: 0.95 })
+                            .bindPopup(`<div class="text-xs font-sans"><strong>${p.purok_name}</strong><br><span class="text-slate-500">${this.effectiveTodayDay} • ${p.time_window}</span><br><strong style="color:${bg};">${p.collected ? '✓ Collected (' + (p.collected_at || 'Done') + ')' : '● Scheduled Today'}</strong></div>`);
                         this.purokMarkers.push(m);
                     });
+
+                    if (routePts.length >= 2) {
+                        this.focusedRouteLine = L.polyline(routePts, {
+                            color: '#059669',
+                            weight: 3,
+                            opacity: 0.7,
+                            dashArray: '6, 8'
+                        }).addTo(this.map);
+                    }
                 },
 
                 applyMapBarangayFilter(fly = true) {

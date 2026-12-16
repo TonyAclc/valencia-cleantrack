@@ -193,30 +193,6 @@
     <div class="flex-1 flex flex-col min-w-0 bg-slate-50">
         
         <!-- Top Minimal Header (~45px height) -->
-        @if(!empty($isAdminView))
-        <div class="bg-slate-900 text-white px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs no-print">
-            <div class="flex items-center gap-2.5">
-                <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold transition">
-                    <span>&larr;</span>
-                    <span>Back to CENRO Admin</span>
-                </a>
-                <span class="text-slate-400 hidden sm:inline">CENRO Drill-Down View:</span>
-                <span class="font-bold text-emerald-400">Brgy. {{ $defaultBarangay['name'] ?? '' }} Dashboard</span>
-            </div>
-            <div class="flex items-center gap-2">
-                <label class="text-[11px] text-slate-300 hidden sm:inline">Switch Barangay:</label>
-                <select onchange="if(this.value) window.location.href='/admin/barangay/' + this.value"
-                        class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs font-semibold focus:outline-none focus:border-emerald-400">
-                    @foreach(($allBarangayLinks ?? []) as $bLink)
-                        <option value="{{ $bLink['slug'] }}" {{ ($bLink['slug'] === ($defaultBarangay['id'] ?? '')) ? 'selected' : '' }}>
-                            Brgy. {{ $bLink['name'] }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-        @endif
-
         <header data-scroll-header class="bg-white border-b border-slate-200/90 px-6 py-3 flex items-center justify-between sticky top-0 z-20 shadow-2xs no-print">
             
             <!-- Left: Mobile Menu Button + Current Module Title & Active Barangay -->
@@ -348,13 +324,11 @@
                         </div>
                         <div class="flex flex-wrap gap-1.5 pt-1">
                             <template x-for="p in todayScheduledPuroks" :key="p.id">
-                                <button type="button" @click="focusPurokOnMap(p)"
-                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border shadow-2xs transition hover:scale-[1.02]"
-                                        :class="p.collected ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-900 border-emerald-300 hover:bg-emerald-50'"
-                                        title="Click to locate Purok on map">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border shadow-2xs"
+                                      :class="p.collected ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-900 border-emerald-300'">
                                     <span x-text="p.name"></span>
                                     <span x-show="p.collected">✓</span>
-                                </button>
+                                </span>
                             </template>
                             <span x-show="todayScheduledPuroks.length === 0" class="text-xs text-slate-500 italic">No puroks scheduled today.</span>
                         </div>
@@ -379,25 +353,31 @@
                             </div>
                             
                             <!-- Map Controls -->
-                            <div class="flex items-center gap-1.5 text-xs flex-wrap">
-                                <!-- Today Only vs All Puroks Switcher -->
-                                <div class="inline-flex items-center p-0.5 rounded-md bg-slate-200/80 text-[11px] font-semibold">
-                                    <button type="button" @click="setMapPurokFilter('today')"
-                                            :class="mapPurokFilter === 'today' ? 'bg-white text-emerald-800 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'"
-                                            class="px-2 py-0.5 rounded transition">
-                                        Today (<span x-text="todayScheduledPuroks.length"></span>)
-                                    </button>
-                                    <button type="button" @click="setMapPurokFilter('all')"
-                                            :class="mapPurokFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'"
-                                            class="px-2 py-0.5 rounded transition">
-                                        All (<span x-text="purokList.length"></span>)
-                                    </button>
-                                </div>
-
+                            <div class="flex items-center gap-1.5 text-xs">
                                 <!-- Layer Switcher -->
                                 <button @click="toggleMapTile()" class="px-2.5 py-1 rounded-md text-[11px] font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition flex items-center gap-1">
                                     <i data-lucide="layers" class="w-3 h-3 text-slate-500"></i>
                                     <span x-text="isSatellite ? 'Street Map' : 'Satellite'"></span>
+                                </button>
+
+                                <!-- Today Only vs All Puroks Filter -->
+                                <div class="flex items-center p-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-semibold">
+                                    <button @click="setPurokPinMode('today')"
+                                            :class="purokPinMode === 'today' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
+                                            class="px-2 py-0.5 rounded transition">
+                                        Today Only
+                                    </button>
+                                    <button @click="setPurokPinMode('all')"
+                                            :class="purokPinMode === 'all' ? 'bg-slate-800 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
+                                            class="px-2 py-0.5 rounded transition">
+                                        All
+                                    </button>
+                                </div>
+
+                                <!-- Pin Exact Purok on Map (Option 2) -->
+                                <button @click="togglePinEditor()" class="px-2 py-1 rounded-md text-[11px] font-semibold border transition flex items-center gap-1"
+                                        :class="pinEditorOpen ? 'bg-amber-600 text-white border-amber-600' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'">
+                                    <span>📍 Pin Purok</span>
                                 </button>
 
                                 <!-- Recenter -->
@@ -414,29 +394,30 @@
                             </div>
                         </div>
 
-                        <!-- Interactive Pin-on-Map Banner -->
-                        <div x-show="pinningPurok" x-cloak
-                             class="px-4 py-2.5 bg-emerald-600 text-white flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div class="flex items-center gap-2">
-                                <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
-                                <span><strong>Pin Mode Active:</strong> Click the exact real-world spot of <strong x-text="pinningPurok?.name"></strong> on the map below (Switch to Satellite if helpful).</span>
+                        <!-- Click-to-Pin Exact Purok Bar -->
+                        <div x-show="pinEditorOpen" x-cloak class="px-4 py-2.5 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-bold text-amber-900">📍 Set Exact Purok Pin:</span>
+                                <select x-model="pinningPurokId" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-xs font-semibold text-slate-800 focus:outline-none">
+                                    <option value="">Select a Purok...</option>
+                                    <template x-for="p in purokList" :key="p.id">
+                                        <option :value="p.id" x-text="p.name + ' (' + p.collection_day.slice(0,3) + ')'"></option>
+                                    </template>
+                                </select>
+                                <span x-show="pinningPurokId" class="text-[11px] font-semibold text-amber-800 animate-pulse">Now click the exact real location on the map below!</span>
                             </div>
-                            <button type="button" @click="cancelPinningPurok()"
-                                    class="px-2.5 py-1 rounded-md bg-white/20 hover:bg-white/30 text-white font-bold text-[11px] transition">
-                                Cancel
-                            </button>
+                            <button @click="togglePinEditor()" class="text-[11px] font-bold text-amber-900 hover:underline">Done</button>
                         </div>
 
                         <!-- Map Canvas -->
-                        <div id="barangay-radar-map" class="w-full z-10 transition-all duration-300"
-                             :class="[isMapExpanded ? 'h-[540px]' : 'h-[460px]', pinningPurok ? 'cursor-crosshair' : '']"></div>
+                        <div id="barangay-radar-map" class="w-full z-10 transition-all duration-300" :class="[isMapExpanded ? 'h-[540px]' : 'h-[460px]', pinningPurokId ? 'cursor-crosshair' : '']"></div>
 
                         <!-- Map Footer Status & Legend -->
                         <div class="p-3 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
                             <div class="flex flex-wrap items-center gap-4 text-[11px]">
                                 <div class="flex items-center gap-1.5">
                                     <span class="w-3 h-3 rounded-md bg-sky-600 inline-flex items-center justify-center text-[8px] text-white font-bold">🏛</span>
-                                    <span class="text-slate-600 font-medium">Barangay Hall / MRF</span>
+                                    <span class="text-slate-600 font-medium">Barangay Hall</span>
                                 </div>
                                 <div class="flex items-center gap-1.5">
                                     <span class="w-3 h-3 rounded-full bg-emerald-600 inline-flex items-center justify-center text-[8px] text-white">🚛</span>
@@ -521,46 +502,36 @@
                             </div>
                         </div>
 
-                        <!-- Recent Barobo SLF Trips + Pin Exact Puroks Quick Panel -->
-                        <div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs space-y-3 flex-1">
+                        <!-- Schedule Guide -->
+                        <div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs space-y-2 flex-1">
                             <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                                <h4 class="text-xs font-bold text-slate-900">Pin Exact Purok Location</h4>
-                                <span class="text-[10px] text-emerald-700 font-semibold">GIS Accuracy Tool</span>
+                                <h4 class="text-xs font-bold text-slate-900">Collection Schedule Matrix</h4>
+                                <span class="text-[10px] text-slate-400">Valencia CENRO</span>
                             </div>
-                            <p class="text-[11px] text-slate-500 leading-relaxed">
-                                Select any Purok below and click its exact real-world location on the map so Residents, Driver &amp; CENRO see the exact spot.
-                            </p>
-                            <div class="flex items-center gap-1.5">
-                                <select x-model="selectedPinPurokId" class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
-                                    <option value="">-- Choose Purok to Pin --</option>
-                                    <template x-for="p in purokList" :key="p.id">
-                                        <option :value="p.dbId || p.id" x-text="p.name + ' (' + p.collection_day.slice(0,3) + ')'"></option>
-                                    </template>
-                                </select>
-                                <button type="button" @click="startPinningSelectedPurok()"
-                                        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shrink-0">
-                                    Pin on Map
-                                </button>
-                            </div>
-
-                            <div class="pt-2 border-t border-slate-100 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[11px] font-bold text-slate-800">Barobo SLF Disposal Trips</span>
-                                    <span class="text-[10px] font-semibold text-slate-400" x-text="recentTrips.length + ' Logged'"></span>
-                                </div>
-                                <div class="space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar">
-                                    <template x-for="trip in recentTrips" :key="trip.code || trip.id">
-                                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2 text-[11px]">
-                                            <div class="min-w-0">
-                                                <div class="font-mono font-bold text-emerald-700" x-text="trip.code"></div>
-                                                <div class="text-[10px] text-slate-500 truncate" x-text="trip.driver_name + ' • ' + (trip.logged_time || trip.date)"></div>
-                                            </div>
-                                            <span class="font-bold text-slate-800 shrink-0" x-text="Number(trip.est_tons || 0).toFixed(1) + 't'"></span>
-                                        </div>
-                                    </template>
-                                    <div x-show="recentTrips.length === 0" class="text-[11px] text-slate-400 italic py-2 text-center">
-                                        No Barobo SLF trips logged yet for Brgy. <span x-text="currentBarangay.name"></span>.
+                            
+                            <div class="space-y-2 text-xs">
+                                <div class="flex items-center justify-between p-2 rounded-lg bg-emerald-50/70 border border-emerald-100">
+                                    <div>
+                                        <div class="font-bold text-emerald-900 text-xs">Mon, Wed, Fri</div>
+                                        <div class="text-[10px] text-emerald-700">Biodegradable / Malata</div>
                                     </div>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-200 text-emerald-900">Today</span>
+                                </div>
+
+                                <div class="flex items-center justify-between p-2 rounded-lg bg-sky-50/70 border border-sky-100">
+                                    <div>
+                                        <div class="font-bold text-sky-900 text-xs">Tue & Saturday</div>
+                                        <div class="text-[10px] text-sky-700">Residual & Non-Biodegradable</div>
+                                    </div>
+                                    <span class="text-[10px] text-sky-600 font-semibold">City Truck</span>
+                                </div>
+
+                                <div class="flex items-center justify-between p-2 rounded-lg bg-amber-50/70 border border-amber-100">
+                                    <div>
+                                        <div class="font-bold text-amber-900 text-xs">Thursday</div>
+                                        <div class="text-[10px] text-amber-700">MRF Recyclables Buyback</div>
+                                    </div>
+                                    <span class="text-[10px] text-amber-700 font-semibold">Junk Traders</span>
                                 </div>
                             </div>
                         </div>
@@ -715,10 +686,6 @@
 
                                         <!-- Actions -->
                                         <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-                                            <button @click="startPinningPurok(purok)" title="Set exact location on map"
-                                                    class="px-2 py-1 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 transition">
-                                                📍 Pin Map
-                                            </button>
                                             <button @click="togglePurokCollected(purok)" 
                                                     class="px-2.5 py-1 rounded-md text-xs font-semibold transition"
                                                     :class="purok.collected ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white'">
@@ -1566,6 +1533,9 @@ function barangayPortal() {
         radarInterval: null,
         isMapExpanded: false,
         showPurokPins: true,
+        purokPinMode: 'today',
+        pinEditorOpen: false,
+        pinningPurokId: '',
 
         tabTitles: {
             'radar': 'Compactor Truck Arrival Radar',
@@ -1633,10 +1603,6 @@ function barangayPortal() {
 
         // Eco-Aides / Collection Crew Directory (Loaded live from DB)
         ecoAidesList: @json($crewList ?? []),
-        recentTrips: @json($recentTrips ?? []),
-        mapPurokFilter: 'today',
-        pinningPurok: null,
-        selectedPinPurokId: '',
 
         get effectiveTodayDay() {
             return this.weekDays.includes(this.todayDay) ? this.todayDay : 'Monday';
@@ -2211,8 +2177,7 @@ function barangayPortal() {
 
         async loadBarangayDrivers() {
             try {
-                const slug = encodeURIComponent(this.currentBarangay?.id || '');
-                const res = await fetch(`/api/users?barangay_slug=${slug}&role=driver`, { headers: { 'Accept': 'application/json' } });
+                const res = await fetch('/api/users', { headers: { 'Accept': 'application/json' } });
                 if (res.ok) {
                     const data = await res.json();
                     if (Array.isArray(data.users)) this.barangayDrivers = data.users;
@@ -2523,93 +2488,58 @@ function barangayPortal() {
             // 5. Plot Citizen Hazard Reports (if any)
             this.plotComplaintHazardMarkers();
 
-            // 6. Interactive Click-to-Pin Exact Purok Location handler
+            // 6. Click-to-Pin exact Purok coordinates handler
             this.radarMap.on('click', (e) => {
-                if (!this.pinningPurok) return;
-                this.savePinnedPurokLocation(this.pinningPurok, e.latlng.lat, e.latlng.lng);
+                if (!this.pinEditorOpen || !this.pinningPurokId) return;
+                this.saveBarangayPurokPin(Number(this.pinningPurokId), e.latlng.lat, e.latlng.lng);
             });
 
             // Start live radar movement
             this.startTruckRadarSimulation();
         },
 
-        setMapPurokFilter(mode) {
-            this.mapPurokFilter = mode;
-            this.plotPurokMarkers(this.currentBarangay.lat || 7.9064, this.currentBarangay.lng || 125.0905);
+        setPurokPinMode(mode) {
+            this.purokPinMode = mode;
+            const bLat = this.currentBarangay.lat || 7.9068;
+            const bLng = this.currentBarangay.lng || 125.0894;
+            this.plotPurokMarkers(bLat, bLng);
         },
 
-        startPinningPurok(purok) {
-            if (!purok) return;
-            this.pinningPurok = purok;
-            this.selectedPinPurokId = purok.dbId || purok.id;
-            if (purok.collection_day !== this.effectiveTodayDay) {
-                this.mapPurokFilter = 'all';
+        togglePinEditor() {
+            this.pinEditorOpen = !this.pinEditorOpen;
+            if (!this.pinEditorOpen) {
+                this.pinningPurokId = '';
+            } else if (this.todayPuroks.length > 0 && !this.pinningPurokId) {
+                this.pinningPurokId = String(this.todayPuroks[0].id);
             }
-            this.switchTab('radar');
-            setTimeout(() => {
-                if (this.radarMap && purok.lat && purok.lng) {
-                    this.radarMap.flyTo([Number(purok.lat), Number(purok.lng)], 16, { duration: 0.8 });
-                }
-                this.plotPurokMarkers(this.currentBarangay.lat || 7.9064, this.currentBarangay.lng || 125.0905);
-            }, 220);
-            this.showToast(`Click anywhere on the map to set the exact location of ${purok.name}.`);
         },
 
-        startPinningSelectedPurok() {
-            if (!this.selectedPinPurokId) {
-                this.showToast('Please select a Purok first.');
-                return;
-            }
-            const found = this.purokList.find(p => String(p.dbId || p.id) === String(this.selectedPinPurokId));
-            if (found) this.startPinningPurok(found);
-        },
-
-        cancelPinningPurok() {
-            this.pinningPurok = null;
-            this.showToast('Pin mode cancelled.');
-        },
-
-        async savePinnedPurokLocation(purok, lat, lng) {
-            const cleanLat = Number(lat.toFixed(6));
-            const cleanLng = Number(lng.toFixed(6));
-            purok.lat = cleanLat;
-            purok.lng = cleanLng;
-
-            const cached = this.allPurokSchedules.find(p => p.id === purok.dbId);
-            if (cached) {
-                cached.lat = cleanLat;
-                cached.lng = cleanLng;
-            }
-
-            if (purok.dbId) {
-                try {
-                    const res = await fetch('/api/puroks/' + purok.dbId, {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                        body: JSON.stringify({ lat: cleanLat, lng: cleanLng })
-                    });
-                    if (!res.ok) {
-                        const err = await res.json().catch(() => ({}));
-                        this.showToast(err.message || 'Could not save Purok coordinates.');
-                        return;
-                    }
-                } catch (e) {
-                    this.showToast('Network error while saving Purok coordinates.');
+        async saveBarangayPurokPin(purokId, lat, lng) {
+            const p = this.purokList.find(item => Number(item.id) === Number(purokId));
+            if (!p) return;
+            const newLat = Number(lat.toFixed(6));
+            const newLng = Number(lng.toFixed(6));
+            try {
+                const res = await fetch('/api/puroks/' + p.id, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ lat: newLat, lng: newLng })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    this.showToast(data.message || 'Could not save Purok pin.');
                     return;
                 }
+                p.lat = newLat;
+                p.lng = newLng;
+                const bLat = this.currentBarangay.lat || 7.9068;
+                const bLng = this.currentBarangay.lng || 125.0894;
+                this.plotPurokMarkers(bLat, bLng);
+                this.drawRouteLine(this.truckSimPos.lat || bLat, this.truckSimPos.lng || bLng, bLat, bLng);
+                this.showToast(`📍 Saved exact pin for ${p.name} (${newLat}, ${newLng}) — synced to Residents & CENRO!`);
+            } catch (e) {
+                this.showToast('Network error saving Purok coordinates.');
             }
-
-            this.pinningPurok = null;
-            this.plotPurokMarkers(this.currentBarangay.lat || 7.9064, this.currentBarangay.lng || 125.0905);
-            this.drawRouteLine(this.assignedTruck.lat, this.assignedTruck.lng, this.currentBarangay.lat || 7.9064, this.currentBarangay.lng || 125.0905);
-            this.showToast(`Saved exact GPS pin for ${purok.name} (${cleanLat}, ${cleanLng}) — live across all portals!`);
-        },
-
-        focusPurokOnMap(purok) {
-            if (!purok || !this.radarMap || !purok.lat || !purok.lng) return;
-            this.radarMap.flyTo([Number(purok.lat), Number(purok.lng)], 16, { duration: 0.8 });
-            const matchedMarker = this.purokMarkers.find(m => m._purokId === (purok.dbId || purok.id));
-            if (matchedMarker) setTimeout(() => matchedMarker.openPopup(), 850);
         },
 
         plotPurokMarkers(bLat, bLng) {
@@ -2623,49 +2553,45 @@ function barangayPortal() {
 
             if (!this.showPurokPins || !this.radarMap) return;
 
-            const listToPlot = this.mapPurokFilter === 'today'
+            const visible = this.purokPinMode === 'today'
                 ? this.purokList.filter(p => p.collection_day === this.effectiveTodayDay)
                 : this.purokList;
 
-            const count = listToPlot.length;
-            listToPlot.forEach((p, index) => {
-                const pLat = Number(p.lat) || (bLat + Math.sin((index / Math.max(1, count)) * 2 * Math.PI) * 0.003);
-                const pLng = Number(p.lng) || (bLng + Math.cos((index / Math.max(1, count)) * 2 * Math.PI) * 0.003);
+            visible.forEach((p, index) => {
+                const order = p.sort_order || (index + 1);
+                const pLat = p.lat || (bLat + Math.cos(order * 2.399963) * (0.0022 + Math.sqrt(order) * 0.0018));
+                const pLng = p.lng || (bLng + Math.sin(order * 2.399963) * (0.0022 + Math.sqrt(order) * 0.0018));
                 const isToday = p.collection_day === this.effectiveTodayDay;
-                const isBeingPinned = this.pinningPurok && (this.pinningPurok.dbId || this.pinningPurok.id) === (p.dbId || p.id);
 
-                const shortNumMatch = (p.name || '').match(/Purok\s+([0-9A-Za-z-]+)/i);
-                const shortBadge = p.collected ? '✓' : (shortNumMatch ? ('P' + shortNumMatch[1]) : ('P' + (index + 1)));
-
-                const bgCol = isBeingPinned ? '#e11d48' : (isToday ? (p.collected ? '#059669' : '#d97706') : '#64748b');
-                const size = isToday || isBeingPinned ? 30 : 22;
-                const ring = isBeingPinned
-                    ? 'box-shadow: 0 0 0 6px rgba(225,29,72,0.3);'
-                    : (isToday && !p.collected ? 'box-shadow: 0 0 0 5px rgba(217,119,6,0.25);' : 'box-shadow: 0 2px 8px rgba(15,23,42,0.28);');
+                const bgCol = isToday ? (p.collected ? '#059669' : '#d97706') : '#475569';
+                const size = isToday ? 28 : 20;
+                const ring = isToday && !p.collected
+                    ? 'box-shadow: 0 0 0 5px rgba(217,119,6,0.25), 0 2px 8px rgba(0,0,0,0.3);'
+                    : 'box-shadow: 0 2px 6px rgba(0,0,0,0.25);';
+                const label = isToday ? (p.collected ? '✓' : ('P' + order)) : order;
 
                 const pIcon = L.divIcon({
                     className: 'custom-purok-icon',
-                    html: `<div style="background-color: ${bgCol}; color: white; min-width: ${size}px; height: ${size}px; padding: 0 5px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; font-size: ${isToday ? 10 : 9}px; font-weight: 800; border: 2.5px solid white; ${ring} opacity: ${isToday || isBeingPinned ? 1 : 0.85};">${shortBadge}</div>`,
+                    html: `<div style="background-color: ${bgCol}; color: white; width: ${size}px; height: ${size}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: ${isToday ? 10 : 9}px; font-weight: 800; border: 2px solid white; ${ring} opacity: ${isToday ? 1 : 0.85};">${label}</div>`,
                     iconSize: [size, size],
                     iconAnchor: [size / 2, size / 2]
                 });
 
                 const marker = L.marker([pLat, pLng], { icon: pIcon }).addTo(this.radarMap);
-                marker._purokId = p.dbId || p.id;
-                marker.bindTooltip(`${p.name}${isToday ? ' • TODAY' : ' (' + p.collection_day.slice(0,3) + ')'}`, {
+                marker.bindTooltip(`${p.name}${isToday ? (p.collected ? ' ✓' : ' • TODAY') : ' (' + p.collection_day.slice(0,3) + ')'}`, {
                     direction: 'top',
-                    offset: [0, -14],
+                    offset: [0, -12],
                     opacity: 0.95
                 });
                 marker.bindPopup(`
-                    <div style="font-family: inherit; font-size: 12px; color: #0f172a; min-width: 185px;">
+                    <div style="font-family: inherit; font-size: 12px; color: #0f172a; min-width: 175px;">
                         ${isToday ? '<span style="background:#059669;color:white;padding:1px 6px;border-radius:4px;font-size:9px;font-weight:700;">SCHEDULED TODAY</span><br>' : ''}
                         <strong style="font-size: 13px;">${p.name}</strong><br>
-                        <span style="font-size: 11px; color: #64748b;">Day: <strong>${p.collection_day}</strong> &bull; ${p.time_window || '06:00–10:00 AM'}</span><br>
+                        <span style="font-size: 11px; color: #64748b;">Day: <strong>${p.collection_day}</strong> • ${p.time_window || '06:00–10:00 AM'}</span><br>
                         <div style="margin-top: 4px; padding-top: 4px; border-top: 1px solid #e2e8f0; font-size: 11px;">
-                            Status: <strong style="color: ${p.collected ? '#059669' : '#d97706'};">${p.collected ? 'Collected (' + (p.collectedTime || 'Done') + ')' : (isToday ? 'Pending Today' : 'Scheduled ' + p.collection_day)}</strong>
+                            Status: <strong style="color: ${p.collected ? '#059669' : '#d97706'};">${p.collected ? 'Collected (' + (p.collectedTime || 'Done') + ')' : (isToday ? 'Pending Today' : 'Other Day')}</strong>
                         </div>
-                        <div style="font-size: 10px; color: #94a3b8; margin-top: 3px; font-family: monospace;">${pLat.toFixed(5)}°N, ${pLng.toFixed(5)}°E</div>
+                        <div style="margin-top: 2px; font-size: 10px; color: #94a3b8; font-family: monospace;">${Number(pLat).toFixed(5)}, ${Number(pLng).toFixed(5)}</div>
                     </div>
                 `);
                 this.purokMarkers.push(marker);
@@ -2682,8 +2608,9 @@ function barangayPortal() {
 
             const waypoints = [[truckLat, truckLng]];
             const todayStops = this.purokList.filter(p => p.collection_day === this.effectiveTodayDay && p.lat && p.lng);
-            todayStops.forEach(p => waypoints.push([Number(p.lat), Number(p.lng)]));
-            if (waypoints.length === 1) {
+            if (todayStops.length > 0) {
+                todayStops.forEach(p => waypoints.push([Number(p.lat), Number(p.lng)]));
+            } else {
                 waypoints.push([bLat, bLng]);
             }
 

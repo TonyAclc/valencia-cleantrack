@@ -76,6 +76,31 @@ class BarangayFleetAndPurokSeeder extends Seeder
             ],
         ];
 
+        // Verified real street-grid coordinates for Brgy. Poblacion (West of Pulangi River — Sayre Hwy, M.L. Quezon, Catarata, Market)
+        $poblacionCoords = [
+            1  => [7.9070, 125.0912], // Purok 1 (City Proper / Sayre Hwy)
+            2  => [7.9082, 125.0906], // Purok 2 (M.L. Quezon St.)
+            3  => [7.9060, 125.0900], // Purok 3 (Central Commercial)
+            4  => [7.9044, 125.0894], // Purok 4 (Public Market)
+            5  => [7.9032, 125.0886], // Purok 5 (South Market / Sayre)
+            6  => [7.9080, 125.0884], // Purok 6 (Mabini St.)
+            7  => [7.9068, 125.0874], // Purok 7 (Kanlaon St.)
+            8  => [7.9052, 125.0872], // Purok 8 (Catarata Central)
+            9  => [7.9096, 125.0894], // Purok 9 (North Mabini)
+            10 => [7.9104, 125.0876], // Purok 10 (Lapu-Lapu / Carnation)
+            11 => [7.9094, 125.0916], // Purok 11 (North Sayre Hwy)
+            12 => [7.9038, 125.0864], // Purok 12 (Jocel's Garden / West)
+            13 => [7.9022, 125.0878], // Purok 13 (South Sayre Corridor)
+            14 => [7.9092, 125.0856], // Purok 14 (Northwest Proper)
+            15 => [7.9056, 125.0852], // Purok 15 (West Catarata)
+            16 => [7.9076, 125.0858], // Purok 16 (West Laviña)
+            17 => [7.9016, 125.0854], // Purok 17 (Sugarland Edge)
+            18 => [7.9112, 125.0902], // Purok 18 (Upper North Proper)
+            19 => [7.9048, 125.0910], // Purok 19 (Riverside Commercial)
+            20 => [7.9086, 125.0840], // Purok 20 (Far West Residential)
+            21 => [7.9073, 125.0832], // Purok 21 (Outer Laviña Ave.)
+        ];
+
         $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
         $dayWasteTypes = [
             'Monday'    => 'Biodegradable (Malata) & Residual',
@@ -117,31 +142,6 @@ class BarangayFleetAndPurokSeeder extends Seeder
                 'driver_phone' => $cfg['phone'],
             ]);
 
-            // Real-world verified coordinates for Poblacion Proper streets (all WEST of Pulangi River, matching OpenStreetMap)
-            $poblacionExactCoords = [
-                1  => [7.9068, 125.0914], // City Proper / Plaza Rizal
-                2  => [7.9084, 125.0918], // Sayre Highway North
-                3  => [7.9056, 125.0911], // M.L. Quezon Commercial
-                4  => [7.9043, 125.0909], // Valencia Public Market
-                5  => [7.9032, 125.0897], // Sayre Highway South
-                6  => [7.9078, 125.0894], // Mabini St. Area
-                7  => [7.9094, 125.0898], // Lapu-Lapu St.
-                8  => [7.9108, 125.0885], // Carnation St.
-                9  => [7.9062, 125.0882], // Kanlaon St.
-                10 => [7.9049, 125.0872], // Catarata St.
-                11 => [7.9098, 125.0920], // Purok 11 (OSM Sayre Hwy North)
-                12 => [7.9024, 125.0875], // Jocel's Garden Drive
-                13 => [7.9038, 125.0852], // West Commercial
-                14 => [7.9059, 125.0844], // West Residential
-                15 => [7.9016, 125.0846], // Hagkol Side
-                16 => [7.9081, 125.0858], // North-West Proper
-                17 => [7.9099, 125.0856], // Upper Mabini
-                18 => [7.9116, 125.0906], // North Poblacion
-                19 => [7.9076, 125.0825], // West Laviña Ave.
-                20 => [7.9114, 125.0862], // Purok 20-A Subdivision
-                21 => [7.9071, 125.0796], // Purok 21 (OSM West Avenue)
-            ];
-
             // 2. Seed Purok-by-Day split schedule (only if this barangay has no purok schedules yet)
             if (PurokSchedule::where('barangay_slug', $b->slug)->count() === 0) {
                 $totalPuroks = $cfg['puroks'];
@@ -153,12 +153,13 @@ class BarangayFleetAndPurokSeeder extends Seeder
                     $countForDay = $basePerDay + ($dayIdx < $remainder ? 1 : 0);
                     for ($j = 0; $j < $countForDay; $j++) {
                         $label = $specialPurokLabels[$b->slug][$purokNum] ?? ('Purok ' . $purokNum);
-                        if ($b->slug === 'poblacion' && isset($poblacionExactCoords[$purokNum])) {
-                            [$pLat, $pLng] = $poblacionExactCoords[$purokNum];
+                        // Use verified real Poblacion street-grid coordinates (west of Pulangi River),
+                        // or a clean non-overlapping golden-angle spiral for other barangays.
+                        if ($b->slug === 'poblacion' && isset($poblacionCoords[$purokNum])) {
+                            [$pLat, $pLng] = $poblacionCoords[$purokNum];
                         } else {
-                            // Clean golden-angle spiral spread so pins NEVER stack on top of each other
-                            $angle = $purokNum * 2.39996323;
-                            $radius = 0.0028 + (sqrt($purokNum) * 0.0016);
+                            $angle = $purokNum * 2.399963; // golden angle (~137.5°) prevents radial stacking
+                            $radius = 0.0022 + (sqrt($purokNum) * 0.0018);
                             $pLat = round((float) $b->lat + cos($angle) * $radius, 6);
                             $pLng = round((float) $b->lng + sin($angle) * $radius, 6);
                         }

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barangay;
-use App\Models\DisposalTrip;
 use App\Models\EcoAide;
 use App\Models\PurokSchedule;
 use Illuminate\Http\Request;
@@ -12,24 +11,12 @@ use Illuminate\View\View;
 class BarangayController extends Controller
 {
     /**
-     * Display the Dedicated Barangay Dashboard locked to the signed-in Barangay Officer.
+     * Display the Barangay Solid Waste Management Portal strictly locked
+     * to the authenticated Barangay LGU officer's own Barangay.
      */
     public function index(Request $request): View
     {
         $slug = $request->user()?->barangay_slug ?: 'poblacion';
-        return $this->renderDashboard($slug, false);
-    }
-
-    /**
-     * Display any of the 31 Dedicated Barangay Dashboards for CENRO Admin drill-down.
-     */
-    public function showForAdmin(string $slug): View
-    {
-        return $this->renderDashboard(strtolower(trim($slug)), true);
-    }
-
-    private function renderDashboard(string $slug, bool $isAdminView): View
-    {
         $b = Barangay::where('slug', $slug)->first() ?? Barangay::orderBy('id')->first();
 
         $defaultBarangay = [
@@ -51,11 +38,6 @@ class BarangayController extends Controller
 
         $barangays = [$defaultBarangay];
 
-        // Provide 31-barangay quick switcher list ONLY when CENRO Admin is drilling down
-        $allBarangayLinks = $isAdminView
-            ? Barangay::orderBy('name')->get(['slug', 'name'])->toArray()
-            : [];
-
         $purokSchedules = PurokSchedule::where('barangay_slug', $b->slug)
             ->orderBy('sort_order')
             ->get()
@@ -75,34 +57,8 @@ class BarangayController extends Controller
             ])->values()->all();
 
         $crewList = EcoAide::where('barangay_slug', $b->slug)->orderBy('id')->get();
-        $recentTrips = DisposalTrip::where('barangay_slug', $b->slug)
-            ->orderByDesc('created_at')
-            ->limit(15)
-            ->get()
-            ->map(fn (DisposalTrip $t) => [
-                'id' => $t->id,
-                'code' => $t->code,
-                'driver_name' => $t->driver_name,
-                'puroks_collected' => $t->puroks_collected,
-                'est_tons' => (float) $t->est_tons,
-                'logged_time' => $t->logged_time ?? optional($t->created_at)->timezone('Asia/Manila')->format('h:i A'),
-                'date' => optional($t->created_at)->timezone('Asia/Manila')->format('M d, Y'),
-            ])->values()->all();
+        $todayDay = now('Asia/Manila')->format('l');
 
-        $dayFull = now('Asia/Manila')->format('l');
-        $todayDay = in_array($dayFull, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], true)
-            ? $dayFull
-            : 'Monday';
-
-        return view('barangay.dashboard', compact(
-            'barangays',
-            'defaultBarangay',
-            'purokSchedules',
-            'crewList',
-            'recentTrips',
-            'todayDay',
-            'isAdminView',
-            'allBarangayLinks'
-        ));
+        return view('barangay.dashboard', compact('barangays', 'defaultBarangay', 'purokSchedules', 'crewList', 'todayDay'));
     }
 }
