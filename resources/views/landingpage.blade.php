@@ -1413,7 +1413,12 @@
                     this.syncLiveStorage();
 
                     window.addEventListener('storage', () => this.syncLiveStorage());
-                    setInterval(() => this.syncLiveStorage(), 3500);
+                    setInterval(() => {
+                        if (!document.hidden) this.syncLiveStorage();
+                    }, 12000);
+                    document.addEventListener('visibilitychange', () => {
+                        if (!document.hidden) this.syncLiveStorage();
+                    });
 
                     this.$nextTick(() => {
                         this.initMap();

@@ -2054,10 +2054,14 @@
                         }
                     });
                     setInterval(() => {
+                        if (document.hidden) return;
                         this.syncServerState(true);
                         this.syncCitizenTickets(true);
                         this.syncDriverAndBarangayFeeds(true);
-                    }, 4000);
+                    }, 12000);
+                    document.addEventListener('visibilitychange', () => {
+                        if (!document.hidden) this.syncServerState(false);
+                    });
 
                     this.$nextTick(() => {
                         if (window.lucide) lucide.createIcons();

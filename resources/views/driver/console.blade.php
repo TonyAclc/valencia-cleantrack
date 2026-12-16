@@ -1032,7 +1032,12 @@ function driverConsole() {
 
             // Real-time cross-tab sync + 3s heartbeat fallback
             window.addEventListener('storage', () => this.syncExternalStorage(true));
-            setInterval(() => this.syncExternalStorage(true), 3000);
+            setInterval(() => {
+                if (!document.hidden) this.syncExternalStorage(true);
+            }, 10000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) this.syncExternalStorage(false);
+            });
 
             this.$nextTick(() => {
                 if (window.lucide) lucide.createIcons();

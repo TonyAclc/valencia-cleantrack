@@ -1618,9 +1618,13 @@ function barangayPortal() {
                 }
             });
             setInterval(() => {
+                if (document.hidden) return;
                 this.syncServerState();
                 this.syncLiveDriverPosition();
-            }, 4000);
+            }, 12000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) this.syncServerState();
+            });
 
             // Initialize Map on next tick
             this.$nextTick(() => {
