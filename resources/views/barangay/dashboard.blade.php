@@ -601,10 +601,8 @@
                                 <tr>
                                     <th class="py-3 px-4">Purok / Sitio</th>
                                     <th class="py-3 px-3">Scheduled Day</th>
-                                    <th class="py-3 px-3">Biodegradable</th>
-                                    <th class="py-3 px-3">Recyclables</th>
                                     <th class="py-3 px-3">Status</th>
-                                    <th class="py-3 px-3">Time</th>
+                                    <th class="py-3 px-3">Collected At</th>
                                     <th class="py-3 px-4 text-right">Actions</th>
                                 </tr>
                             </thead>
@@ -625,29 +623,11 @@
                                         <td class="py-3 px-3">
                                             <select x-model="purok.collection_day" @change="updatePurokDay(purok)"
                                                     class="text-[11px] font-bold rounded-lg border px-2 py-1 focus:outline-none focus:border-emerald-500"
-                                                    :class="purok.collection_day === todayDay ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700'">
+                                                    :class="purok.collection_day === effectiveTodayDay ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700'">
                                                 <template x-for="d in weekDays" :key="d">
                                                     <option :value="d" x-text="d"></option>
                                                 </template>
                                             </select>
-                                        </td>
-
-                                        <!-- Biodegradable Checkbox -->
-                                        <td class="py-3 px-3">
-                                            <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                                                <input type="checkbox" x-model="purok.biodegradable" @change="recalcPurokCompliance(purok)" 
-                                                       class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
-                                                <span class="text-[11px]" :class="purok.biodegradable ? 'text-emerald-700 font-semibold' : 'text-slate-400'">Cleared</span>
-                                            </label>
-                                        </td>
-
-                                        <!-- Recyclables Checkbox -->
-                                        <td class="py-3 px-3">
-                                            <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                                                <input type="checkbox" x-model="purok.recyclable" @change="recalcPurokCompliance(purok)" 
-                                                       class="rounded border-slate-300 text-amber-600 focus:ring-amber-500">
-                                                <span class="text-[11px]" :class="purok.recyclable ? 'text-amber-700 font-semibold' : 'text-slate-400'">In MRF</span>
-                                            </label>
                                         </td>
 
                                         <!-- Status Today -->
@@ -666,6 +646,10 @@
 
                                         <!-- Actions -->
                                         <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                                            <button @click="jumpToPinPurok(purok)" title="Set exact Purok pin on Map"
+                                                    class="px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-amber-50 hover:text-amber-800 text-slate-600 transition">
+                                                📍 Pin
+                                            </button>
                                             <button @click="togglePurokCollected(purok)" 
                                                     class="px-2.5 py-1 rounded-md text-xs font-semibold transition"
                                                     :class="purok.collected ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white'">
@@ -2594,6 +2578,22 @@ function barangayPortal() {
             const bLat = this.currentBarangay.lat || 7.9068;
             const bLng = this.currentBarangay.lng || 125.0894;
             this.plotPurokMarkers(bLat, bLng);
+        },
+
+        jumpToPinPurok(purok) {
+            this.switchTab('radar');
+            this.purokPinMode = 'all';
+            this.pinEditorOpen = true;
+            this.pinningPurokId = String(purok.id);
+            setTimeout(() => {
+                const bLat = this.currentBarangay.lat || 7.9068;
+                const bLng = this.currentBarangay.lng || 125.0894;
+                this.plotPurokMarkers(bLat, bLng);
+                if (this.radarMap && purok.lat && purok.lng) {
+                    this.radarMap.flyTo([Number(purok.lat), Number(purok.lng)], 16, { duration: 0.7 });
+                }
+                this.showToast(`Click the exact real location of ${purok.name} on the map to update its pin.`);
+            }, 250);
         },
 
         togglePinEditor() {
