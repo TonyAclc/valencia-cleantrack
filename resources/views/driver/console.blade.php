@@ -425,13 +425,15 @@
                 <span x-show="shiftDumpedAtBarobo" class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">Logged ✓</span>
             </div>
             <div class="grid grid-cols-2 gap-2">
-                <a :href="baroboNavUrl" target="_blank" rel="noopener"
-                   class="py-2 px-3 rounded-xl text-[11px] font-bold bg-sky-600 hover:bg-sky-700 text-white text-center transition flex items-center justify-center gap-1.5">
+                <button type="button" @click="navigateToBarobo()"
+                        class="py-2 px-3 rounded-xl text-[11px] font-bold bg-sky-600 hover:bg-sky-700 text-white text-center transition flex items-center justify-center gap-1.5"
+                        :class="!isBroadcasting ? 'opacity-80' : ''">
                     <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
                     <span>Route to Barobo SLF</span>
-                </a>
+                </button>
                 <button @click="logBaroboDumping()" :disabled="isLoggingDump"
-                        class="py-2 px-3 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white transition flex items-center justify-center gap-1.5">
+                        class="py-2 px-3 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white transition flex items-center justify-center gap-1.5"
+                        :class="!isBroadcasting ? 'opacity-80' : ''">
                     <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
                     <span x-text="shiftDumpedAtBarobo ? 'Log Another Trip' : 'Confirm Dumping'"></span>
                 </button>
@@ -447,6 +449,25 @@
         <!-- TAB 1: ROUTE STOP WAYPOINT CHECKLIST                 -->
         <!-- ==================================================== -->
         <section x-show="activeTab === 'route'" class="panel-morph-enter space-y-4">
+
+            <!-- Smart Shift Gate Reminder Banner (Visible while STANDBY) -->
+            <div x-show="!isBroadcasting && (!todayShift || todayShift.status !== 'Completed')" x-transition
+                 class="rounded-2xl px-4 py-3 border flex items-center justify-between gap-3"
+                 :class="darkMode ? 'bg-slate-800/90 border-emerald-700/60 text-slate-200' : 'bg-emerald-50/70 border-emerald-200/90 text-slate-800'">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0 text-xs">
+                        <div class="font-bold truncate" :class="darkMode ? 'text-white' : 'text-slate-900'">Tap Go Live first to start your shift</div>
+                        <div class="text-[11px] truncate" :class="darkMode ? 'text-slate-400' : 'text-slate-600'">Records Shift Time-In &amp; unlocks Navigate and Done checkpoints.</div>
+                    </div>
+                </div>
+                <button type="button" @click="startGpsBroadcast()"
+                        class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 shadow-xs transition active:scale-95">
+                    Go Live Now
+                </button>
+            </div>
 
             <!-- Next Stop Spotlight Card -->
             <template x-if="nextStop">
@@ -481,16 +502,21 @@
                             <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
                             <span>Live Map</span>
                         </button>
-                        <a :href="getNavigationUrl(nextStop)"
-                           target="_blank" rel="noopener"
-                           class="py-2 px-3.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 transition active:scale-95"
-                           :class="darkMode ? 'bg-slate-800 border-slate-700 text-sky-400 hover:bg-slate-700' : 'bg-white border-slate-200 text-sky-700 hover:bg-slate-50'">
-                            <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                        <button type="button" @click="navigateToStop(nextStop)"
+                                class="py-2 px-3.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 transition active:scale-95"
+                                :class="[
+                                    darkMode ? 'bg-slate-800 border-slate-700 text-sky-400 hover:bg-slate-700' : 'bg-white border-slate-200 text-sky-700 hover:bg-slate-50',
+                                    !isBroadcasting ? 'opacity-75' : ''
+                                ]">
+                            <i data-lucide="lock" class="w-3 h-3" x-show="!isBroadcasting"></i>
+                            <i data-lucide="navigation" class="w-3.5 h-3.5" x-show="isBroadcasting"></i>
                             <span>Navigate</span>
-                        </a>
+                        </button>
                         <button @click="toggleStopDone(nextStop)"
-                                class="py-2 px-4 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center justify-center gap-1.5 transition active:scale-95">
-                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                class="py-2 px-4 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center justify-center gap-1.5 transition active:scale-95"
+                                :class="!isBroadcasting ? 'opacity-75' : ''">
+                            <i data-lucide="lock" class="w-3 h-3" x-show="!isBroadcasting"></i>
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5" x-show="isBroadcasting"></i>
                             <span x-text="nextStop.is_dispatch ? 'Cleared' : (nextStop.is_landfill ? 'Tipped' : 'Done')"></span>
                         </button>
                     </div>
@@ -557,10 +583,14 @@
                                     <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
                                 </button>
                                 <button @click="toggleStopDone(stop)"
-                                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition active:scale-95"
-                                        :class="stop.done
-                                            ? (darkMode ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')
-                                            : 'bg-emerald-600 hover:bg-emerald-700 text-white'">
+                                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition active:scale-95 inline-flex items-center gap-1"
+                                        :class="[
+                                            stop.done
+                                                ? (darkMode ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')
+                                                : 'bg-emerald-600 hover:bg-emerald-700 text-white',
+                                            (!stop.done && !isBroadcasting) ? 'opacity-75' : ''
+                                        ]">
+                                    <i data-lucide="lock" class="w-3 h-3" x-show="!stop.done && !isBroadcasting"></i>
                                     <span x-text="stop.done ? 'Undo' : 'Done'"></span>
                                 </button>
                             </div>
@@ -1140,6 +1170,40 @@
         </div>
     </div>
 
+    <!-- ======================================================== -->
+    <!-- 1-TAP START SHIFT & GO LIVE PROMPT MODAL                 -->
+    <!-- ======================================================== -->
+    <div x-show="goLivePrompt" x-cloak @click.self="goLivePrompt = null"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs">
+        <div class="rounded-2xl max-w-sm w-full p-5 shadow-2xl border space-y-4"
+             :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-900'">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <i data-lucide="radio" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="font-heading font-bold text-sm">Start Shift &amp; Go Live First</h3>
+                    <p class="text-xs mt-1 leading-relaxed" :class="darkMode ? 'text-slate-300' : 'text-slate-600'">
+                        You haven't tapped <strong>Go Live</strong> yet. Turn on Live GPS &amp; record your Shift Time-In to proceed with
+                        <strong class="text-emerald-600 dark:text-emerald-400" x-text="goLivePrompt?.actionLabel || 'this action'"></strong>.
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
+                <button type="button" @click="goLivePrompt = null"
+                        class="px-3.5 py-2 rounded-xl text-xs font-semibold transition"
+                        :class="darkMode ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'">
+                    Cancel
+                </button>
+                <button type="button" @click="confirmGoLiveAndProceed()"
+                        class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition flex items-center gap-1.5">
+                    <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                    <span>Go Live &amp; Continue</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- CHANGE PASSWORD MODAL -->
     <div x-show="openPasswordModal" x-cloak @click.self="openPasswordModal = false"
          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
@@ -1192,6 +1256,7 @@ function driverConsole() {
         lastRadioId: 0,
         openPasswordModal: false,
         openProfileModal: false,
+        goLivePrompt: null,
         incomingReportAlert: null,
         driverProfile: @json($driverProfile ?? []),
         driverShifts: @json($driverShifts ?? []),
@@ -1219,7 +1284,40 @@ function driverConsole() {
             return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=7.9061,125.0325&travelmode=driving`;
         },
 
+        requireGoLive(actionLabel, callback) {
+            if (this.isBroadcasting) {
+                if (typeof callback === 'function') callback();
+                return;
+            }
+            this.goLivePrompt = { actionLabel, callback };
+            this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+        },
+
+        confirmGoLiveAndProceed() {
+            const cb = this.goLivePrompt?.callback;
+            this.goLivePrompt = null;
+            this.startGpsBroadcast();
+            if (typeof cb === 'function') cb();
+        },
+
+        navigateToStop(stop) {
+            if (!stop) return;
+            this.requireGoLive('Navigate to ' + (stop.checkpoint || ('Brgy. ' + stop.barangay)), () => {
+                window.open(this.getNavigationUrl(stop), '_blank', 'noopener');
+            });
+        },
+
+        navigateToBarobo() {
+            this.requireGoLive('Route to Barobo Sanitary Landfill', () => {
+                window.open(this.baroboNavUrl, '_blank', 'noopener');
+            });
+        },
+
         async logBaroboDumping() {
+            if (!this.isBroadcasting) {
+                this.requireGoLive('Confirm Dumping at Barobo SLF', () => this.logBaroboDumping());
+                return;
+            }
             this.isLoggingDump = true;
             const collectedNames = this.activeStops
                 .filter(s => !s.is_landfill && s.done)
@@ -1375,11 +1473,11 @@ function driverConsole() {
             this.loadUnit(this.selectedUnitId);
             this.syncExternalStorage(false);
 
-            // Expose live navigation launcher for Leaflet popups so origin is always fresh
+            // Expose live navigation launcher for Leaflet popups so origin is always fresh & Go-Live gated
             window.openDriverStopNav = (stopId) => {
                 const target = this.activeStops.find(s => s.id === stopId);
                 if (target) {
-                    window.open(this.getNavigationUrl(target), '_blank', 'noopener');
+                    this.navigateToStop(target);
                 }
             };
 
@@ -1501,6 +1599,10 @@ function driverConsole() {
         },
 
         toggleStopDone(stop) {
+            if (!stop.done && !this.isBroadcasting) {
+                this.requireGoLive('Mark "' + (stop.checkpoint || ('Brgy. ' + stop.barangay)) + '" as Done', () => this.toggleStopDone(stop));
+                return;
+            }
             stop.done = !stop.done;
             if (stop.done) {
                 stop.done_at = new Date().toLocaleTimeString('en-US', {
@@ -2161,6 +2263,10 @@ function driverConsole() {
         },
 
         acceptAndRouteReport(rep, openMap = false) {
+            if (!this.isBroadcasting) {
+                this.requireGoLive('Accept & Route Report ' + rep.code, () => this.acceptAndRouteReport(rep, openMap));
+                return;
+            }
             if (rep.status === 'Pending') {
                 this.updateCitizenReportStatus(rep, 'Dispatched', false);
             }
@@ -2244,6 +2350,10 @@ function driverConsole() {
         },
 
         updateCitizenReportStatus(rep, newStatus, silent = false) {
+            if (!silent && !this.isBroadcasting) {
+                this.requireGoLive('Update Report ' + rep.code + ' to ' + newStatus, () => this.updateCitizenReportStatus(rep, newStatus, silent));
+                return;
+            }
             rep.status = newStatus;
             rep.assignedTruck = this.activeUnit.name;
 
