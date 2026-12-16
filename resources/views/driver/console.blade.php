@@ -240,7 +240,10 @@
             </div>
 
             @php
-                $myDutyDays = array_values(array_filter(array_map('trim', explode(',', auth()->user()->duty_days ?: 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday'))));
+                $validWeekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+                $rawMyDutyDays = array_values(array_filter(array_map('trim', explode(',', auth()->user()->duty_days ?: 'Monday,Tuesday,Wednesday,Thursday,Friday'))));
+                $myDutyDays = array_values(array_intersect($validWeekdays, $rawMyDutyDays));
+                if (count($myDutyDays) === 0) $myDutyDays = $validWeekdays;
                 $todayFull = now('Asia/Manila')->format('l');
                 $isOnDutyToday = in_array($todayFull, $myDutyDays, true);
             @endphp
@@ -1140,7 +1143,7 @@
                               x-text="driverProfile.is_on_duty_today ? '● On Duty Today' : 'Rest Day'"></span>
                     </div>
                     <div class="flex flex-wrap gap-1.5">
-                        <template x-for="day in ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']" :key="day">
+                        <template x-for="day in ['Monday','Tuesday','Wednesday','Thursday','Friday']" :key="day">
                             <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border"
                                   :class="(driverProfile.duty_days || []).includes(day)
                                       ? (day === scheduleDay ? 'bg-emerald-600 text-white border-emerald-600' : (darkMode ? 'bg-emerald-950/60 text-emerald-300 border-emerald-800' : 'bg-emerald-50 text-emerald-700 border-emerald-200'))

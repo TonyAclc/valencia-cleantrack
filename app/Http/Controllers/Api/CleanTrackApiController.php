@@ -1576,7 +1576,7 @@ class CleanTrackApiController extends Controller
 
     private function normalizeDutyDays(mixed $input): string
     {
-        $valid = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        $valid = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
         if (is_array($input)) {
             $items = $input;
         } elseif (is_string($input) && trim($input) !== '') {
@@ -1591,9 +1591,12 @@ class CleanTrackApiController extends Controller
 
     private function formatUser(User $u): array
     {
-        $dutyStr = $u->duty_days ?: 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday';
+        $validWeekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        $dutyStr = $u->duty_days ?: implode(',', $validWeekdays);
+        $rawList = array_values(array_filter(array_map('trim', explode(',', $dutyStr))));
+        $filteredList = array_values(array_intersect($validWeekdays, $rawList));
         $dutyList = $u->role === 'driver'
-            ? array_values(array_filter(array_map('trim', explode(',', $dutyStr))))
+            ? (count($filteredList) > 0 ? $filteredList : $validWeekdays)
             : [];
 
         return [

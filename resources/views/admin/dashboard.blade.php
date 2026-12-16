@@ -1769,15 +1769,15 @@
                     </div>
                     <div class="space-y-1.5">
                         <div class="flex items-center justify-between">
-                            <label class="text-[11px] font-semibold text-slate-700">Assigned Driving Days</label>
+                            <label class="text-[11px] font-semibold text-slate-700">Assigned Driving Days (Mon–Fri)</label>
                             <div class="flex items-center gap-1 text-[10px]">
-                                <button type="button" @click="editingUserModal.duty_days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">Mon–Sat</button>
+                                <button type="button" @click="editingUserModal.duty_days = ['Monday','Tuesday','Wednesday','Thursday','Friday']" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">Mon–Fri</button>
                                 <button type="button" @click="editingUserModal.duty_days = ['Monday','Wednesday','Friday']" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">M/W/F</button>
-                                <button type="button" @click="editingUserModal.duty_days = ['Tuesday','Thursday','Saturday']" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">T/Th/S</button>
+                                <button type="button" @click="editingUserModal.duty_days = ['Tuesday','Thursday']" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">Tue/Thu</button>
                             </div>
                         </div>
-                        <div class="grid grid-cols-6 gap-1">
-                            <template x-for="day in ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']" :key="day">
+                        <div class="grid grid-cols-5 gap-1.5">
+                            <template x-for="day in ['Monday','Tuesday','Wednesday','Thursday','Friday']" :key="day">
                                 <button type="button" @click="toggleAdminEditDutyDay(day)"
                                         :class="(editingUserModal.duty_days || []).includes(day) ? 'bg-emerald-600 text-white border-emerald-600 font-bold' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 font-medium'"
                                         class="py-1.5 rounded-lg border text-[11px] text-center transition" x-text="day.slice(0,3)"></button>
@@ -2542,7 +2542,7 @@
 
                 toggleAdminEditDutyDay(day) {
                     if (!this.editingUserModal) return;
-                    const order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                    const order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
                     let cur = Array.isArray(this.editingUserModal.duty_days) ? [...this.editingUserModal.duty_days] : [...order];
                     if (cur.includes(day)) {
                         if (cur.length <= 1) {
@@ -2557,10 +2557,10 @@
                 },
 
                 openEditUserModal(u) {
-                    const defaultDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                    const defaultDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
                     const days = (Array.isArray(u.duty_days_list) && u.duty_days_list.length)
-                        ? [...u.duty_days_list]
-                        : (u.duty_days ? u.duty_days.split(',').map(s => s.trim()).filter(Boolean) : [...defaultDays]);
+                        ? u.duty_days_list.filter(d => defaultDays.includes(d))
+                        : (u.duty_days ? u.duty_days.split(',').map(s => s.trim()).filter(d => defaultDays.includes(d)) : [...defaultDays]);
                     this.editingUserModal = {
                         id: u.id,
                         name: u.name,

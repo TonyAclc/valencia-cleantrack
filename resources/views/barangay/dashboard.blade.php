@@ -1039,13 +1039,13 @@
                                 <div class="flex items-center justify-between">
                                     <label class="text-[11px] font-semibold text-slate-600">Assigned Driving Days *</label>
                                     <div class="flex items-center gap-1 text-[10px]">
-                                        <button type="button" @click="newDriverForm.duty_days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']" class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold">Mon–Sat</button>
+                                        <button type="button" @click="newDriverForm.duty_days = ['Monday','Tuesday','Wednesday','Thursday','Friday']" class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold">Mon–Fri</button>
                                         <button type="button" @click="newDriverForm.duty_days = ['Monday','Wednesday','Friday']" class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold">M/W/F</button>
-                                        <button type="button" @click="newDriverForm.duty_days = ['Tuesday','Thursday','Saturday']" class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold">T/Th/S</button>
+                                        <button type="button" @click="newDriverForm.duty_days = ['Tuesday','Thursday']" class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold">Tue/Thu</button>
                                     </div>
                                 </div>
                                 <div class="flex flex-wrap gap-1.5">
-                                    <template x-for="day in weekDays" :key="day">
+                                    <template x-for="day in driverWeekDays" :key="day">
                                         <button type="button" @click="toggleFormDutyDay(newDriverForm, day)"
                                                 :class="newDriverForm.duty_days.includes(day) ? 'bg-emerald-600 text-white border-emerald-600 font-bold' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 font-medium'"
                                                 class="px-2.5 py-1 rounded-lg border text-[11px] transition" x-text="day.slice(0,3)"></button>
@@ -1075,7 +1075,7 @@
                                             <div class="text-[11px] text-slate-500 font-mono truncate mt-0.5" x-text="drv.email + (drv.phone ? ' • ' + drv.phone : '')"></div>
                                             <div class="flex items-center gap-1 flex-wrap mt-1.5">
                                                 <span class="text-[10px] font-semibold text-slate-400 mr-0.5">Duty:</span>
-                                                <template x-for="day in (drv.duty_days_list && drv.duty_days_list.length ? drv.duty_days_list : weekDays)" :key="day">
+                                                <template x-for="day in (drv.duty_days_list && drv.duty_days_list.length ? drv.duty_days_list : driverWeekDays)" :key="day">
                                                     <span class="px-1.5 py-0.5 rounded text-[9px] font-bold"
                                                           :class="day === effectiveTodayDay ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'"
                                                           x-text="day.slice(0,3)"></span>
@@ -1610,15 +1610,15 @@
 
             <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
-                    <label class="text-[11px] font-semibold text-slate-700">Assigned Driving Days</label>
+                    <label class="text-[11px] font-semibold text-slate-700">Assigned Driving Days (Mon–Fri)</label>
                     <div class="flex items-center gap-1 text-[10px]">
-                        <button type="button" @click="editDriverForm.duty_days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">Mon–Sat</button>
+                        <button type="button" @click="editDriverForm.duty_days = ['Monday','Tuesday','Wednesday','Thursday','Friday']" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">Mon–Fri</button>
                         <button type="button" @click="editDriverForm.duty_days = ['Monday','Wednesday','Friday']" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">M/W/F</button>
-                        <button type="button" @click="editDriverForm.duty_days = ['Tuesday','Thursday','Saturday']" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">T/Th/S</button>
+                        <button type="button" @click="editDriverForm.duty_days = ['Tuesday','Thursday']" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">Tue/Thu</button>
                     </div>
                 </div>
-                <div class="grid grid-cols-6 gap-1">
-                    <template x-for="day in weekDays" :key="day">
+                <div class="grid grid-cols-5 gap-1.5">
+                    <template x-for="day in driverWeekDays" :key="day">
                         <button type="button" @click="toggleFormDutyDay(editDriverForm, day)"
                                 :class="editDriverForm.duty_days.includes(day) ? 'bg-emerald-600 text-white border-emerald-600 font-bold' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 font-medium'"
                                 class="py-1.5 rounded-lg border text-[11px] text-center transition" x-text="day.slice(0,3)"></button>
@@ -1667,9 +1667,9 @@ function barangayPortal() {
         passwordForm: { current_password: '', new_password: '', new_password_confirmation: '' },
         showAddDriverForm: false,
         barangayDrivers: [],
-        newDriverForm: { name: '', email: '', phone: '', password: '', duty_days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] },
+        newDriverForm: { name: '', email: '', phone: '', password: '', duty_days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] },
         editingDriver: null,
-        editDriverForm: { id: null, name: '', email: '', phone: '', password: '', duty_days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] },
+        editDriverForm: { id: null, name: '', email: '', phone: '', password: '', duty_days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] },
         localNoticeForm: { title: '', message: '' },
         newCrewName: '',
         driverRadioInput: '',
@@ -1708,6 +1708,7 @@ function barangayPortal() {
         todayDate: @json($todayDate ?? now('Asia/Manila')->format('Y-m-d')),
         todayDay: @json($todayDay ?? 'Monday'),
         weekDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        driverWeekDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
         purokDayFilter: 'ALL',
         showAddPurokBar: false,
         newPurokForm: {
@@ -2446,7 +2447,7 @@ function barangayPortal() {
                 }
                 formObj.duty_days = formObj.duty_days.filter(d => d !== day);
             } else {
-                formObj.duty_days = this.weekDays.filter(d => formObj.duty_days.includes(d) || d === day);
+                formObj.duty_days = this.driverWeekDays.filter(d => formObj.duty_days.includes(d) || d === day);
             }
         },
 
@@ -2474,7 +2475,7 @@ function barangayPortal() {
                     this.assignedTruck.driver = data.user.name;
                     if (data.user.phone) this.assignedTruck.phone = data.user.phone;
                 }
-                this.newDriverForm = { name: '', email: '', phone: '', password: '', duty_days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
+                this.newDriverForm = { name: '', email: '', phone: '', password: '', duty_days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] };
                 this.showAddDriverForm = false;
                 this.showToast(`Driver ${data.user.name} registered & bound to ${this.assignedTruck.name}!`);
             } catch (e) { this.showToast('Network error.'); }
@@ -2483,8 +2484,8 @@ function barangayPortal() {
         openEditDriverModal(drv) {
             this.editingDriver = drv;
             const days = (Array.isArray(drv.duty_days_list) && drv.duty_days_list.length)
-                ? [...drv.duty_days_list]
-                : (drv.duty_days ? drv.duty_days.split(',').map(s => s.trim()).filter(Boolean) : [...this.weekDays]);
+                ? drv.duty_days_list.filter(d => this.driverWeekDays.includes(d))
+                : (drv.duty_days ? drv.duty_days.split(',').map(s => s.trim()).filter(d => this.driverWeekDays.includes(d)) : [...this.driverWeekDays]);
             this.editDriverForm = {
                 id: drv.id,
                 name: drv.name,

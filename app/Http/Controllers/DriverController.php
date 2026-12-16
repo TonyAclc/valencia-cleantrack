@@ -125,10 +125,15 @@ class DriverController extends Controller
 
         $todayShift = collect($driverShifts)->firstWhere('shift_date', $todayDate);
 
-        $dutyDaysList = array_values(array_filter(array_map(
+        $validWeekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        $rawDutyDays = array_values(array_filter(array_map(
             'trim',
-            explode(',', (string) ($user?->duty_days ?: 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday'))
+            explode(',', (string) ($user?->duty_days ?: implode(',', $validWeekdays)))
         )));
+        $dutyDaysList = array_values(array_intersect($validWeekdays, $rawDutyDays));
+        if (count($dutyDaysList) === 0) {
+            $dutyDaysList = $validWeekdays;
+        }
         $cleanName = $unit['driver'] ?: 'Barangay Driver';
         $nameParts = preg_split('/\s+/', trim($cleanName));
         $initials = strtoupper(
