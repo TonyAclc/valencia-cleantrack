@@ -712,7 +712,7 @@
                                         <!-- Action -->
                                         <td class="py-3.5 px-4 text-right">
                                             <button @click="openTicketDetail(ticket)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] transition-colors">
-                                                Triage Details
+                                                View Report
                                             </button>
                                         </td>
                                     </tr>
@@ -1501,7 +1501,7 @@
                               :class="selectedTicketModal?.status === 'Resolved' ? 'bg-emerald-50 text-emerald-700' : (selectedTicketModal?.status === 'Dispatched' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700')" 
                               x-text="selectedTicketModal?.status"></span>
                     </div>
-                    <p class="text-xs text-slate-500">Citizen Incident Triage &bull; CENRO Dispatch</p>
+                    <p class="text-xs text-slate-500">Citizen Report Review &bull; CENRO Dispatch</p>
                 </div>
                 <button @click="selectedTicketModal = null" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
