@@ -759,7 +759,10 @@ class CleanTrackApiController extends Controller
             'puroks_collected' => ['nullable', 'string', 'max:1000'],
             'puroks_count' => ['nullable', 'integer', 'min:0', 'max:100'],
             'est_tons' => ['nullable', 'numeric', 'min:0.1', 'max:25'],
+            'end_shift' => ['nullable', 'boolean'],
         ]);
+
+        $endShift = array_key_exists('end_shift', $validated) ? (bool) $validated['end_shift'] : true;
 
         $truck = Truck::where('code', strtolower($validated['truck_code']))->first();
         if (!$truck) {
@@ -793,22 +796,34 @@ class CleanTrackApiController extends Controller
         $truck->fill_percent = 0;
         $truck->current_tonnage = 0;
         $truck->speed = 0;
-        $truck->status = 'Shift Completed';
+        $truck->status = $endShift ? 'Shift Completed' : 'En Route';
         $truck->current_location = 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)';
         $truck->lat = 7.9061;
         $truck->lng = 125.0325;
-        $truck->next_barangay = 'Dumped at Barobo SLF (' . $loggedTime . ')';
+        $truck->next_barangay = $endShift
+            ? ('Dumped at Barobo SLF (' . $loggedTime . ')')
+            : ('Mid-Shift Dump at Barobo SLF — Returning to Route');
         $truck->gps_updated_at = now();
         $truck->save();
 
-        // Automatically record Shift Time-Out when Driver confirms dumping at Barobo SLF
-        $completedShift = $this->completeActiveShift($truck, $request->user(), (int) $trip->puroks_count);
+        if ($endShift) {
+            // Final Dump: automatically record Shift Time-Out & Duration
+            $shiftRecord = $this->completeActiveShift($truck, $request->user(), (int) $trip->puroks_count);
+        } else {
+            // Early Truck-Full Dump: keep shift Ongoing so driver can return for remaining Puroks
+            $shiftRecord = $this->ensureShiftStarted($truck, $request->user());
+            $shiftRecord->puroks_cleared = max((int) $shiftRecord->puroks_cleared, (int) $trip->puroks_count);
+            $shiftRecord->save();
+        }
 
         return response()->json([
-            'message' => 'Dumping at Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo) logged!',
+            'message' => $endShift
+                ? 'Final dumping at Barobo SLF logged & shift completed!'
+                : 'Mid-shift dumping logged at Barobo SLF — load reset, shift stays Ongoing!',
             'trip' => $this->formatDisposalTrip($trip),
             'truck' => $this->formatTruck($truck),
-            'shift' => $this->formatDriverShift($completedShift),
+            'shift' => $this->formatDriverShift($shiftRecord),
+            'end_shift' => $endShift,
         ], 201);
     }
 

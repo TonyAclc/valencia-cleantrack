@@ -432,10 +432,13 @@
                     <span>Route to Barobo SLF</span>
                 </button>
                 <button @click="logBaroboDumping()" :disabled="isLoggingDump"
-                        class="py-2 px-3 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white transition flex items-center justify-center gap-1.5"
-                        :class="!isBroadcasting ? 'opacity-80' : ''">
-                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-                    <span x-text="shiftDumpedAtBarobo ? 'Log Another Trip' : 'Confirm Dumping'"></span>
+                        class="py-2 px-3 rounded-xl text-[11px] font-bold disabled:opacity-60 transition flex items-center justify-center gap-1.5"
+                        :class="canConfirmDump
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                            : (darkMode ? 'bg-slate-700 text-slate-300 border border-slate-600' : 'bg-slate-200 text-slate-600 border border-slate-300')">
+                    <i data-lucide="lock" class="w-3 h-3" x-show="!canConfirmDump"></i>
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5" x-show="canConfirmDump"></i>
+                    <span x-text="!isBroadcasting ? 'Confirm Dumping' : (purokStopsCompleted === 0 ? 'Collect 1+ Purok First' : (shiftDumpedAtBarobo ? 'Log Another Trip' : 'Confirm Dumping'))"></span>
                 </button>
             </div>
         </div>
@@ -1204,6 +1207,85 @@
         </div>
     </div>
 
+    <!-- ======================================================== -->
+    <!-- SMART BAROBO SLF DUMPING CONFIRMATION MODAL (OPTION 1)   -->
+    <!-- ======================================================== -->
+    <div x-show="dumpConfirmModal" x-cloak @click.self="dumpConfirmModal = false"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs">
+        <div class="rounded-2xl max-w-md w-full p-5 shadow-2xl border space-y-4"
+             :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-900'">
+
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white shadow-xs"
+                     :class="allPuroksDone ? 'bg-emerald-600' : 'bg-amber-500'">
+                    <i data-lucide="alert-triangle" class="w-5 h-5" x-show="!allPuroksDone"></i>
+                    <i data-lucide="check-circle-2" class="w-5 h-5" x-show="allPuroksDone"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="font-heading font-bold text-sm"
+                        x-text="allPuroksDone ? 'Confirm Final Dumping at Barobo SLF' : 'Incomplete Route — Confirm Early Dumping?'"></h3>
+                    <p class="text-xs mt-1 leading-relaxed" :class="darkMode ? 'text-slate-300' : 'text-slate-600'">
+                        <template x-if="!allPuroksDone">
+                            <span>
+                                You have only completed <strong class="text-amber-600 dark:text-amber-400" x-text="purokStopsCompleted + ' of ' + purokStopsTotal"></strong> scheduled Puroks today.
+                                Are you already at <strong>Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)</strong>?
+                            </span>
+                        </template>
+                        <template x-if="allPuroksDone">
+                            <span>
+                                All <strong class="text-emerald-600 dark:text-emerald-400" x-text="purokStopsCompleted + ' of ' + purokStopsTotal"></strong> scheduled Puroks are completed.
+                                Confirm tipping at <strong>Barobo Sanitary Landfill</strong> to log your trip and record your <strong>Shift Time-Out</strong>.
+                            </span>
+                        </template>
+                    </p>
+                </div>
+            </div>
+
+            <div class="p-3 rounded-xl border text-[11px] space-y-1"
+                 :class="darkMode ? 'bg-slate-800/70 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200/80 text-slate-600'">
+                <div class="flex items-center justify-between">
+                    <span>Puroks Completed:</span>
+                    <strong :class="allPuroksDone ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'"
+                            x-text="purokStopsCompleted + ' / ' + purokStopsTotal + ' Puroks'"></strong>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span>Current Truck Load:</span>
+                    <strong x-text="loadPercent + '% (' + (loadPercent >= 85 ? 'Full Load' : (loadPercent >= 50 ? 'Half–3/4 Load' : 'Light Load')) + ')'"></strong>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span>Disposal Facility:</span>
+                    <strong class="text-emerald-600 dark:text-emerald-400">Barobo SLF (Purok 4)</strong>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="space-y-2 pt-1">
+                <!-- Early Mid-Shift Truck-Full Option (Only when Puroks remain) -->
+                <button x-show="!allPuroksDone" type="button" @click="executeBaroboDumping(false)" :disabled="isLoggingDump"
+                        class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white transition flex items-center justify-center gap-1.5 shadow-xs">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Truck Full — Dump &amp; Continue Remaining Puroks</span>
+                </button>
+
+                <!-- Final Dump & End Shift -->
+                <button type="button" @click="executeBaroboDumping(true)" :disabled="isLoggingDump"
+                        class="w-full py-2.5 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5"
+                        :class="allPuroksDone
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                            : (darkMode ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700' : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200')">
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                    <span x-text="isLoggingDump ? 'Logging Trip...' : 'Final Dump & End Shift'"></span>
+                </button>
+
+                <button type="button" @click="dumpConfirmModal = false"
+                        class="w-full py-2 rounded-xl text-xs font-semibold transition"
+                        :class="darkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- CHANGE PASSWORD MODAL -->
     <div x-show="openPasswordModal" x-cloak @click.self="openPasswordModal = false"
          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
@@ -1257,6 +1339,7 @@ function driverConsole() {
         openPasswordModal: false,
         openProfileModal: false,
         goLivePrompt: null,
+        dumpConfirmModal: false,
         incomingReportAlert: null,
         driverProfile: @json($driverProfile ?? []),
         driverShifts: @json($driverShifts ?? []),
@@ -1277,6 +1360,10 @@ function driverConsole() {
 
         get allPuroksDone() {
             return this.purokStopsTotal > 0 && this.purokStopsCompleted >= this.purokStopsTotal;
+        },
+
+        get canConfirmDump() {
+            return this.isBroadcasting && this.purokStopsCompleted > 0;
         },
 
         get baroboNavUrl() {
@@ -1313,11 +1400,21 @@ function driverConsole() {
             });
         },
 
-        async logBaroboDumping() {
+        logBaroboDumping() {
             if (!this.isBroadcasting) {
                 this.requireGoLive('Confirm Dumping at Barobo SLF', () => this.logBaroboDumping());
                 return;
             }
+            if (this.purokStopsCompleted === 0) {
+                this.showToast('🔒 Collect & mark at least 1 Purok Done before confirming dumping.');
+                return;
+            }
+            this.dumpConfirmModal = true;
+            this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+        },
+
+        async executeBaroboDumping(endShift = true) {
+            this.dumpConfirmModal = false;
             this.isLoggingDump = true;
             const collectedNames = this.activeStops
                 .filter(s => !s.is_landfill && s.done)
@@ -1334,7 +1431,8 @@ function driverConsole() {
                         truck_code: this.activeUnit.id,
                         puroks_collected: collectedNames || ('Scheduled Puroks — Brgy. ' + this.activeUnit.barangay_name),
                         puroks_count: collectedCount,
-                        est_tons: estTons
+                        est_tons: estTons,
+                        end_shift: !!endShift
                     })
                 });
                 const data = await res.json();
@@ -1349,13 +1447,19 @@ function driverConsole() {
                         if (sIdx >= 0) this.driverShifts.splice(sIdx, 1, data.shift);
                         else this.driverShifts.unshift(data.shift);
                     }
-                    const slfStop = this.activeStops.find(s => s.is_landfill);
-                    if (slfStop) {
-                        slfStop.done = true;
-                        slfStop.done_at = data.trip?.logged_time || new Date().toLocaleTimeString('en-US', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: true });
+                    if (endShift) {
+                        const slfStop = this.activeStops.find(s => s.is_landfill);
+                        if (slfStop) {
+                            slfStop.done = true;
+                            slfStop.done_at = data.trip?.logged_time || new Date().toLocaleTimeString('en-US', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: true });
+                        }
+                        this.moveTruckToLocation(7.9061, 125.0325, 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)');
+                        if (this.isBroadcasting) this.stopGpsBroadcast(true);
+                        this.showToast(`Final dumping logged & shift ended (${data.shift?.end_time || data.trip?.code || 'OK'}) — synced to Barangay & CENRO!`);
+                    } else {
+                        this.moveTruckToLocation(7.9061, 125.0325, 'Barobo SLF (Mid-Shift Dump — Returning to Route)');
+                        this.showToast(`Mid-shift trip logged (${data.trip?.code || 'OK'}) — Shift stays Ongoing for remaining Puroks!`);
                     }
-                    this.moveTruckToLocation(7.9061, 125.0325, 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)');
-                    this.showToast(`Dumping logged & shift completed (${data.shift?.end_time || data.trip?.code || 'OK'}) — synced to Barangay & CENRO!`);
                 } else {
                     this.showToast(data.message || 'Failed to log dumping trip.');
                 }
@@ -1599,6 +1703,10 @@ function driverConsole() {
         },
 
         toggleStopDone(stop) {
+            if (!stop.done && stop.is_landfill) {
+                this.logBaroboDumping();
+                return;
+            }
             if (!stop.done && !this.isBroadcasting) {
                 this.requireGoLive('Mark "' + (stop.checkpoint || ('Brgy. ' + stop.barangay)) + '" as Done', () => this.toggleStopDone(stop));
                 return;
