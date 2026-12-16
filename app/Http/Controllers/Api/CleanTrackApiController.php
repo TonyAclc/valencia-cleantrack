@@ -114,7 +114,7 @@ class CleanTrackApiController extends Controller
                 'status' => $c->status,
                 'assigned_truck' => $c->assigned_truck,
                 'action_note' => $c->action_note,
-                'time' => $c->created_at?->format('M d, h:i A'),
+                'time' => $this->formatPht($c->created_at, 'M d, h:i A'),
             ])->values()
             : $complaints->map(fn (Complaint $c) => $this->formatComplaint($c))->values();
 
@@ -136,7 +136,7 @@ class CleanTrackApiController extends Controller
                 'severity' => $a->severity,
                 'author' => $a->author,
                 'barangay_slug' => $a->barangay_slug,
-                'time' => $a->created_at?->format('M d, h:i A'),
+                'time' => $this->formatPht($a->created_at, 'M d, h:i A'),
             ])->values(),
             'radio_messages' => $radioMessages->map(fn (RadioMessage $m) => [
                 'id' => $m->id,
@@ -145,7 +145,7 @@ class CleanTrackApiController extends Controller
                 'sender_role' => $m->sender_role,
                 'sender' => $m->sender_name,
                 'text' => $m->message,
-                'time' => $m->created_at?->format('h:i A'),
+                'time' => $this->formatPht($m->created_at, 'h:i A'),
             ])->values(),
             'violations' => $violations->map(fn (Violation $v) => [
                 'id' => $v->code,
@@ -156,8 +156,8 @@ class CleanTrackApiController extends Controller
                 'description' => $v->description,
                 'reported_by' => $v->reported_by,
                 'status' => $v->status,
-                'date' => $v->created_at?->format('Y-m-d'),
-                'time' => $v->created_at?->format('h:i A'),
+                'date' => $this->formatPht($v->created_at, 'Y-m-d'),
+                'time' => $this->formatPht($v->created_at, 'h:i A'),
             ])->values(),
             'barangays_count' => $barangays->count(),
         ]);
@@ -770,7 +770,7 @@ class CleanTrackApiController extends Controller
             'tare_tons' => $tare,
             'net_tons' => $net,
             'cell' => $validated['cell'] ?? 'Cell 2 Dump Face',
-            'logged_time' => $validated['logged_time'] ?? now()->format('h:i A'),
+            'logged_time' => $validated['logged_time'] ?? now('Asia/Manila')->format('h:i A'),
         ]);
 
         return response()->json([
@@ -814,7 +814,7 @@ class CleanTrackApiController extends Controller
                 'severity' => $advisory->severity,
                 'author' => $advisory->author,
                 'barangay_slug' => $advisory->barangay_slug,
-                'time' => $advisory->created_at?->format('M d, h:i A'),
+                'time' => $this->formatPht($advisory->created_at, 'M d, h:i A'),
             ],
         ], 201);
     }
@@ -981,7 +981,7 @@ class CleanTrackApiController extends Controller
                 'sender_role' => $msg->sender_role,
                 'sender' => $msg->sender_name,
                 'text' => $msg->message,
-                'time' => $msg->created_at?->format('h:i A'),
+                'time' => $this->formatPht($msg->created_at, 'h:i A'),
             ],
         ], 201);
     }
@@ -1024,8 +1024,8 @@ class CleanTrackApiController extends Controller
                 'description' => $violation->description,
                 'reported_by' => $violation->reported_by,
                 'status' => $violation->status,
-                'date' => $violation->created_at?->format('Y-m-d'),
-                'time' => $violation->created_at?->format('h:i A'),
+                'date' => $this->formatPht($violation->created_at, 'Y-m-d'),
+                'time' => $this->formatPht($violation->created_at, 'h:i A'),
             ],
         ], 201);
     }
@@ -1069,7 +1069,7 @@ class CleanTrackApiController extends Controller
         ]);
 
         $stop->done = $validated['done'];
-        $stop->done_at = $validated['done'] ? ($validated['done_at'] ?? now()->format('h:i A')) : null;
+        $stop->done_at = $validated['done'] ? ($validated['done_at'] ?? now('Asia/Manila')->format('h:i A')) : null;
         $stop->save();
 
         return response()->json(['message' => 'Route stop saved.', 'stop' => $stop]);
@@ -1605,7 +1605,7 @@ class CleanTrackApiController extends Controller
             'duty_days' => $u->role === 'driver' ? implode(',', $dutyList) : null,
             'duty_days_list' => $dutyList,
             'is_active' => $u->is_active !== false,
-            'created_at' => $u->created_at?->format('Y-m-d'),
+            'created_at' => $this->formatPht($u->created_at, 'Y-m-d'),
         ];
     }
 
@@ -1651,8 +1651,8 @@ class CleanTrackApiController extends Controller
             'puroks_count' => (int) $d->puroks_count,
             'est_tons' => (float) $d->est_tons,
             'disposal_site' => $d->disposal_site,
-            'logged_time' => $d->logged_time ?? $d->created_at?->format('h:i A'),
-            'date' => $d->created_at?->format('Y-m-d'),
+            'logged_time' => $d->logged_time ?? $this->formatPht($d->created_at, 'h:i A'),
+            'date' => $this->formatPht($d->created_at, 'Y-m-d'),
         ];
     }
 
@@ -1743,7 +1743,7 @@ class CleanTrackApiController extends Controller
             'assignedTruck' => $c->assigned_truck ?? 'Pending Dispatch',
             'assigned_truck' => $c->assigned_truck ?? 'Pending Dispatch',
             'action_note' => $c->action_note,
-            'time' => $c->created_at?->format('h:i A') ?? now()->format('h:i A'),
+            'time' => $this->formatPht($c->created_at, 'h:i A'),
             'created_at' => $c->created_at?->toIso8601String(),
         ];
     }
@@ -1763,7 +1763,7 @@ class CleanTrackApiController extends Controller
             'assignedUnit' => $h->assigned_unit,
             'assigned_unit' => $h->assigned_unit,
             'status' => $h->status,
-            'time' => $h->created_at?->format('h:i A') ?? now()->format('h:i A'),
+            'time' => $this->formatPht($h->created_at, 'h:i A'),
             'created_at' => $h->created_at?->toIso8601String(),
         ];
     }
@@ -1785,7 +1785,7 @@ class CleanTrackApiController extends Controller
             'lat' => $z->lat ? (float) $z->lat : 7.9073,
             'lng' => $z->lng ? (float) $z->lng : 125.0920,
             'status' => $z->status,
-            'time' => $z->created_at?->format('h:i A') ?? now()->format('h:i A'),
+            'time' => $this->formatPht($z->created_at, 'h:i A'),
         ];
     }
 
@@ -1801,7 +1801,15 @@ class CleanTrackApiController extends Controller
             'tare' => (float) $w->tare_tons,
             'net' => (float) $w->net_tons,
             'cell' => $w->cell,
-            'time' => $w->logged_time ?? $w->created_at?->format('h:i A'),
+            'time' => $w->logged_time ?? $this->formatPht($w->created_at, 'h:i A'),
         ];
+    }
+
+    private function formatPht($dt, string $format = 'h:i A'): string
+    {
+        if ($dt instanceof \DateTimeInterface) {
+            return \Carbon\Carbon::instance($dt)->timezone('Asia/Manila')->format($format);
+        }
+        return now('Asia/Manila')->format($format);
     }
 }
