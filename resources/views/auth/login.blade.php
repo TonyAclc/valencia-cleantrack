@@ -148,14 +148,14 @@
                             <div class="text-[10px] text-slate-500">Pick any Barangay to sign into its dedicated portal</div>
                         </div>
                     </div>
-                    <div class="flex gap-2">
-                        <select id="demoBarangaySelect" class="flex-1 text-xs font-semibold rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-slate-800 focus:outline-none focus:border-sky-500">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <select id="demoBarangaySelect" class="flex-1 min-w-0 w-full truncate text-xs font-semibold rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-slate-800 focus:outline-none focus:border-sky-500">
                             @foreach (($barangays ?? []) as $b)
                                 <option value="{{ $b->slug }}@valencia.gov.ph">Brgy. {{ $b->name }} ({{ $b->slug }}@valencia.gov.ph)</option>
                             @endforeach
                         </select>
                         <button type="button" onclick="fillAndSubmit(document.getElementById('demoBarangaySelect').value, 'password123')"
-                            class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shrink-0 transition">
+                            class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shrink-0 whitespace-nowrap transition">
                             Sign In
                         </button>
                     </div>
@@ -172,14 +172,14 @@
                             <div class="text-[10px] text-slate-500">Pick any Barangay truck to sign in as its driver</div>
                         </div>
                     </div>
-                    <div class="flex gap-2">
-                        <select id="demoDriverSelect" class="flex-1 text-xs font-semibold rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-slate-800 focus:outline-none focus:border-amber-500">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <select id="demoDriverSelect" class="flex-1 min-w-0 w-full truncate text-xs font-semibold rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-slate-800 focus:outline-none focus:border-amber-500">
                             @foreach (($barangays ?? []) as $b)
                                 <option value="driver.{{ $b->slug }}@valencia.gov.ph">Brgy. {{ $b->name }} — {{ $b->driver_name }}</option>
                             @endforeach
                         </select>
                         <button type="button" onclick="fillAndSubmit(document.getElementById('demoDriverSelect').value, 'password123')"
-                            class="px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 transition">
+                            class="px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 whitespace-nowrap transition">
                             Sign In
                         </button>
                     </div>
