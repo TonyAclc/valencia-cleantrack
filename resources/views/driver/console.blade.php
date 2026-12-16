@@ -1660,10 +1660,11 @@ function driverConsole() {
                 this.gpsCoords.lng = Number(anchor.lng.toFixed(5));
                 this.gpsStatusText = `At Brgy. ${anchor.barangay} • ${this.gpsCoords.lat.toFixed(4)}°N, ${this.gpsCoords.lng.toFixed(4)}°E`;
             } else {
-                // Default Valencia City CENRO Motorpool (Poblacion)
-                this.gpsCoords.lat = 7.90420;
-                this.gpsCoords.lng = 125.09280;
-                this.gpsStatusText = 'At CENRO Motorpool (Poblacion) • 7.9042°N, 125.0928°E';
+                // Default to this Barangay's own Center coordinates
+                const [bLat, bLng] = this.resolveBarangayCoords(found.barangay_name || found.barangay_slug || 'poblacion');
+                this.gpsCoords.lat = Number(bLat.toFixed(5));
+                this.gpsCoords.lng = Number(bLng.toFixed(5));
+                this.gpsStatusText = `At Brgy. ${found.barangay_name || 'Poblacion'} Center • ${this.gpsCoords.lat.toFixed(4)}°N, ${this.gpsCoords.lng.toFixed(4)}°E`;
             }
         },
 
@@ -1818,30 +1819,76 @@ function driverConsole() {
             this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
         },
 
-        resetShiftRoute() {
+        async resetShiftRoute() {
+            // Pause live GPS broadcast without re-posting old landfill coordinates
+            if (this.isBroadcasting) {
+                this.isBroadcasting = false;
+                if (this.geoWatchId !== null && 'geolocation' in navigator) {
+                    navigator.geolocation.clearWatch(this.geoWatchId);
+                    this.geoWatchId = null;
+                }
+                if (this.simInterval) {
+                    clearInterval(this.simInterval);
+                    this.simInterval = null;
+                }
+            }
+
+            this.shiftDumpedAtBarobo = false;
             this.activeStops.forEach(s => {
                 if (!s.is_dispatch) {
                     s.done = false;
                     s.done_at = null;
                 }
             });
+
+            let [centerLat, centerLng] = this.resolveBarangayCoords(this.activeUnit.barangay_name || this.activeUnit.barangay_slug);
+
             if (this.activeUnit.barangay_slug) {
-                fetch('/api/puroks/' + encodeURIComponent(this.activeUnit.barangay_slug) + '/reset-today', {
-                    method: 'POST',
-                    headers: { 'Accept': 'application/json' }
-                }).catch(() => {});
+                try {
+                    const res = await fetch('/api/puroks/' + encodeURIComponent(this.activeUnit.barangay_slug) + '/reset-today', {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.barangay_lat && data.barangay_lng) {
+                            centerLat = Number(data.barangay_lat);
+                            centerLng = Number(data.barangay_lng);
+                        }
+                    }
+                } catch (e) {}
             }
-            if (this.driverMap) this.renderMapObjects();
-            this.showToast(`Shift route reset for ${this.activeUnit.name}.`);
+
+            // Return Driver's local GPS & map marker to Barangay Center
+            this.gpsCoords.lat = Number(centerLat.toFixed(5));
+            this.gpsCoords.lng = Number(centerLng.toFixed(5));
+            this.gpsCoords.speed = 0;
+            this.gpsStatusText = `At Brgy. ${this.activeUnit.barangay_name} Center • ${this.gpsCoords.lat.toFixed(4)}°N, ${this.gpsCoords.lng.toFixed(4)}°E`;
+
+            try {
+                localStorage.setItem('cleanTrack_driverTelemetry', JSON.stringify({
+                    unitId: this.activeUnit.id,
+                    unitName: this.activeUnit.name,
+                    driver: this.activeUnit.driver,
+                    lat: this.gpsCoords.lat,
+                    lng: this.gpsCoords.lng,
+                    speed: 0,
+                    loadPercent: 0,
+                    nextBarangay: 'Brgy. ' + (this.activeUnit.barangay_name || 'Barangay'),
+                    updatedAt: new Date().toISOString()
+                }));
+            } catch (e) {}
+
+            this.updateDriverMarker();
+            if (this.driverMap) {
+                this.renderMapObjects();
+                this.fitRouteBounds();
+            }
+            this.showToast(`Shift reset — ${this.activeUnit.name} returned to Brgy. ${this.activeUnit.barangay_name} Center!`);
         },
 
         resetRouteStops() {
-            this.activeStops.forEach((s, i) => {
-                s.done = false;
-                s.done_at = null;
-            });
-            if (this.driverMap) this.renderMapObjects();
-            this.showToast('Shift waypoints reset');
+            return this.resetShiftRoute();
         },
 
         // ====================================================

@@ -1540,16 +1540,41 @@ class CleanTrackApiController extends Controller
     }
 
     /**
-     * Reset collected flags for a Barangay's puroks (new collection shift).
+     * Reset collected flags for a Barangay's puroks AND return its dedicated truck to the Barangay Center.
      */
     public function resetBarangayPuroks(string $barangaySlug): JsonResponse
     {
-        PurokSchedule::where('barangay_slug', strtolower($barangaySlug))->update([
+        $slug = strtolower(trim($barangaySlug));
+
+        PurokSchedule::where('barangay_slug', $slug)->update([
             'collected' => false,
             'collected_at' => null,
         ]);
 
-        return response()->json(['message' => 'Barangay purok checkpoints reset for new shift.']);
+        $brgy = Barangay::where('slug', $slug)->first();
+        $truck = Truck::where('barangay_slug', $slug)
+            ->orWhere('code', 'truck-' . $slug)
+            ->first();
+
+        if ($truck && $brgy) {
+            $truck->lat = (float) $brgy->lat;
+            $truck->lng = (float) $brgy->lng;
+            $truck->fill_percent = 0;
+            $truck->current_tonnage = 0;
+            $truck->speed = 0;
+            $truck->status = 'Standby';
+            $truck->current_location = 'Brgy. ' . $brgy->name . ' Center (Ready for Dispatch)';
+            $truck->next_barangay = 'Brgy. ' . $brgy->name;
+            $truck->gps_updated_at = now();
+            $truck->save();
+        }
+
+        return response()->json([
+            'message' => 'Shift reset — truck returned to Brgy. ' . ($brgy?->name ?? ucfirst($slug)) . ' Center.',
+            'barangay_lat' => $brgy ? (float) $brgy->lat : null,
+            'barangay_lng' => $brgy ? (float) $brgy->lng : null,
+            'truck' => $truck ? $this->formatTruck($truck) : null,
+        ]);
     }
 
     /**
