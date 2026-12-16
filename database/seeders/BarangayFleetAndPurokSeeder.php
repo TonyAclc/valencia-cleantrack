@@ -184,17 +184,15 @@ class BarangayFleetAndPurokSeeder extends Seeder
                 }
             }
 
-            // Pick a live purok inside this barangay for the truck's current GPS position
+            // Place each dedicated Barangay truck directly at its official Barangay Center
             $todayPuroks = PurokSchedule::where('barangay_slug', $b->slug)
                 ->where('collection_day', $todayName)
                 ->orderBy('sort_order')
                 ->get();
             $activePurok = $todayPuroks->firstWhere('collected', false) ?? $todayPuroks->first();
-            $truckLat = $activePurok ? (float) $activePurok->lat : (float) $b->lat;
-            $truckLng = $activePurok ? (float) $activePurok->lng : (float) $b->lng;
-            $locationLabel = $activePurok
-                ? ($activePurok->purok_name . ', Brgy. ' . $b->name)
-                : ('Brgy. ' . $b->name . ' Proper');
+            $truckLat = (float) $b->lat;
+            $truckLng = (float) $b->lng;
+            $locationLabel = 'Brgy. ' . $b->name . ' Center';
 
             // 3. Create / Update the Barangay's Dedicated Garbage Truck
             Truck::updateOrCreate(
