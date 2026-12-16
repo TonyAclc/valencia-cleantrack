@@ -921,12 +921,6 @@
                                                 class="flex-1 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
                                             Resolve
                                         </button>
-                                        <button @click="escalateToCenro(item)" 
-                                                x-show="item.status !== 'Resolved'"
-                                                class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-rose-600 hover:bg-rose-50 transition" 
-                                                title="Forward report to City CENRO">
-                                            Forward to CENRO
-                                        </button>
                                         <span x-show="item.status === 'Resolved'" class="text-[11px] font-semibold text-emerald-700 flex items-center gap-1">
                                             <span>&#10003; Report Resolved</span>
                                         </span>
@@ -2272,11 +2266,6 @@ function barangayPortal() {
             this.plotComplaintHazardMarkers(true);
 
             this.showToast(`Ticket ${item.ticket || item.id} updated to: ${newStatus}`);
-        },
-
-        escalateToCenro(item) {
-            this.updateComplaintStatus(item, 'Investigating');
-            this.showToast(`Report ${item.ticket || item.id} forwarded to Valencia City CENRO.`);
         },
 
         togglePurokCollected(purok) {
