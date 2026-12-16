@@ -686,11 +686,11 @@
                            :class="darkMode ? 'bg-slate-900 border-slate-700 text-white placeholder:text-slate-500' : 'bg-slate-50 border-slate-200 text-slate-800'">
 
                     <button @click="submitHazardReport()"
-                            :disabled="!selectedHazard"
+                            :disabled="!selectedHazard || isSendingHazard"
                             class="w-full py-2.5 rounded-xl text-xs font-bold text-white transition active:scale-95 flex items-center justify-center gap-1.5 shadow-xs"
-                            :class="selectedHazard ? 'bg-rose-600 hover:bg-rose-700' : 'bg-slate-400 cursor-not-allowed opacity-60'">
+                            :class="selectedHazard && !isSendingHazard ? 'bg-rose-600 hover:bg-rose-700' : 'bg-slate-400 cursor-not-allowed opacity-60'">
                         <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                        <span x-text="selectedHazard ? ('Send Alert: ' + selectedHazard.label) : 'Select a Hazard Above'"></span>
+                        <span x-text="isSendingHazard ? 'Sending Alert...' : (selectedHazard ? ('Send Alert: ' + selectedHazard.label) : 'Select a Hazard Above')"></span>
                     </button>
                 </div>
             </div>
@@ -1518,6 +1518,7 @@ function driverConsole() {
         // Hazard Reporter
         selectedHazard: null,
         hazardNote: '',
+        isSendingHazard: false,
         hazardPresets: [
             { id: 'muddy', icon: '🌧️', label: 'Muddy / Slippery Road', severity: 'High' },
             { id: 'flood', icon: '🌊', label: 'Flooded Bridge / Creek', severity: 'High' },
@@ -2163,9 +2164,13 @@ function driverConsole() {
             this.selectedHazard = preset;
         },
 
-        submitHazardReport() {
-            if (!this.selectedHazard) return;
-            const bName = this.nextStop ? this.nextStop.barangay : (this.activeStops[0]?.barangay || 'Poblacion');
+        async submitHazardReport() {
+            if (!this.selectedHazard || this.isSendingHazard) return;
+            this.isSendingHazard = true;
+
+            const preset = this.selectedHazard;
+            const noteText = (this.hazardNote || '').trim();
+            const bName = this.activeUnit.barangay_name || (this.nextStop ? this.nextStop.barangay : 'Poblacion');
             const timeStr = new Date().toLocaleTimeString('en-US', {
                 timeZone: 'Asia/Manila',
                 hour: '2-digit',
@@ -2173,52 +2178,68 @@ function driverConsole() {
                 hour12: true
             });
 
-            const entry = {
-                id: 'HZ-' + Date.now(),
-                unit: this.activeUnit.name,
-                driver: this.activeUnit.driver,
-                icon: this.selectedHazard.icon,
-                type: this.selectedHazard.label,
-                severity: this.selectedHazard.severity,
+            const clientCode = 'HZ-' + Date.now();
+            const payload = {
+                code: clientCode,
+                unit_name: this.activeUnit.name || 'Barangay Truck',
+                driver_name: this.activeUnit.driver || 'Assigned Driver',
+                icon: preset.icon,
+                type: preset.label,
+                severity: preset.severity,
                 barangay: bName,
-                note: this.hazardNote.trim(),
-                coords: `${this.gpsCoords.lat.toFixed(4)}°N, ${this.gpsCoords.lng.toFixed(4)}°E`,
-                time: timeStr
+                note: noteText,
+                lat: Number(this.gpsCoords.lat || 7.9073),
+                lng: Number(this.gpsCoords.lng || 125.0920)
             };
 
-            this.hazardLogs.unshift(entry);
             try {
-                localStorage.setItem('cleanTrack_driverHazards', JSON.stringify(this.hazardLogs));
-            } catch (e) {}
+                const res = await fetch('/api/hazards', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json().catch(() => ({}));
 
-            // Persist hazard broadcast directly to Laravel DB
-            fetch('/api/hazards', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({
-                    code: entry.id,
-                    unit_name: entry.unit,
-                    driver_name: entry.driver,
-                    icon: entry.icon,
-                    type: entry.type,
-                    severity: entry.severity,
-                    barangay: entry.barangay,
-                    note: entry.note,
-                    lat: this.gpsCoords.lat,
-                    lng: this.gpsCoords.lng
-                })
-            }).catch(() => {});
+                if (!res.ok) {
+                    this.showToast(data.message || 'Could not send hazard alert. Please try again.');
+                    return;
+                }
 
-            this.dispatchFeed.unshift({
-                id: Date.now(),
-                from: 'driver',
-                time: timeStr,
-                text: `HAZARD ALERT (${entry.type}) near Brgy. ${bName}${entry.note ? ' — ' + entry.note : ''}`
-            });
+                const h = data.hazard || {};
+                const entry = {
+                    id: h.code || clientCode,
+                    unit: h.unit_name || payload.unit_name,
+                    driver: h.driver_name || payload.driver_name,
+                    icon: h.icon || payload.icon,
+                    type: h.type || payload.type,
+                    severity: h.severity || payload.severity,
+                    barangay: h.barangay || bName,
+                    note: h.note || noteText,
+                    coords: `${Number(h.lat || payload.lat).toFixed(4)}°N, ${Number(h.lng || payload.lng).toFixed(4)}°E`,
+                    time: h.time || timeStr
+                };
 
-            this.selectedHazard = null;
-            this.hazardNote = '';
-            this.showToast('Hazard alert sent to CENRO Dispatch!');
+                // Avoid duplicate if 4s poll already synced it
+                this.hazardLogs = [entry, ...this.hazardLogs.filter(x => x.id !== entry.id)];
+                try {
+                    localStorage.setItem('cleanTrack_driverHazards', JSON.stringify(this.hazardLogs));
+                } catch (e) {}
+
+                this.dispatchFeed.unshift({
+                    id: Date.now(),
+                    from: 'driver',
+                    time: entry.time,
+                    text: `HAZARD ALERT (${entry.type}) in Brgy. ${entry.barangay}${entry.note ? ' — ' + entry.note : ''}`
+                });
+
+                this.selectedHazard = null;
+                this.hazardNote = '';
+                this.showToast(`⚠️ Hazard alert sent to Brgy. ${entry.barangay} & CENRO Dispatch!`);
+            } catch (e) {
+                this.showToast('Network error sending hazard alert. Check your connection.');
+            } finally {
+                this.isSendingHazard = false;
+            }
         },
 
         sendQuickDispatch(text) {

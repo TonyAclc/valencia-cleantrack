@@ -38,7 +38,6 @@ class CleanTrackApiController extends Controller
 
         $barangays = Barangay::orderBy('id')->get();
         $trucks = Truck::orderBy('id')->get();
-        $hazards = DriverHazard::where('status', 'Active')->orderByDesc('created_at')->limit(40)->get();
         $weighbridgeLogs = WeighbridgeLog::orderByDesc('created_at')->limit(50)->get();
         $advisories = Advisory::where('is_active', true)->orderByDesc('created_at')->limit(30)->get();
         $radioMessages = RadioMessage::orderByDesc('created_at')->limit(80)->get();
@@ -61,10 +60,11 @@ class CleanTrackApiController extends Controller
             $actorTruckName = $matchedTruck?->name;
         }
 
-        // Strict per-Barangay isolation for Citizen Reports, Hauling Requests & Violations
+        // Strict per-Barangay isolation for Citizen Reports, Hauling Requests, Hazards & Violations
         $complaintsQuery = Complaint::orderByDesc('created_at')->limit(100);
         $haulQuery = HaulRequest::orderByDesc('created_at')->limit(60);
         $violationsQuery = Violation::orderByDesc('created_at')->limit(50);
+        $hazardsQuery = DriverHazard::where('status', 'Active')->orderByDesc('created_at')->limit(40);
 
         if (in_array($role, ['barangay_lgu', 'driver'], true) && $actorBrgyName) {
             $brgyLower = strtolower($actorBrgyName);
@@ -81,12 +81,19 @@ class CleanTrackApiController extends Controller
                     $q->orWhereRaw('LOWER(assigned_unit) = ?', [$truckLower]);
                 }
             });
+            $hazardsQuery->where(function ($q) use ($brgyLower, $truckLower) {
+                $q->whereRaw('LOWER(barangay) = ?', [$brgyLower]);
+                if ($truckLower) {
+                    $q->orWhereRaw('LOWER(unit_name) = ?', [$truckLower]);
+                }
+            });
             $violationsQuery->whereRaw('LOWER(barangay) = ?', [$brgyLower]);
         }
 
         $complaints = $complaintsQuery->get();
         $haulRequests = $haulQuery->get();
         $violations = $violationsQuery->get();
+        $hazards = $hazardsQuery->get();
 
         // Driver Shift Attendance Logs (strictly scoped by Barangay for LGU/Driver; citywide for CENRO Admin)
         $shiftsQuery = DriverShift::orderByDesc('shift_date')->orderByDesc('started_at')->limit(60);
@@ -582,24 +589,38 @@ class CleanTrackApiController extends Controller
     }
 
     /**
-     * Log a 1-tap driver road hazard.
+     * Log a 1-tap driver road hazard (persisted to DB + synced to Barangay LGU, CENRO Admin & 2-Way Radio).
      */
     public function storeHazard(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'code' => ['nullable', 'string', 'max:40'],
-            'unit_name' => ['nullable', 'string', 'max:60'],
-            'unit' => ['nullable', 'string', 'max:60'],
+            'unit_name' => ['nullable', 'string', 'max:80'],
+            'unit' => ['nullable', 'string', 'max:80'],
             'driver_name' => ['nullable', 'string', 'max:100'],
             'driver' => ['nullable', 'string', 'max:100'],
             'icon' => ['nullable', 'string', 'max:16'],
             'type' => ['required', 'string', 'max:120'],
             'severity' => ['nullable', 'string', 'max:32'],
-            'barangay' => ['required', 'string', 'max:80'],
+            'barangay' => ['nullable', 'string', 'max:80'],
             'note' => ['nullable', 'string', 'max:1000'],
             'lat' => ['nullable', 'numeric'],
             'lng' => ['nullable', 'numeric'],
         ]);
+
+        $actor = $request->user();
+        $actorTruck = null;
+        if ($actor?->role === 'driver') {
+            $tCode = $actor->truck_code ?: ($actor->barangay_slug ? 'truck-' . $actor->barangay_slug : null);
+            if ($tCode) {
+                $actorTruck = Truck::whereRaw('LOWER(code) = ?', [strtolower($tCode)])->first();
+            }
+        }
+
+        $unitName = trim((string) ($validated['unit_name'] ?? $validated['unit'] ?? $actorTruck?->name ?? 'Barangay Truck'));
+        $driverName = trim((string) ($validated['driver_name'] ?? $validated['driver'] ?? ($actor?->role === 'driver' ? preg_replace('/\s*\(.*\)$/', '', (string) $actor->name) : null) ?? $actorTruck?->driver_name ?? 'CENRO Driver'));
+        $barangayName = trim((string) ($actorTruck?->barangay_name ?: ($validated['barangay'] ?? 'Poblacion')));
+        $barangayName = trim(preg_replace('/^brgy\.?\s*/i', '', $barangayName)) ?: 'Poblacion';
 
         $code = trim((string) ($validated['code'] ?? ''));
         if ($code === '' || DriverHazard::where('code', $code)->exists()) {
@@ -608,37 +629,56 @@ class CleanTrackApiController extends Controller
 
         $hazard = DriverHazard::create([
             'code' => $code,
-            'unit_name' => $validated['unit_name'] ?? $validated['unit'] ?? 'Compactor-01',
-            'driver_name' => $validated['driver_name'] ?? $validated['driver'] ?? 'CENRO Driver',
+            'unit_name' => substr($unitName, 0, 60),
+            'driver_name' => substr($driverName, 0, 100),
             'icon' => $validated['icon'] ?? '⚠️',
             'type' => $validated['type'],
             'severity' => $validated['severity'] ?? 'High',
-            'barangay' => $validated['barangay'],
+            'barangay' => substr($barangayName, 0, 80),
             'note' => $validated['note'] ?? null,
-            'lat' => $validated['lat'] ?? 7.9073,
-            'lng' => $validated['lng'] ?? 125.0920,
+            'lat' => $validated['lat'] ?? ($actorTruck?->lat ?: 7.9073),
+            'lng' => $validated['lng'] ?? ($actorTruck?->lng ?: 125.0920),
             'status' => 'Active',
         ]);
 
+        // Also persist to 2-Way Radio Dispatch so it appears permanently in Radio threads
+        $truckCode = $actorTruck?->code ?: Str::slug($unitName);
+        RadioMessage::create([
+            'truck_code' => strtolower($truckCode),
+            'truck_name' => $hazard->unit_name,
+            'sender_role' => 'driver',
+            'sender_name' => 'Driver ' . $hazard->driver_name,
+            'message' => 'HAZARD ALERT (' . $hazard->type . ') in Brgy. ' . $hazard->barangay . ($hazard->note ? ' — ' . $hazard->note : ''),
+        ]);
+
         return response()->json([
-            'message' => 'Road hazard broadcasted.',
+            'message' => 'Road hazard broadcasted to Brgy. ' . $hazard->barangay . ' & CENRO Dispatch!',
             'hazard' => $this->formatHazard($hazard),
         ], 201);
     }
 
     /**
-     * Clear active road hazards.
+     * Clear active road hazards (CENRO Admin: all or by code; Barangay LGU: own Barangay only).
      */
     public function clearHazards(Request $request): JsonResponse
     {
+        $actor = $request->user();
         $code = $request->query('code');
-        if ($code) {
-            DriverHazard::where('code', $code)->update(['status' => 'Cleared']);
-        } else {
-            DriverHazard::where('status', 'Active')->update(['status' => 'Cleared']);
+        $query = DriverHazard::where('status', 'Active');
+
+        if ($actor?->role === 'barangay_lgu') {
+            $brgy = Barangay::where('slug', strtolower((string) ($actor->barangay_slug ?: 'poblacion')))->first();
+            $brgyName = $brgy?->name ?: ucfirst((string) ($actor->barangay_slug ?: 'poblacion'));
+            $query->whereRaw('LOWER(barangay) = ?', [strtolower($brgyName)]);
         }
 
-        return response()->json(['message' => 'Road hazards cleared.']);
+        if ($code) {
+            $query->where('code', $code);
+        }
+
+        $query->update(['status' => 'Cleared']);
+
+        return response()->json(['message' => 'Road hazard alert cleared.']);
     }
 
     /**

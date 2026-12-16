@@ -66,7 +66,7 @@ Route::prefix('api')->group(function () {
     Route::post('/hazards', [CleanTrackApiController::class, 'storeHazard'])
         ->middleware('role:driver,cenro_admin');
     Route::delete('/hazards', [CleanTrackApiController::class, 'clearHazards'])
-        ->middleware('role:cenro_admin');
+        ->middleware('role:cenro_admin,barangay_lgu');
 
     // Barobo Sanitary Landfill Real Disposal Trips (Purok 4, Brgy. Barobo)
     Route::post('/disposal-trips', [CleanTrackApiController::class, 'storeDisposalTrip'])

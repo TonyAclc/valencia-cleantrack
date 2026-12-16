@@ -245,6 +245,32 @@
             <button @click="dismissedAdvisory = true" class="text-amber-700 hover:text-amber-950 p-1 rounded hover:bg-amber-100 shrink-0">&times;</button>
         </div>
 
+        <!-- LIVE DRIVER ROAD HAZARD ALERTS (Synced live from Barangay Driver Console) -->
+        <div x-show="driverHazards.length > 0" x-cloak x-transition
+             class="mx-6 mt-3 max-w-[1440px] p-3 rounded-xl bg-rose-50 border border-rose-200/90 text-rose-950 space-y-2 no-print">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-xs font-bold text-rose-800">
+                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                    <span>Driver Road Hazard Alert (<span x-text="driverHazards.length"></span>)</span>
+                </div>
+                <button @click="clearBarangayHazards()" class="text-[11px] font-semibold text-rose-700 hover:underline">Clear All</button>
+            </div>
+            <div class="space-y-1.5">
+                <template x-for="hz in driverHazards.slice(0, 3)" :key="hz.code">
+                    <div class="px-3 py-2 rounded-lg bg-white border border-rose-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <span class="font-bold text-rose-800" x-text="(hz.icon || '⚠️') + ' ' + hz.type"></span>
+                            <span class="text-slate-500 text-[11px]" x-text="' • ' + hz.driver_name + ' (' + hz.time + ')'"></span>
+                            <div x-show="hz.note" class="text-[11px] text-slate-600 italic mt-0.5" x-text="hz.note"></div>
+                        </div>
+                        <button @click="dismissDriverHazard(hz)" class="px-2 py-1 rounded-md text-[10px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 shrink-0 transition">
+                            Mark Cleared
+                        </button>
+                    </div>
+                </template>
+            </div>
+        </div>
+
         <!-- Calm 1-Row Executive Stat Strip (Matches CENRO Admin Minimal Style) -->
         <div class="px-6 pt-5 pb-1 max-w-[1440px] w-full mx-auto no-print">
             <div data-morph="stagger" data-morph-once class="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1707,8 +1733,10 @@ function barangayPortal() {
         // Dynamic Puroks per selected Barangay
         purokList: [],
 
-        // Local Citizen Complaints
+        // Local Citizen Complaints & Live Driver Hazards
         localComplaints: [],
+        driverHazards: [],
+        lastDriverHazardCount: 0,
         activeAdvisories: [],
         dismissedAdvisory: false,
 
@@ -2111,6 +2139,21 @@ function barangayPortal() {
                         const slug = (this.currentBarangay.id || '').toLowerCase();
                         this.driverShifts = data.driver_shifts.filter(s => (s.barangay_slug || '').toLowerCase() === slug);
                     }
+
+                    // 7. Live Driver Road Hazard Alerts for this Barangay
+                    if (Array.isArray(data.hazards)) {
+                        const myBrgy = (this.currentBarangay.name || '').trim().toLowerCase();
+                        const myUnit = (this.assignedTruck.name || '').trim().toLowerCase();
+                        const matchedHz = data.hazards.filter(h =>
+                            (h.barangay || '').trim().toLowerCase() === myBrgy ||
+                            (h.unit_name || '').trim().toLowerCase() === myUnit
+                        );
+                        if (this.lastDriverHazardCount > 0 && matchedHz.length > this.lastDriverHazardCount && matchedHz[0]) {
+                            this.showToast(`⚠️ Driver Hazard: ${matchedHz[0].type} (${matchedHz[0].driver_name})`);
+                        }
+                        this.lastDriverHazardCount = matchedHz.length;
+                        this.driverHazards = matchedHz;
+                    }
                 })
                 .catch(() => {});
         },
@@ -2149,6 +2192,27 @@ function barangayPortal() {
             this.toastMessage = msg;
             if (this.toastTimer) clearTimeout(this.toastTimer);
             this.toastTimer = setTimeout(() => { this.toastMessage = ''; }, 3200);
+        },
+
+        dismissDriverHazard(hz) {
+            if (!hz?.code) return;
+            this.driverHazards = this.driverHazards.filter(h => h.code !== hz.code);
+            this.lastDriverHazardCount = this.driverHazards.length;
+            fetch('/api/hazards?code=' + encodeURIComponent(hz.code), {
+                method: 'DELETE',
+                headers: { 'Accept': 'application/json' }
+            }).catch(() => {});
+            this.showToast(`Cleared driver hazard alert (${hz.type}).`);
+        },
+
+        clearBarangayHazards() {
+            this.driverHazards = [];
+            this.lastDriverHazardCount = 0;
+            fetch('/api/hazards', {
+                method: 'DELETE',
+                headers: { 'Accept': 'application/json' }
+            }).catch(() => {});
+            this.showToast('All driver road hazard alerts cleared.');
         },
 
         get puroksCompletedCount() {
