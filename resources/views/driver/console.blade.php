@@ -60,11 +60,13 @@
       :class="darkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-200/70 text-slate-800'"
       x-data="driverConsole()" x-init="initConsole()" x-cloak>
 
-<!-- Outer Desktop Centering Frame (Full-Bleed on Mobile Android) -->
+<!-- Outer Desktop Centering Frame (Full-Bleed in Desktop Mode or Mobile Android) -->
 <div class="min-h-screen mx-auto flex flex-col transition-all duration-300 relative"
      :class="[
-         wideMode ? 'max-w-4xl' : 'max-w-md',
-         darkMode ? 'bg-slate-900 sm:border-x sm:border-slate-800 sm:shadow-2xl' : 'bg-slate-50 sm:border-x sm:border-slate-200/90 sm:shadow-xl'
+         wideMode ? 'w-full max-w-none' : 'max-w-md',
+         darkMode
+             ? (wideMode ? 'bg-slate-900' : 'bg-slate-900 sm:border-x sm:border-slate-800 sm:shadow-2xl')
+             : (wideMode ? 'bg-slate-50' : 'bg-slate-50 sm:border-x sm:border-slate-200/90 sm:shadow-xl')
      ]">
 
     <!-- ======================================================== -->
@@ -99,12 +101,15 @@
                     <i data-lucide="moon" class="w-3.5 h-3.5" x-show="!darkMode"></i>
                 </button>
 
-                <!-- Desktop Wide Toggle (Hidden on phones) -->
-                <button @click="toggleWideMode()" class="hidden sm:flex w-8 h-8 rounded-lg items-center justify-center border transition"
-                        :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
-                        :title="wideMode ? 'Switch to Phone View' : 'Switch to Tablet / Wide View'">
+                <!-- Desktop Fullscreen / Phone Mode Toggle (Hidden on phones) -->
+                <button @click="toggleWideMode()" class="hidden sm:flex h-8 px-2.5 gap-1.5 rounded-lg items-center justify-center border text-[11px] font-semibold transition"
+                        :class="wideMode
+                            ? 'bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700'
+                            : (darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100')"
+                        :title="wideMode ? 'Switch to Phone Mode' : 'Switch to Desktop Fullscreen Mode'">
                     <i data-lucide="smartphone" class="w-3.5 h-3.5" x-show="wideMode"></i>
-                    <i data-lucide="tablet" class="w-3.5 h-3.5" x-show="!wideMode"></i>
+                    <i data-lucide="monitor" class="w-3.5 h-3.5" x-show="!wideMode"></i>
+                    <span class="hidden md:inline" x-text="wideMode ? 'Phone' : 'Desktop'"></span>
                 </button>
 
                 <!-- Change Password -->
@@ -169,7 +174,8 @@
     <!-- ======================================================== -->
     <!-- MAIN SCROLLABLE CONTENT AREA                             -->
     <!-- ======================================================== -->
-    <main data-scroll-container class="flex-1 p-4 pb-24 space-y-4 overflow-y-auto custom-scrollbar">
+    <main data-scroll-container class="flex-1 pb-24 space-y-4 overflow-y-auto custom-scrollbar transition-all duration-300"
+          :class="wideMode ? 'px-6 lg:px-10 py-5' : 'p-4'">
 
         <!-- LIVE INCOMING REPORT ALERT BANNER (Shows whenever active citizen reports exist) -->
         <div x-show="openReportsCount > 0 && activeTab !== 'dispatch'" x-transition
@@ -493,7 +499,8 @@
                 </div>
 
                 <!-- Leaflet Canvas -->
-                <div id="driver-route-map" class="w-full h-[380px] z-10"></div>
+                <div id="driver-route-map" class="w-full z-10"
+                     :class="wideMode ? 'h-[62vh] min-h-[460px]' : 'h-[380px]'"></div>
 
                 <!-- Legend -->
                 <div class="p-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-[10px]"
@@ -789,12 +796,12 @@
     <!-- ======================================================== -->
     <!-- BOTTOM ANDROID NAVIGATION BAR                            -->
     <!-- ======================================================== -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full z-40 border-t px-2 py-1.5 transition-all duration-300"
+    <nav class="fixed bottom-0 w-full z-40 border-t px-2 py-1.5 transition-all duration-300"
          :class="[
-             wideMode ? 'max-w-4xl' : 'max-w-md',
+             wideMode ? 'left-0 max-w-none' : 'left-1/2 -translate-x-1/2 max-w-md',
              darkMode ? 'bg-slate-900/95 border-slate-800 backdrop-blur-md' : 'bg-white/95 border-slate-200 backdrop-blur-md'
          ]">
-        <div class="grid grid-cols-4 gap-1">
+        <div class="grid grid-cols-4 gap-1 mx-auto" :class="wideMode ? 'max-w-3xl' : ''">
             <button @click="switchTab('route')"
                     class="py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition"
                     :class="activeTab === 'route' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10' : (darkMode ? 'text-slate-400' : 'text-slate-500')">
@@ -874,7 +881,7 @@ function driverConsole() {
         activeStops: [],
         activeTab: 'route',
         darkMode: false,
-        wideMode: false,
+        wideMode: (function () { try { return localStorage.getItem('cleanTrack_driverDesktopMode') === '1'; } catch (e) { return false; } })(),
         currentTime: '',
         toastMessage: '',
         toastTimer: null,
@@ -2084,10 +2091,14 @@ function driverConsole() {
 
         toggleWideMode() {
             this.wideMode = !this.wideMode;
+            try { localStorage.setItem('cleanTrack_driverDesktopMode', this.wideMode ? '1' : '0'); } catch (e) {}
             setTimeout(() => {
-                if (this.driverMap) this.driverMap.invalidateSize();
+                if (this.driverMap) {
+                    this.driverMap.invalidateSize();
+                    this.fitRouteBounds();
+                }
                 if (window.lucide) lucide.createIcons();
-            }, 300);
+            }, 320);
         },
 
         showToast(msg) {
