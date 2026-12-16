@@ -277,7 +277,7 @@
                      class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
                     <div>
                         <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Barobo SLF Trips</div>
-                        <div class="text-sm font-bold text-slate-900" x-text="disposalTrips.length + ' Trips (' + totalDailyTonnage + 't)'">0 Trips</div>
+                        <div class="text-sm font-bold text-slate-900" x-text="disposalTrips.length + ' Trips Logged'">0 Trips Logged</div>
                     </div>
                     <span class="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-semibold">Brgy. Barobo</span>
                 </div>
@@ -342,7 +342,7 @@
                                                   :class="req.status === 'Completed' ? 'bg-emerald-100 text-emerald-700' : (req.status === 'Dispatched' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-800')"
                                                   x-text="req.status || 'Pending'"></span>
                                         </div>
-                                        <div class="text-[10px] text-slate-500 truncate mt-0.5" x-text="req.estTons + 't • ' + req.wasteType + (req.urgency ? ' • ' + req.urgency : '')"></div>
+                                        <div class="text-[10px] text-slate-500 truncate mt-0.5" x-text="req.wasteType + (req.urgency ? ' • ' + req.urgency : '')"></div>
                                     </div>
                                     <div class="flex items-center gap-1.5 shrink-0">
                                         <select x-model="req.assignedUnit"
@@ -548,7 +548,7 @@
 
                                     <div class="text-[11px] flex items-center justify-between text-slate-600">
                                         <span class="truncate" x-text="truck.location"></span>
-                                        <span class="font-bold text-slate-800 ml-2 shrink-0" x-text="truck.fill + '% (' + truck.tonnage + 't)'"></span>
+                                        <span class="font-bold text-slate-800 ml-2 shrink-0" x-text="truck.fill + '% Load'"></span>
                                     </div>
 
                                     <div class="w-full bg-slate-200 h-1 rounded-full overflow-hidden">
@@ -774,9 +774,9 @@
                         <p class="text-[11px] text-slate-400 mt-0.5">Auto-synced from Driver Consoles</p>
                     </div>
                     <div class="p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs">
-                        <span class="text-[11px] font-semibold text-slate-500 block">Total Est. Volume Unloaded</span>
-                        <div class="text-2xl font-bold font-heading text-emerald-700 mt-1" x-text="totalDailyTonnage + ' Metric Tons'"></div>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Direct Barangay-to-Landfill hauling</p>
+                        <span class="text-[11px] font-semibold text-slate-500 block">Total Puroks Cleared</span>
+                        <div class="text-2xl font-bold font-heading text-emerald-700 mt-1" x-text="totalPuroksDisposed + ' Puroks'"></div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Verified from Driver shift logs</p>
                     </div>
                     <div class="p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs">
                         <span class="text-[11px] font-semibold text-slate-500 block">Participating Barangays</span>
@@ -809,7 +809,7 @@
                                     <th class="py-3 px-4 font-bold">Truck &amp; Plate</th>
                                     <th class="py-3 px-4 font-bold">Driver</th>
                                     <th class="py-3 px-4 font-bold">Puroks Collected</th>
-                                    <th class="py-3 px-4 font-bold">Est. Volume</th>
+                                    <th class="py-3 px-4 font-bold">Load Status</th>
                                     <th class="py-3 px-4 font-bold">Disposal Site</th>
                                 </tr>
                             </thead>
@@ -825,7 +825,7 @@
                                         </td>
                                         <td class="py-3 px-4 text-slate-700" x-text="trip.driver_name"></td>
                                         <td class="py-3 px-4 text-slate-600 max-w-xs truncate" :title="trip.puroks_collected" x-text="trip.puroks_collected || 'Scheduled Puroks'"></td>
-                                        <td class="py-3 px-4 font-bold text-emerald-700 whitespace-nowrap" x-text="Number(trip.est_tons || 0).toFixed(1) + ' Tons'"></td>
+                                        <td class="py-3 px-4 font-bold text-emerald-700 whitespace-nowrap" x-text="formatTripLoadStatus(trip)"></td>
                                         <td class="py-3 px-4">
                                             <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap" x-text="trip.disposal_site || 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)'"></span>
                                         </td>
@@ -1370,8 +1370,8 @@
                 <!-- Executive Summary Table -->
                 <div class="grid grid-cols-4 gap-3 text-center">
                     <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                        <span class="text-[10px] text-slate-500 block">Barobo SLF Volume</span>
-                        <span class="font-bold text-sm text-slate-900" x-text="totalDailyTonnage + ' Tons'">0.0 Tons</span>
+                        <span class="text-[10px] text-slate-500 block">Barobo SLF Trips</span>
+                        <span class="font-bold text-sm text-slate-900" x-text="disposalTrips.length + ' Trips'">0 Trips</span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                         <span class="text-[10px] text-slate-500 block">Barangay Fleet</span>
@@ -1397,7 +1397,7 @@
                                 <th class="p-2">Barangay</th>
                                 <th class="p-2">Truck &amp; Plate</th>
                                 <th class="p-2">Driver</th>
-                                <th class="p-2">Est. Tons</th>
+                                <th class="p-2">Load Status</th>
                                 <th class="p-2">Time</th>
                             </tr>
                         </thead>
@@ -1408,7 +1408,7 @@
                                     <td class="p-2 font-bold" x-text="'Brgy. ' + trip.barangay_name"></td>
                                     <td class="p-2" x-text="trip.truck_name + (trip.plate ? ' (' + trip.plate + ')' : '')"></td>
                                     <td class="p-2" x-text="trip.driver_name"></td>
-                                    <td class="p-2 font-bold" x-text="Number(trip.est_tons || 0).toFixed(1) + ' t'"></td>
+                                    <td class="p-2 font-bold" x-text="formatTripLoadStatus(trip)"></td>
                                     <td class="p-2" x-text="trip.logged_time || trip.date || 'Today'"></td>
                                 </tr>
                             </template>
@@ -1426,7 +1426,7 @@
                                 <th class="p-2">Plate</th>
                                 <th class="p-2">Lead Driver</th>
                                 <th class="p-2">Route Sector</th>
-                                <th class="p-2">Tonnage</th>
+                                <th class="p-2">Load Level</th>
                                 <th class="p-2">Status</th>
                             </tr>
                         </thead>
@@ -1437,7 +1437,7 @@
                                     <td class="p-2 font-mono" x-text="t.plate"></td>
                                     <td class="p-2" x-text="t.driver"></td>
                                     <td class="p-2" x-text="t.sector"></td>
-                                    <td class="p-2 font-bold" x-text="t.tonnage + ' Tons'"></td>
+                                    <td class="p-2 font-bold" x-text="t.fill + '% Load'"></td>
                                     <td class="p-2" x-text="t.status"></td>
                                 </tr>
                             </template>
@@ -1991,8 +1991,20 @@
                     return this.trucks.filter(t => (t.status || '') !== 'Offline').length;
                 },
 
-                get totalDailyTonnage() {
-                    return this.disposalTrips.reduce((sum, trip) => sum + Number(trip.est_tons || 0), 0).toFixed(1);
+                get totalPuroksDisposed() {
+                    return this.disposalTrips.reduce((sum, trip) => {
+                        const cnt = Number(trip.puroks_count || 0);
+                        if (cnt > 0) return sum + cnt;
+                        const parts = (trip.puroks_collected || '').split(',').filter(s => s.trim().length > 0);
+                        return sum + Math.max(1, parts.length);
+                    }, 0);
+                },
+
+                formatTripLoadStatus(trip) {
+                    const v = Number(trip?.est_tons || 0);
+                    if (v >= 3.5) return 'Full Load';
+                    if (v >= 2.2) return '3/4 Load';
+                    return 'Half Load';
                 },
 
                 get uniqueDisposalBarangaysCount() {
@@ -2343,7 +2355,7 @@
                                     date: r.time || 'Today'
                                 }));
                                 if (notify && mappedReq.length > this.lastHaulCount && mappedReq[0]) {
-                                    this.showToast(`🚛 Hauling Request: Brgy. ${mappedReq[0].barangay} (${mappedReq[0].estTons}t)`);
+                                    this.showToast(`🚛 Special Pickup Request: Brgy. ${mappedReq[0].barangay}`);
                                 }
                                 this.lastHaulCount = mappedReq.length;
                                 this.barangayHaulRequests = mappedReq;
@@ -2353,7 +2365,7 @@
                             if (Array.isArray(data.disposal_trips)) {
                                 if (notify && data.disposal_trips.length > this.disposalTrips.length && data.disposal_trips[0]) {
                                     const newest = data.disposal_trips[0];
-                                    this.showToast(`🗑️ Barobo SLF Dump Logged: ${newest.truck_name} (${newest.est_tons}t)`);
+                                    this.showToast(`🗑️ Barobo SLF Dump Logged: ${newest.truck_name} (${this.formatTripLoadStatus(newest)})`);
                                 }
                                 this.disposalTrips = data.disposal_trips;
                             }
@@ -2530,7 +2542,7 @@
                 },
 
                 exportBaroboCsv() {
-                    const headers = ['Trip Code', 'Time Logged', 'Barangay', 'Truck', 'Plate', 'Driver', 'Puroks Collected', 'Est. Tons', 'Disposal Site'];
+                    const headers = ['Trip Code', 'Time Logged', 'Barangay', 'Truck', 'Plate', 'Driver', 'Puroks Collected', 'Load Status', 'Disposal Site'];
                     const rows = this.filteredDisposalTrips.map(t => [
                         t.code || '',
                         t.logged_time || t.date || '',
@@ -2539,7 +2551,7 @@
                         t.plate || '',
                         t.driver_name || '',
                         t.puroks_collected || '',
-                        Number(t.est_tons || 0).toFixed(1),
+                        this.formatTripLoadStatus(t),
                         t.disposal_site || 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)'
                     ]);
                     const csv = [headers, ...rows]
@@ -2636,7 +2648,7 @@
                     }).catch(() => {});
 
                     if (newStatus === 'Dispatched') {
-                        this.showToast(`🚛 Dispatched ${unit} to haul Brgy. ${req.barangay || 'Poblacion'} MRF (${req.estTons}t).`);
+                        this.showToast(`🚛 Dispatched ${unit} for Brgy. ${req.barangay || 'Poblacion'} pickup.`);
                     } else if (newStatus === 'Completed') {
                         this.showToast(`✅ Hauling request ${req.id} for Brgy. ${req.barangay || 'Poblacion'} marked Completed.`);
                     } else {
@@ -2807,7 +2819,7 @@
                                 <strong style="color: #16a34a; font-size: 13px;">${t.name} (${t.plate})</strong><br>
                                 <span>Driver: <b>${t.driver}</b></span><br>
                                 <span>Sector: ${t.sector}</span><br>
-                                <span>Fill Level: <b>${t.fill}% (${t.tonnage} t)</b></span><br>
+                                <span>Load Level: <b>${t.fill}%</b></span><br>
                                 <span style="color: #64748b; font-size: 10px;">Speed: ${t.speed} km/h &bull; Fuel: ${t.fuel}%</span>
                             </div>
                         `);

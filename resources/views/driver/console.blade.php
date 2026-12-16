@@ -230,7 +230,7 @@
             <div class="pt-2 border-t space-y-1.5" :class="darkMode ? 'border-slate-700/70' : 'border-slate-100'">
                 <div class="flex items-center justify-between text-[11px]">
                     <span :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
-                        Compactor Load: <strong :class="loadPercent >= 85 ? 'text-rose-500' : (darkMode ? 'text-white' : 'text-slate-900')" x-text="collectedTons.toFixed(1) + ' / ' + activeUnit.capacity_tons + 't (' + loadPercent + '%)'"></strong>
+                        Truck Load: <strong :class="loadPercent >= 85 ? 'text-rose-500' : (darkMode ? 'text-white' : 'text-slate-900')" x-text="loadPercent + '% (' + (loadPercent >= 85 ? 'Full Load' : (loadPercent >= 50 ? 'Half–3/4 Load' : 'Light Load')) + ')'"></strong>
                     </span>
                     <div class="flex items-center gap-2">
                         <span class="font-semibold text-emerald-600 dark:text-emerald-400" x-text="completedStopsCount + '/' + activeStops.length + ' Stops'"></span>
@@ -324,7 +324,6 @@
                         <p class="text-xs mt-0.5" :class="darkMode ? 'text-slate-300' : 'text-slate-600'" x-text="nextStop.checkpoint"></p>
                         <p class="text-[11px] font-mono mt-1" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">
                             <span x-text="Number(nextStop.lat).toFixed(4) + '° N, ' + Number(nextStop.lng).toFixed(4) + '° E'"></span>
-                            <span x-show="nextStop.est_tons > 0" x-text="' • Est. ' + nextStop.est_tons + ' Tons'"></span>
                         </p>
                     </div>
 
@@ -360,7 +359,7 @@
                         <i data-lucide="award" class="w-5 h-5"></i>
                     </div>
                     <h3 class="font-heading font-bold text-sm" :class="darkMode ? 'text-white' : 'text-emerald-900'">All Route Stops Completed!</h3>
-                    <p class="text-xs" :class="darkMode ? 'text-slate-300' : 'text-emerald-800'">Total logged load: <strong x-text="collectedTons.toFixed(1) + ' Tons'"></strong>. Great job keeping Valencia City clean!</p>
+                    <p class="text-xs" :class="darkMode ? 'text-slate-300' : 'text-emerald-800'">Completed <strong x-text="doneStopsCount + ' Purok stops'"></strong> &amp; dumped at Barobo Sanitary Landfill. Great job keeping Valencia City clean!</p>
                 </div>
             </template>
 
@@ -399,7 +398,7 @@
                                     </div>
                                     <div class="text-[11px] truncate" :class="darkMode ? 'text-slate-400' : 'text-slate-500'" x-text="stop.checkpoint"></div>
                                     <div class="text-[10px] font-mono mt-0.5" :class="stop.done ? 'text-emerald-600 dark:text-emerald-400' : (darkMode ? 'text-slate-500' : 'text-slate-400')"
-                                         x-text="stop.done ? ('Completed at ' + stop.done_at) : ('ETA ' + stop.eta + (stop.est_tons > 0 ? ' • ' + stop.est_tons + 't' : ''))"></div>
+                                         x-text="stop.done ? ('Completed at ' + stop.done_at) : ('ETA ' + stop.eta)"></div>
                                 </div>
                             </div>
 
@@ -699,7 +698,7 @@
                     <div class="rounded-xl p-3 border text-xs space-y-2"
                          :class="darkMode ? 'bg-sky-950/30 border-sky-800/70' : 'bg-sky-50/70 border-sky-200'">
                         <div class="flex items-center justify-between">
-                            <span class="font-bold" :class="darkMode ? 'text-sky-300' : 'text-sky-900'" x-text="'Brgy. ' + (req.barangay || 'Poblacion') + ' • ' + req.estTons + 't'"></span>
+                            <span class="font-bold" :class="darkMode ? 'text-sky-300' : 'text-sky-900'" x-text="'Brgy. ' + (req.barangay || 'Poblacion') + ' • Special Pickup'"></span>
                             <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-sky-600 text-white" x-text="req.urgency || 'Normal'"></span>
                         </div>
                         <div class="text-[11px]" :class="darkMode ? 'text-slate-300' : 'text-slate-600'" x-text="req.wasteType + ' — ' + (req.location || 'Barangay MRF')"></div>
@@ -1165,7 +1164,7 @@ function driverConsole() {
                     from: 'driver',
                     time: stop.done_at,
                     text: stop.is_landfill
-                        ? `Dumped at Valencia City Sanitary Landfill — Purok 4, Brgy. Barobo (${this.collectedTons.toFixed(1)}t total).`
+                        ? `Dumped at Valencia City Sanitary Landfill — Purok 4, Brgy. Barobo (${this.doneStopsCount} Puroks cleared).`
                         : `Completed collection at Brgy. ${stop.barangay} — ${stop.checkpoint}.`
                 });
 

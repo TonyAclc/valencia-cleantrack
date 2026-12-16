@@ -825,7 +825,7 @@
                                         <i data-lucide="truck" class="w-4 h-4"></i>
                                     </div>
                                     <div>
-                                        <div class="font-bold text-slate-900" x-text="req.wasteType + ' Collection (' + req.estTons + ' tons)'"></div>
+                                        <div class="font-bold text-slate-900" x-text="req.wasteType + ' Pickup'"></div>
                                         <div class="text-[11px] text-slate-500" x-text="'Requested by ' + req.requestedBy + ' &bull; ' + req.date"></div>
                                     </div>
                                 </div>
@@ -1129,8 +1129,12 @@
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Estimated Load (Tons)</label>
-                    <input type="number" step="0.1" min="0.5" max="10" x-model="dispatchForm.estTons" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium">
+                    <label class="block font-semibold text-slate-700 mb-1">Estimated Truck Load</label>
+                    <select x-model="dispatchForm.estTons" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium">
+                        <option value="1.5">Half Truck Load</option>
+                        <option value="2.5">3/4 Truck Load</option>
+                        <option value="4.0">Full Truck Load</option>
+                    </select>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">Urgency Level</label>
@@ -1249,7 +1253,7 @@
                 <div class="pl-3 text-slate-600">
                     &bull; Segregation at Source: <strong x-text="currentComplianceRate + '%'"></strong><br>
                     &bull; Mandatory MRF Status: <strong class="text-emerald-700">Operational</strong> (Capacity: <span x-text="currentBarangay.mrf_cap + '%'"></span>)<br>
-                    &bull; Organic Compost Curing: <strong>1.4 Tons</strong> in progress
+                    &bull; Final Disposal Site: <strong>Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)</strong>
                 </div>
             </div>
             <div class="space-y-1 text-[11px]">
