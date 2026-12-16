@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Barangay;
 use App\Models\DisposalTrip;
+use App\Models\DriverShift;
 use App\Models\EcoAide;
 use App\Models\PurokSchedule;
 use App\Models\Truck;
@@ -99,6 +100,34 @@ class BarangayController extends Controller
                 'date' => optional($t->created_at)->timezone('Asia/Manila')->format('M d, Y'),
             ])->values()->all();
 
+        $driverShifts = DriverShift::where('barangay_slug', $b->slug)
+            ->orderByDesc('shift_date')
+            ->orderByDesc('started_at')
+            ->limit(20)
+            ->get()
+            ->map(function (DriverShift $s) {
+                $durMins = $s->duration_minutes;
+                $durLabel = $durMins !== null
+                    ? (intdiv($durMins, 60) > 0 ? intdiv($durMins, 60) . 'h ' . ($durMins % 60) . 'm' : ($durMins % 60) . 'm')
+                    : null;
+                return [
+                    'id' => $s->id,
+                    'barangay_slug' => $s->barangay_slug,
+                    'barangay_name' => $s->barangay_name,
+                    'truck_code' => $s->truck_code,
+                    'truck_name' => $s->truck_name,
+                    'driver_name' => $s->driver_name,
+                    'shift_date' => $s->shift_date,
+                    'start_time' => $s->start_time_label,
+                    'end_time' => $s->end_time_label,
+                    'duration_minutes' => $durMins,
+                    'duration_label' => $durLabel,
+                    'puroks_cleared' => (int) $s->puroks_cleared,
+                    'status' => $s->status,
+                ];
+            })->values()->all();
+
+        $todayDate = now('Asia/Manila')->format('Y-m-d');
         $dayFull = now('Asia/Manila')->format('l');
         $todayDay = in_array($dayFull, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], true)
             ? $dayFull
@@ -110,6 +139,8 @@ class BarangayController extends Controller
             'purokSchedules',
             'crewList',
             'recentTrips',
+            'driverShifts',
+            'todayDate',
             'todayDay',
             'isAdminView',
             'allBarangayLinks'

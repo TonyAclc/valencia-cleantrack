@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DriverShift;
 use App\Models\PurokSchedule;
 use App\Models\Truck;
 use Illuminate\Http\Request;
@@ -85,7 +86,39 @@ class DriverController extends Controller
 
         $units = [$unit];
         $defaultUnitId = $unit['id'];
+        $todayDate = now('Asia/Manila')->format('Y-m-d');
 
-        return view('driver.console', compact('units', 'defaultUnitId', 'scheduleDay'));
+        $shiftRow = DriverShift::where('truck_code', $t->code)
+            ->where('shift_date', $todayDate)
+            ->orderByDesc('id')
+            ->first();
+
+        $todayShift = null;
+        if ($shiftRow) {
+            $durMins = $shiftRow->duration_minutes;
+            $durLabel = null;
+            if ($durMins !== null) {
+                $h = intdiv($durMins, 60);
+                $m = $durMins % 60;
+                $durLabel = $h > 0 ? "{$h}h {$m}m" : "{$m}m";
+            }
+            $todayShift = [
+                'id' => $shiftRow->id,
+                'barangay_slug' => $shiftRow->barangay_slug,
+                'barangay_name' => $shiftRow->barangay_name,
+                'truck_code' => $shiftRow->truck_code,
+                'truck_name' => $shiftRow->truck_name,
+                'driver_name' => $shiftRow->driver_name,
+                'shift_date' => $shiftRow->shift_date,
+                'start_time' => $shiftRow->start_time_label,
+                'end_time' => $shiftRow->end_time_label,
+                'duration_minutes' => $durMins,
+                'duration_label' => $durLabel,
+                'puroks_cleared' => (int) $shiftRow->puroks_cleared,
+                'status' => $shiftRow->status,
+            ];
+        }
+
+        return view('driver.console', compact('units', 'defaultUnitId', 'scheduleDay', 'todayDate', 'todayShift'));
     }
 }

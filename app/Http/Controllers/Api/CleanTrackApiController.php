@@ -8,6 +8,7 @@ use App\Models\Barangay;
 use App\Models\Complaint;
 use App\Models\DisposalTrip;
 use App\Models\DriverHazard;
+use App\Models\DriverShift;
 use App\Models\EcoAide;
 use App\Models\HaulRequest;
 use App\Models\PurokSchedule;
@@ -87,6 +88,15 @@ class CleanTrackApiController extends Controller
         $haulRequests = $haulQuery->get();
         $violations = $violationsQuery->get();
 
+        // Driver Shift Attendance Logs (strictly scoped by Barangay for LGU/Driver; citywide for CENRO Admin)
+        $shiftsQuery = DriverShift::orderByDesc('shift_date')->orderByDesc('started_at')->limit(60);
+        if (in_array($role, ['barangay_lgu', 'driver'], true) && !empty($actorSlug)) {
+            $shiftsQuery->where('barangay_slug', strtolower($actorSlug));
+        } elseif ($role === null) {
+            $shiftsQuery->whereRaw('1 = 0');
+        }
+        $driverShifts = $shiftsQuery->get();
+
         // For unauthenticated public residents, omit private phone/reporter details from /api/state
         $formattedComplaints = $role === null
             ? $complaints->map(fn (Complaint $c) => [
@@ -107,6 +117,7 @@ class CleanTrackApiController extends Controller
             'trucks' => $trucks->map(fn (Truck $t) => $this->formatTruck($t))->values(),
             'purok_schedules' => $puroks->map(fn (PurokSchedule $p) => $this->formatPurok($p))->values(),
             'disposal_trips' => $disposalTrips->map(fn (DisposalTrip $d) => $this->formatDisposalTrip($d))->values(),
+            'driver_shifts' => $driverShifts->map(fn (DriverShift $s) => $this->formatDriverShift($s))->values(),
             'complaints' => $formattedComplaints,
             'haul_requests' => $haulRequests->map(fn (HaulRequest $h) => $this->formatHaulRequest($h))->values(),
             'hazards' => $hazards->map(fn (DriverHazard $z) => $this->formatHazard($z))->values(),
@@ -353,10 +364,133 @@ class CleanTrackApiController extends Controller
         $truck->gps_updated_at = now();
         $truck->save();
 
+        // Auto-record Driver Shift Time-In when truck goes En Route
+        if (($validated['status'] ?? null) === 'En Route') {
+            $this->ensureShiftStarted($truck, $request->user());
+        }
+
         return response()->json([
             'message' => 'Telemetry updated.',
             'truck' => $this->formatTruck($truck),
         ]);
+    }
+
+    /**
+     * Record Driver Shift Time-In (Start Shift). Idempotent for today's ongoing shift.
+     */
+    public function startDriverShift(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+        $code = strtolower(trim((string) ($actor?->role === 'driver'
+            ? ($actor->truck_code ?: 'truck-poblacion')
+            : $request->input('truck_code', 'truck-poblacion'))));
+
+        $truck = Truck::whereRaw('LOWER(code) = ?', [$code])->first();
+        if (!$truck) {
+            return response()->json(['message' => 'Barangay truck not found.'], 404);
+        }
+
+        $shift = $this->ensureShiftStarted($truck, $actor);
+
+        return response()->json([
+            'message' => 'Shift started at ' . $shift->start_time_label,
+            'shift' => $this->formatDriverShift($shift),
+        ]);
+    }
+
+    /**
+     * Record Driver Shift Time-Out (End Shift) with duration and puroks cleared.
+     */
+    public function endDriverShift(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+        $code = strtolower(trim((string) ($actor?->role === 'driver'
+            ? ($actor->truck_code ?: 'truck-poblacion')
+            : $request->input('truck_code', 'truck-poblacion'))));
+
+        $truck = Truck::whereRaw('LOWER(code) = ?', [$code])->first();
+        if (!$truck) {
+            return response()->json(['message' => 'Barangay truck not found.'], 404);
+        }
+
+        $puroksCleared = $request->filled('puroks_cleared')
+            ? (int) $request->input('puroks_cleared')
+            : PurokSchedule::where('barangay_slug', $truck->barangay_slug)
+                ->where('collection_day', now('Asia/Manila')->format('l'))
+                ->where('collected', true)
+                ->count();
+
+        $shift = $this->completeActiveShift($truck, $actor, $puroksCleared);
+
+        $truck->status = 'Shift Completed';
+        $truck->speed = 0;
+        $truck->save();
+
+        return response()->json([
+            'message' => 'Shift completed at ' . $shift->end_time_label,
+            'shift' => $this->formatDriverShift($shift),
+        ]);
+    }
+
+    private function ensureShiftStarted(Truck $truck, ?User $actor): DriverShift
+    {
+        $nowPht = now('Asia/Manila');
+        $todayDate = $nowPht->format('Y-m-d');
+
+        $existing = DriverShift::where('truck_code', $truck->code)
+            ->where('shift_date', $todayDate)
+            ->where('status', 'Ongoing')
+            ->latest('id')
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        $driverName = $actor?->role === 'driver'
+            ? trim(preg_replace('/\s*\(.*\)$/', '', (string) $actor->name))
+            : ($truck->driver_name ?: 'Assigned Driver');
+
+        return DriverShift::create([
+            'barangay_slug' => $truck->barangay_slug ?: 'poblacion',
+            'barangay_name' => $truck->barangay_name ?: 'Poblacion',
+            'truck_code' => $truck->code,
+            'truck_name' => $truck->name,
+            'driver_id' => $actor?->role === 'driver' ? $actor->id : null,
+            'driver_name' => $driverName,
+            'shift_date' => $todayDate,
+            'started_at' => $nowPht,
+            'start_time_label' => $nowPht->format('h:i A'),
+            'puroks_cleared' => 0,
+            'status' => 'Ongoing',
+        ]);
+    }
+
+    private function completeActiveShift(Truck $truck, ?User $actor, int $puroksCleared = 0): DriverShift
+    {
+        $nowPht = now('Asia/Manila');
+        $todayDate = $nowPht->format('Y-m-d');
+
+        $shift = DriverShift::where('truck_code', $truck->code)
+            ->where('shift_date', $todayDate)
+            ->latest('id')
+            ->first();
+
+        if (!$shift) {
+            $shift = $this->ensureShiftStarted($truck, $actor);
+        }
+
+        $startedAt = $shift->started_at ? $shift->started_at->copy()->timezone('Asia/Manila') : $nowPht;
+        $durationMins = max(1, (int) $startedAt->diffInMinutes($nowPht));
+
+        $shift->ended_at = $nowPht;
+        $shift->end_time_label = $nowPht->format('h:i A');
+        $shift->duration_minutes = $durationMins;
+        $shift->puroks_cleared = max((int) $shift->puroks_cleared, $puroksCleared);
+        $shift->status = 'Completed';
+        $shift->save();
+
+        return $shift;
     }
 
     /**
@@ -667,10 +801,14 @@ class CleanTrackApiController extends Controller
         $truck->gps_updated_at = now();
         $truck->save();
 
+        // Automatically record Shift Time-Out when Driver confirms dumping at Barobo SLF
+        $completedShift = $this->completeActiveShift($truck, $request->user(), (int) $trip->puroks_count);
+
         return response()->json([
             'message' => 'Dumping at Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo) logged!',
             'trip' => $this->formatDisposalTrip($trip),
             'truck' => $this->formatTruck($truck),
+            'shift' => $this->formatDriverShift($completedShift),
         ], 201);
     }
 
@@ -1328,6 +1466,33 @@ class CleanTrackApiController extends Controller
             'duty_days_list' => $dutyList,
             'is_active' => $u->is_active !== false,
             'created_at' => $u->created_at?->format('Y-m-d'),
+        ];
+    }
+
+    private function formatDriverShift(DriverShift $s): array
+    {
+        $durMins = $s->duration_minutes;
+        $durLabel = null;
+        if ($durMins !== null) {
+            $h = intdiv($durMins, 60);
+            $m = $durMins % 60;
+            $durLabel = $h > 0 ? "{$h}h {$m}m" : "{$m}m";
+        }
+
+        return [
+            'id' => $s->id,
+            'barangay_slug' => $s->barangay_slug,
+            'barangay_name' => $s->barangay_name,
+            'truck_code' => $s->truck_code,
+            'truck_name' => $s->truck_name,
+            'driver_name' => $s->driver_name,
+            'shift_date' => $s->shift_date,
+            'start_time' => $s->start_time_label,
+            'end_time' => $s->end_time_label,
+            'duration_minutes' => $durMins,
+            'duration_label' => $durLabel,
+            'puroks_cleared' => (int) $s->puroks_cleared,
+            'status' => $s->status,
         ];
     }
 

@@ -994,6 +994,21 @@
                                                 <span x-text="b.driverPhone"></span>
                                                 <a :href="'tel:' + b.driverPhone" class="text-emerald-700 hover:underline font-sans font-semibold text-[10px]">Call</a>
                                             </div>
+                                            <div class="mt-1">
+                                                <template x-if="!b.todayShift">
+                                                    <span class="text-[10px] text-slate-400">Shift: Not started</span>
+                                                </template>
+                                                <template x-if="b.todayShift && b.todayShift.status === 'Ongoing'">
+                                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                                        <span x-text="'In ' + b.todayShift.start_time + ' • Ongoing'"></span>
+                                                    </span>
+                                                </template>
+                                                <template x-if="b.todayShift && b.todayShift.status === 'Completed'">
+                                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold"
+                                                          x-text="'✓ ' + b.todayShift.start_time + '–' + (b.todayShift.end_time || '') + (b.todayShift.duration_label ? ' (' + b.todayShift.duration_label + ')' : '')"></span>
+                                                </template>
+                                            </div>
                                         </td>
 
                                         <!-- Today's Puroks Progress -->
@@ -1909,6 +1924,8 @@
                 disposalSearchQuery: '',
                 barangayList: @json($barangayList ?? []),
                 purokSchedules: @json($purokSchedules ?? []),
+                driverShifts: @json($driverShifts ?? []),
+                todayDate: @json($todayDate ?? now('Asia/Manila')->format('Y-m-d')),
                 todayDay: @json($todayDay ?? 'Monday'),
                 selectedBarangayMonitor: null,
                 focusedMapBarangaySlug: '',
@@ -2074,6 +2091,9 @@
                         const openComplaints = this.tickets.filter(t =>
                             (t.barangay || '').toLowerCase() === (b.name || '').toLowerCase() && t.status !== 'Resolved'
                         ).length;
+                        const todayShift = (this.driverShifts || []).find(s =>
+                            s.barangay_slug === b.slug && s.shift_date === this.todayDate
+                        ) || null;
 
                         const puroksByDay = { Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [], Saturday: [] };
                         myPuroks.forEach(p => {
@@ -2097,6 +2117,7 @@
                             todayPct,
                             todayPurokNames: todayPuroks.map(p => p.purok_name).join(', '),
                             openComplaints,
+                            todayShift,
                             puroksByDay
                         };
                     });
@@ -2454,6 +2475,11 @@
                             // 8. Live RA 9003 Barangay Violations from Database
                             if (Array.isArray(data.violations)) {
                                 this.barangayViolations = data.violations;
+                            }
+
+                            // 9. Live Driver Shift Attendance across all 31 Barangays
+                            if (Array.isArray(data.driver_shifts)) {
+                                this.driverShifts = data.driver_shifts;
                             }
                         })
                         .catch(() => {});

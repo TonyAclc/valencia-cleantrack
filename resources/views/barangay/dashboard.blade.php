@@ -457,15 +457,31 @@
                                 </div>
                             </div>
 
-                            <!-- Route Details -->
-                            <div class="bg-slate-50 rounded-lg p-2.5 text-xs text-slate-600 border border-slate-100 space-y-1">
+                            <!-- Route Details & Today's Driver Shift -->
+                            <div class="bg-slate-50 rounded-lg p-2.5 text-xs text-slate-600 border border-slate-100 space-y-1.5">
                                 <div class="flex items-center justify-between text-[11px]">
                                     <span class="text-slate-400">Position:</span>
                                     <span class="font-semibold text-slate-700 truncate ml-2" x-text="assignedTruck.currentRoad">Sayre Highway</span>
                                 </div>
                                 <div class="flex items-center justify-between text-[11px]">
-                                    <span class="text-slate-400">Destination:</span>
-                                    <span class="font-semibold text-sky-700 truncate ml-2" x-text="'Brgy. ' + currentBarangay.name + ' MRF'"></span>
+                                    <span class="text-slate-400">Disposal Site:</span>
+                                    <span class="font-semibold text-sky-700 truncate ml-2">Barobo SLF (Purok 4)</span>
+                                </div>
+                                <div class="flex items-center justify-between text-[11px] pt-1.5 border-t border-slate-200/70">
+                                    <span class="text-slate-400">Today's Shift:</span>
+                                    <template x-if="!todayDriverShift">
+                                        <span class="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-semibold text-[10px]">Not Started Yet</span>
+                                    </template>
+                                    <template x-if="todayDriverShift && todayDriverShift.status === 'Ongoing'">
+                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                            <span x-text="'Started ' + todayDriverShift.start_time + ' • Ongoing'"></span>
+                                        </span>
+                                    </template>
+                                    <template x-if="todayDriverShift && todayDriverShift.status === 'Completed'">
+                                        <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-bold text-[10px]"
+                                              x-text="'✓ ' + todayDriverShift.start_time + ' – ' + (todayDriverShift.end_time || '') + (todayDriverShift.duration_label ? ' (' + todayDriverShift.duration_label + ')' : '')"></span>
+                                    </template>
                                 </div>
                             </div>
 
@@ -959,7 +975,7 @@
             <!-- ==================================================== -->
             <!-- TAB 4: DRIVERS & COLLECTION CREW (CLEAN 2-COL SPLIT) -->
             <!-- ==================================================== -->
-            <section x-show="activeTab === 'team'" class="panel-morph-enter">
+            <section x-show="activeTab === 'team'" class="panel-morph-enter space-y-5">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
                     <!-- Left (6 cols): Assigned Barangay Truck Drivers -->
@@ -1095,6 +1111,60 @@
                         </div>
                     </div>
 
+                </div>
+
+                <!-- Full-Width Daily Driver Shift & Attendance Log -->
+                <div class="bg-white rounded-xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Daily Driver Shift &amp; Attendance Log</h3>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Automatic Time-In when Driver taps Go Live and Time-Out on Barobo SLF dumping or End Shift.</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold"
+                              x-text="driverShifts.length + ' Logged Shifts'"></span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50/90 text-slate-500 uppercase tracking-wider text-[10px] border-b border-slate-200/80">
+                                <tr>
+                                    <th class="py-3 px-4 font-bold">Date</th>
+                                    <th class="py-3 px-4 font-bold">Driver</th>
+                                    <th class="py-3 px-4 font-bold">Time Started</th>
+                                    <th class="py-3 px-4 font-bold">Time Finished</th>
+                                    <th class="py-3 px-4 font-bold">Duration</th>
+                                    <th class="py-3 px-4 font-bold">Puroks Cleared</th>
+                                    <th class="py-3 px-4 font-bold text-right">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-slate-700">
+                                <template x-for="shift in driverShifts" :key="shift.id">
+                                    <tr class="hover:bg-slate-50/70 transition-colors">
+                                        <td class="py-3 px-4 font-mono text-[11px] font-semibold text-slate-700" x-text="shift.shift_date"></td>
+                                        <td class="py-3 px-4">
+                                            <div class="font-bold text-slate-900" x-text="shift.driver_name"></div>
+                                            <div class="text-[10px] text-slate-400" x-text="shift.truck_name"></div>
+                                        </td>
+                                        <td class="py-3 px-4 font-mono text-[11px] font-bold text-emerald-700" x-text="shift.start_time || '—'"></td>
+                                        <td class="py-3 px-4 font-mono text-[11px] font-semibold text-slate-700" x-text="shift.end_time || 'In Progress'"></td>
+                                        <td class="py-3 px-4 text-[11px] text-slate-600 font-semibold" x-text="shift.duration_label || '—'"></td>
+                                        <td class="py-3 px-4 text-[11px] font-semibold text-slate-700" x-text="(shift.puroks_cleared || 0) + ' Puroks'"></td>
+                                        <td class="py-3 px-4 text-right">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                                  :class="shift.status === 'Ongoing' ? 'bg-amber-50 text-amber-800 border border-amber-200/80' : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'">
+                                                <span x-show="shift.status === 'Ongoing'" class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                                <span x-text="shift.status"></span>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </template>
+                                <tr x-show="driverShifts.length === 0">
+                                    <td colspan="7" class="py-8 text-center text-xs text-slate-400">
+                                        No driver shifts logged yet. Once your Barangay Driver taps <strong>Go Live</strong>, their Time-In and Time-Out will appear here automatically.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
 
@@ -1269,7 +1339,8 @@
                 <div class="font-bold text-slate-700">2. Collection Summary:</div>
                 <div class="pl-3 text-slate-600">
                     &bull; Puroks Completed Today: <strong x-text="puroksCompletedCount + ' / ' + purokList.length"></strong><br>
-                    &bull; Assigned CENRO Hauler: <strong x-text="assignedTruck.name"></strong> (<span x-text="assignedTruck.driver"></span>)<br>
+                    &bull; Assigned Barangay Hauler: <strong x-text="assignedTruck.name"></strong> (<span x-text="assignedTruck.driver"></span>)<br>
+                    &bull; Today's Driver Shift: <strong x-text="todayDriverShift ? (todayDriverShift.start_time + ' – ' + (todayDriverShift.end_time || 'Ongoing') + (todayDriverShift.duration_label ? ' (' + todayDriverShift.duration_label + ')' : '')) : 'Not Started Yet'"></strong><br>
                     &bull; Citizen Complaints: <strong x-text="localComplaints.length + ' registered, ' + localComplaints.filter(c => c.status === 'Resolved').length + ' resolved'"></strong>
                 </div>
             </div>
@@ -1583,6 +1654,8 @@ function barangayPortal() {
         // Official 31 Barangays & DB Purok Schedules from server
         barangaysList: @json($barangays),
         allPurokSchedules: @json($purokSchedules ?? []),
+        driverShifts: @json($driverShifts ?? []),
+        todayDate: @json($todayDate ?? now('Asia/Manila')->format('Y-m-d')),
         todayDay: @json($todayDay ?? 'Monday'),
         weekDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
         purokDayFilter: 'ALL',
@@ -1653,6 +1726,10 @@ function barangayPortal() {
 
         get ownBarangayNotices() {
             return (this.activeAdvisories || []).filter(a => a.barangay_slug === this.currentBarangay.id);
+        },
+
+        get todayDriverShift() {
+            return (this.driverShifts || []).find(s => s.shift_date === this.todayDate) || null;
         },
 
         initApp() {
@@ -1996,6 +2073,12 @@ function barangayPortal() {
                     if (Array.isArray(data.purok_schedules) && data.purok_schedules.length > 0) {
                         this.allPurokSchedules = data.purok_schedules;
                         this.generatePuroks();
+                    }
+
+                    // 6. Live Driver Shift Attendance Log for this Barangay
+                    if (Array.isArray(data.driver_shifts)) {
+                        const slug = (this.currentBarangay.id || '').toLowerCase();
+                        this.driverShifts = data.driver_shifts.filter(s => (s.barangay_slug || '').toLowerCase() === slug);
                     }
                 })
                 .catch(() => {});

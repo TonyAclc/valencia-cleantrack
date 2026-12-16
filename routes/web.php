@@ -46,8 +46,12 @@ Route::prefix('api')->group(function () {
     Route::patch('/complaints/{code}', [CleanTrackApiController::class, 'updateComplaint'])
         ->middleware('role:cenro_admin,barangay_lgu,driver');
 
-    // Truck GPS Telemetry
+    // Truck GPS Telemetry & Driver Shift Time-In / Time-Out
     Route::post('/trucks/{code}/telemetry', [CleanTrackApiController::class, 'updateTruckTelemetry'])
+        ->middleware('role:driver,cenro_admin');
+    Route::post('/driver-shifts/start', [CleanTrackApiController::class, 'startDriverShift'])
+        ->middleware('role:driver,cenro_admin');
+    Route::post('/driver-shifts/end', [CleanTrackApiController::class, 'endDriverShift'])
         ->middleware('role:driver,cenro_admin');
 
     // Barangay Special Pickup / Dispatch Requests

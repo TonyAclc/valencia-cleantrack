@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Barangay;
 use App\Models\Complaint;
 use App\Models\DisposalTrip;
+use App\Models\DriverShift;
 use App\Models\PurokSchedule;
 use App\Models\Truck;
 use Illuminate\View\View;
@@ -109,12 +110,41 @@ class AdminController extends Controller
                 'collected_at' => $p->collected_at,
             ])->values()->all();
 
+        $todayDate = now('Asia/Manila')->format('Y-m-d');
+        $driverShifts = DriverShift::orderByDesc('shift_date')
+            ->orderByDesc('started_at')
+            ->limit(100)
+            ->get()
+            ->map(function (DriverShift $s) {
+                $durMins = $s->duration_minutes;
+                $durLabel = $durMins !== null
+                    ? (intdiv($durMins, 60) > 0 ? intdiv($durMins, 60) . 'h ' . ($durMins % 60) . 'm' : ($durMins % 60) . 'm')
+                    : null;
+                return [
+                    'id' => $s->id,
+                    'barangay_slug' => $s->barangay_slug,
+                    'barangay_name' => $s->barangay_name,
+                    'truck_code' => $s->truck_code,
+                    'truck_name' => $s->truck_name,
+                    'driver_name' => $s->driver_name,
+                    'shift_date' => $s->shift_date,
+                    'start_time' => $s->start_time_label,
+                    'end_time' => $s->end_time_label,
+                    'duration_minutes' => $durMins,
+                    'duration_label' => $durLabel,
+                    'puroks_cleared' => (int) $s->puroks_cleared,
+                    'status' => $s->status,
+                ];
+            })->values()->all();
+
         return view('admin.dashboard', compact(
             'stats',
             'fleetTrucks',
             'disposalTrips',
             'barangayList',
             'purokSchedules',
+            'driverShifts',
+            'todayDate',
             'todayDay'
         ));
     }

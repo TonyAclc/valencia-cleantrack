@@ -285,6 +285,33 @@
                     4. Dumped
                 </div>
             </div>
+
+            <!-- DAILY SHIFT TIME-IN / TIME-OUT BAR (Auto-Synced to Barangay & CENRO) -->
+            <div class="pt-2.5 border-t flex items-center justify-between gap-2 text-[11px]"
+                 :class="darkMode ? 'border-slate-700/80' : 'border-slate-100'">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full shrink-0"
+                          :class="!todayShift ? 'bg-slate-300' : (todayShift.status === 'Ongoing' ? 'bg-emerald-500 animate-pulse' : 'bg-emerald-600')"></span>
+                    <template x-if="!todayShift">
+                        <span class="truncate" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Shift Clock: Tap <strong>Go Live</strong> to record Time-In</span>
+                    </template>
+                    <template x-if="todayShift && todayShift.status === 'Ongoing'">
+                        <span class="font-semibold text-emerald-700 dark:text-emerald-400 truncate"
+                              x-text="'Started ' + todayShift.start_time + ' • Ongoing'"></span>
+                    </template>
+                    <template x-if="todayShift && todayShift.status === 'Completed'">
+                        <span class="font-semibold text-emerald-700 dark:text-emerald-400 truncate"
+                              x-text="'Shift Done: ' + todayShift.start_time + ' – ' + (todayShift.end_time || '') + (todayShift.duration_label ? ' (' + todayShift.duration_label + ')' : '')"></span>
+                    </template>
+                </div>
+                <button x-show="todayShift && todayShift.status === 'Ongoing'"
+                        @click="endDriverShiftNow()"
+                        :disabled="isEndingShift"
+                        type="button"
+                        class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 disabled:opacity-50 text-white shrink-0 transition">
+                    <span x-text="isEndingShift ? 'Ending...' : 'End Shift'"></span>
+                </button>
+            </div>
         </div>
 
         <!-- DIRECT BAROBO SANITARY LANDFILL DUMPING CARD -->
@@ -857,6 +884,9 @@ function driverConsole() {
         passwordForm: { current_password: '', new_password: '', new_password_confirmation: '' },
         shiftDumpedAtBarobo: false,
         isLoggingDump: false,
+        todayDate: @json($todayDate ?? now('Asia/Manila')->format('Y-m-d')),
+        todayShift: @json($todayShift ?? null),
+        isEndingShift: false,
 
         get purokStopsTotal() {
             return this.activeStops.filter(s => !s.is_landfill && !s.is_dispatch).length;
@@ -898,13 +928,16 @@ function driverConsole() {
                 const data = await res.json();
                 if (res.ok) {
                     this.shiftDumpedAtBarobo = true;
+                    if (data.shift) {
+                        this.todayShift = data.shift;
+                    }
                     const slfStop = this.activeStops.find(s => s.is_landfill);
                     if (slfStop) {
                         slfStop.done = true;
                         slfStop.done_at = data.trip?.logged_time || new Date().toLocaleTimeString('en-US', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: true });
                     }
                     this.moveTruckToLocation(7.9061, 125.0325, 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)');
-                    this.showToast(`Dumping logged at Barobo SLF (${data.trip?.code || 'OK'}) — synced to CENRO Admin!`);
+                    this.showToast(`Dumping logged & shift completed (${data.shift?.end_time || data.trip?.code || 'OK'}) — synced to Barangay & CENRO!`);
                 } else {
                     this.showToast(data.message || 'Failed to log dumping trip.');
                 }
@@ -1269,6 +1302,22 @@ function driverConsole() {
         startGpsBroadcast() {
             this.isBroadcasting = true;
 
+            // Auto-record Shift Time-In to database (synced to Barangay & CENRO portals)
+            if (this.activeUnit?.id) {
+                fetch('/api/driver-shifts/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ truck_code: this.activeUnit.id })
+                })
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (data && data.shift) {
+                        this.todayShift = data.shift;
+                    }
+                })
+                .catch(() => {});
+            }
+
             if (this.gpsMode === 'device' && 'geolocation' in navigator) {
                 this.gpsStatusText = 'Acquiring Android GPS satellite lock...';
                 this.geoWatchId = navigator.geolocation.watchPosition(
@@ -1336,6 +1385,35 @@ function driverConsole() {
             this.gpsStatusText = 'GPS broadcast paused';
             this.publishTelemetry(true);
             if (!silent) this.showToast('GPS broadcast paused');
+        },
+
+        async endDriverShiftNow() {
+            if (!this.activeUnit?.id || this.isEndingShift) return;
+            this.isEndingShift = true;
+            try {
+                const res = await fetch('/api/driver-shifts/end', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        truck_code: this.activeUnit.id,
+                        puroks_cleared: this.purokStopsCompleted
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.shift) {
+                    this.todayShift = data.shift;
+                    if (this.isBroadcasting) {
+                        this.stopGpsBroadcast(true);
+                    }
+                    this.showToast(`Shift ended at ${data.shift.end_time}${data.shift.duration_label ? ' (' + data.shift.duration_label + ')' : ''} — synced to Barangay!`);
+                } else {
+                    this.showToast(data.message || 'Could not end shift.');
+                }
+            } catch (e) {
+                this.showToast('Network error ending shift.');
+            } finally {
+                this.isEndingShift = false;
+            }
         },
 
         publishTelemetry(force = false) {
@@ -1863,6 +1941,17 @@ function driverConsole() {
                 .then(r => r.ok ? r.json() : null)
                 .then(data => {
                     if (!data) return;
+
+                    if (Array.isArray(data.driver_shifts)) {
+                        const myCode = (this.activeUnit.id || '').toLowerCase();
+                        const todayMatch = data.driver_shifts.find(s =>
+                            s.shift_date === this.todayDate &&
+                            ((s.truck_code || '').toLowerCase() === myCode || (s.barangay_slug || '').toLowerCase() === (this.activeUnit.barangay_slug || '').toLowerCase())
+                        );
+                        if (todayMatch) {
+                            this.todayShift = todayMatch;
+                        }
+                    }
 
                     if (Array.isArray(data.hazards)) {
                         this.hazardLogs = data.hazards.map(h => ({
