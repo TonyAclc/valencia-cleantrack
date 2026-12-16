@@ -459,6 +459,10 @@
                                             title="Click a Purok then click its exact spot on the map">
                                         📍 Pin Purok
                                     </button>
+                                    <a :href="'/admin/barangay/' + focusedMapBarangaySlug"
+                                       class="px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition">
+                                        Open &rarr;
+                                    </a>
                                     <button @click="clearMapBarangayFocus()" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">
                                         All 31
                                     </button>
@@ -1019,12 +1023,17 @@
                                         <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
                                             <button @click="switchTab('dispatch'); setTimeout(() => quickFlyTo('brgy:' + b.name), 200)"
                                                     class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-                                                Locate
+                                                Map
                                             </button>
                                             <button @click="openBarangayMonitorDetail(b)"
                                                     class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-50 hover:bg-brand-100 text-brand-700 transition">
                                                 Puroks
                                             </button>
+                                            <a :href="'/admin/barangay/' + b.slug"
+                                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                                                <span>Dashboard</span>
+                                                <span>&rarr;</span>
+                                            </a>
                                         </td>
                                     </tr>
                                 </template>

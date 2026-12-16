@@ -192,6 +192,30 @@
     <!-- ======================================================== -->
     <div class="flex-1 flex flex-col min-w-0 bg-slate-50">
         
+        @if(!empty($isAdminView))
+        <div class="bg-slate-900 text-white px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs no-print">
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold transition">
+                    <span>&larr;</span>
+                    <span>Back to CENRO Admin</span>
+                </a>
+                <span class="text-slate-400 hidden sm:inline">CENRO Drill-Down View:</span>
+                <span class="font-bold text-emerald-400">Brgy. {{ $defaultBarangay['name'] ?? '' }} Dashboard</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-[11px] text-slate-400 hidden md:inline">Switch Barangay:</span>
+                <select onchange="if(this.value) window.location.href='/admin/barangay/' + this.value"
+                        class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs font-semibold focus:outline-none focus:border-emerald-400">
+                    @foreach(($allBarangayLinks ?? []) as $bLink)
+                        <option value="{{ $bLink['slug'] }}" {{ ($bLink['slug'] === ($defaultBarangay['id'] ?? '')) ? 'selected' : '' }}>
+                            Brgy. {{ $bLink['name'] }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        @endif
+
         <!-- Top Minimal Header (~45px height) -->
         <header data-scroll-header class="bg-white border-b border-slate-200/90 px-6 py-3 flex items-center justify-between sticky top-0 z-20 shadow-2xs no-print">
             
