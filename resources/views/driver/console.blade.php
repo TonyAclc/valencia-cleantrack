@@ -152,7 +152,7 @@
                 </div>
 
                 <!-- Right: Clock (Desktop), Notifications, Profile, Theme & Mode Toggles -->
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center shrink-0" :class="wideMode ? 'gap-1.5' : 'gap-1'">
                     <div x-show="wideMode" class="hidden lg:block px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-semibold"
                          :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'"
                          x-text="currentTime">--:--</div>
@@ -169,8 +169,8 @@
                               x-text="openReportsCount"></span>
                     </button>
 
-                    <!-- Driver Profile Button -->
-                    <button @click="openDriverProfile()" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
+                    <!-- Driver Profile Button (Desktop Only — in Phone Mode tap Avatar on left) -->
+                    <button x-show="wideMode" @click="openDriverProfile()" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
                             :class="openProfileModal
                                 ? 'bg-emerald-600 border-emerald-600 text-white'
                                 : (darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100')"
@@ -186,26 +186,27 @@
                         <i data-lucide="moon" class="w-3.5 h-3.5" x-show="!darkMode"></i>
                     </button>
 
-                    <!-- Desktop Fullscreen / Phone Mode Toggle (Hidden on phones) -->
-                    <button @click="toggleWideMode()" class="hidden sm:flex h-8 px-2.5 gap-1.5 rounded-lg items-center justify-center border text-[11px] font-semibold transition"
-                            :class="wideMode
-                                ? 'bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700'
-                                : (darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100')"
+                    <!-- Desktop Fullscreen / Phone Mode Toggle (Icon-only in Phone Mode so header stays spacious) -->
+                    <button @click="toggleWideMode()" class="hidden sm:flex h-8 rounded-lg items-center justify-center border text-[11px] font-semibold transition"
+                            :class="[
+                                wideMode ? 'px-2.5 gap-1.5 bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700' : 'w-8',
+                                !wideMode ? (darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100') : ''
+                            ]"
                             :title="wideMode ? 'Switch to Phone Mode' : 'Switch to Desktop Fullscreen Mode'">
                         <i data-lucide="smartphone" class="w-3.5 h-3.5" x-show="wideMode"></i>
                         <i data-lucide="monitor" class="w-3.5 h-3.5" x-show="!wideMode"></i>
-                        <span class="hidden md:inline" x-text="wideMode ? 'Phone' : 'Desktop'"></span>
+                        <span x-show="wideMode" class="hidden md:inline">Phone</span>
                     </button>
 
-                    <!-- Change Password -->
-                    <button @click="openPasswordModal = true" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
+                    <!-- Change Password (Desktop Only — in Phone Mode accessible inside Driver Profile) -->
+                    <button x-show="wideMode" @click="openPasswordModal = true" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
                             :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
                             title="Change Password">
                         <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                     </button>
 
-                    <!-- Exit / Portal Switcher -->
-                    <a href="{{ route('landing') }}" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
+                    <!-- Exit / Portal Switcher (Desktop Only — in Phone Mode accessible inside Driver Profile) -->
+                    <a x-show="wideMode" href="{{ route('landing') }}" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
                        :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
                        title="Back to Public Portal">
                         <i data-lucide="home" class="w-3.5 h-3.5"></i>
@@ -1157,13 +1158,21 @@
                 </div>
 
                 <!-- Footer Actions -->
-                <div class="flex items-center justify-between gap-2 pt-2 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
-                    <button type="button" @click="openProfileModal = false; openPasswordModal = true"
-                            class="px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5"
-                            :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
-                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-                        <span>Change Password</span>
-                    </button>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" @click="openProfileModal = false; openPasswordModal = true"
+                                class="px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5"
+                                :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
+                            <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                            <span>Password</span>
+                        </button>
+                        <a href="{{ route('landing') }}"
+                           class="px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5"
+                           :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
+                            <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                            <span>Home</span>
+                        </a>
+                    </div>
                     <button type="button" @click="openProfileModal = false"
                             class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
                         Done
