@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Barangay;
+use App\Models\DisposalTrip;
 use App\Models\DriverShift;
 use App\Models\PurokSchedule;
 use App\Models\Truck;
@@ -88,37 +90,86 @@ class DriverController extends Controller
         $defaultUnitId = $unit['id'];
         $todayDate = now('Asia/Manila')->format('Y-m-d');
 
-        $shiftRow = DriverShift::where('truck_code', $t->code)
-            ->where('shift_date', $todayDate)
-            ->orderByDesc('id')
-            ->first();
+        $brgy = Barangay::where('slug', $slug)->first();
 
-        $todayShift = null;
-        if ($shiftRow) {
-            $durMins = $shiftRow->duration_minutes;
+        $shiftRows = DriverShift::where('truck_code', $t->code)
+            ->orderByDesc('shift_date')
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get();
+
+        $driverShifts = $shiftRows->map(function (DriverShift $s) {
+            $durMins = $s->duration_minutes;
             $durLabel = null;
             if ($durMins !== null) {
                 $h = intdiv($durMins, 60);
                 $m = $durMins % 60;
                 $durLabel = $h > 0 ? "{$h}h {$m}m" : "{$m}m";
             }
-            $todayShift = [
-                'id' => $shiftRow->id,
-                'barangay_slug' => $shiftRow->barangay_slug,
-                'barangay_name' => $shiftRow->barangay_name,
-                'truck_code' => $shiftRow->truck_code,
-                'truck_name' => $shiftRow->truck_name,
-                'driver_name' => $shiftRow->driver_name,
-                'shift_date' => $shiftRow->shift_date,
-                'start_time' => $shiftRow->start_time_label,
-                'end_time' => $shiftRow->end_time_label,
+            return [
+                'id' => $s->id,
+                'barangay_slug' => $s->barangay_slug,
+                'barangay_name' => $s->barangay_name,
+                'truck_code' => $s->truck_code,
+                'truck_name' => $s->truck_name,
+                'driver_name' => $s->driver_name,
+                'shift_date' => $s->shift_date,
+                'start_time' => $s->start_time_label,
+                'end_time' => $s->end_time_label,
                 'duration_minutes' => $durMins,
                 'duration_label' => $durLabel,
-                'puroks_cleared' => (int) $shiftRow->puroks_cleared,
-                'status' => $shiftRow->status,
+                'puroks_cleared' => (int) $s->puroks_cleared,
+                'status' => $s->status,
             ];
-        }
+        })->values()->all();
 
-        return view('driver.console', compact('units', 'defaultUnitId', 'scheduleDay', 'todayDate', 'todayShift'));
+        $todayShift = collect($driverShifts)->firstWhere('shift_date', $todayDate);
+
+        $dutyDaysList = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) ($user?->duty_days ?: 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday'))
+        )));
+        $cleanName = $unit['driver'] ?: 'Barangay Driver';
+        $nameParts = preg_split('/\s+/', trim($cleanName));
+        $initials = strtoupper(
+            count($nameParts) >= 2
+                ? (substr($nameParts[0], 0, 1) . substr($nameParts[count($nameParts) - 1], 0, 1))
+                : substr($cleanName, 0, 2)
+        );
+
+        $driverProfile = [
+            'name' => $cleanName,
+            'initials' => $initials ?: 'DR',
+            'driver_id' => $unit['driver_id'],
+            'email' => $user?->email ?: ('driver.' . $slug . '@valencia.gov.ph'),
+            'phone' => $unit['phone'] ?: 'Not set',
+            'role_label' => 'Barangay Garbage Truck Driver',
+            'is_active' => $user ? ($user->is_active !== false) : true,
+            'member_since' => $user?->created_at?->timezone('Asia/Manila')->format('M d, Y') ?: 'Active',
+            'barangay_name' => $brgyName,
+            'barangay_slug' => $slug,
+            'cluster' => $brgy?->cluster ?: 'Valencia City Cluster',
+            'barangay_captain' => $brgy?->captain ?: 'Punong Barangay',
+            'swmo_officer' => $brgy?->officer ?: 'Barangay SWMO Coordinator',
+            'barangay_contact' => $brgy?->contact ?: '0917-882-2367',
+            'truck_name' => $t->name,
+            'truck_code' => $t->code,
+            'truck_plate' => $t->plate,
+            'capacity_tons' => (float) ($t->capacity_tons ?: 5.0),
+            'waste_stream' => $unit['waste_stream'],
+            'duty_days' => $dutyDaysList,
+            'is_on_duty_today' => in_array($todayDay, $dutyDaysList, true),
+            'total_barobo_trips' => DisposalTrip::where('truck_code', $t->code)->count(),
+        ];
+
+        return view('driver.console', compact(
+            'units',
+            'defaultUnitId',
+            'scheduleDay',
+            'todayDate',
+            'todayShift',
+            'driverShifts',
+            'driverProfile'
+        ));
     }
 }

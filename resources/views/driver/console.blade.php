@@ -79,20 +79,25 @@
             ]">
         <div :class="wideMode ? 'max-w-[1440px] mx-auto' : ''">
             <div class="flex items-center justify-between gap-3">
-                <!-- Left: Branding, Driver Identity & Inline Truck Pill (Desktop) -->
+                <!-- Left: Clickable Driver Profile Identity & Inline Truck Pill (Desktop) -->
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                        <i data-lucide="truck" class="w-4.5 h-4.5"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-1.5">
-                            <h1 class="font-heading font-bold text-xs tracking-tight truncate" :class="darkMode ? 'text-white' : 'text-slate-900'">CleanTrack Driver</h1>
-                            <span class="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider"
-                                  :class="isBroadcasting ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : 'bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
-                                  x-text="isBroadcasting ? 'LIVE GPS' : 'STANDBY'"></span>
+                    <button type="button" @click="openDriverProfile()" class="flex items-center gap-2.5 min-w-0 text-left group rounded-xl pr-1.5 transition" title="View Driver Profile">
+                        <div class="relative shrink-0">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-600 group-hover:bg-emerald-700 text-white flex items-center justify-center font-heading font-extrabold text-xs shadow-xs transition"
+                                 x-text="driverProfile.initials || 'DR'">DR</div>
+                            <span class="w-2.5 h-2.5 rounded-full border-2 absolute -bottom-0.5 -right-0.5"
+                                  :class="[isBroadcasting ? 'bg-emerald-400 animate-pulse' : 'bg-emerald-500', darkMode ? 'border-slate-900' : 'border-white']"></span>
                         </div>
-                        <p class="text-[10px] truncate" :class="darkMode ? 'text-slate-400' : 'text-slate-500'" x-text="activeUnit.driver + ' • ' + activeUnit.plate"></p>
-                    </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <h1 class="font-heading font-bold text-xs tracking-tight truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition" :class="darkMode ? 'text-white' : 'text-slate-900'" x-text="driverProfile.name || activeUnit.driver">CleanTrack Driver</h1>
+                                <span class="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider shrink-0"
+                                      :class="isBroadcasting ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : 'bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
+                                      x-text="isBroadcasting ? 'LIVE GPS' : 'STANDBY'"></span>
+                            </div>
+                            <p class="text-[10px] truncate" :class="darkMode ? 'text-slate-400' : 'text-slate-500'" x-text="driverProfile.driver_id + ' • ' + activeUnit.plate + ' • View Profile'"></p>
+                        </div>
+                    </button>
 
                     <!-- Desktop Inline Truck & Day Pill -->
                     <div x-show="wideMode" class="hidden xl:flex items-center gap-2 ml-2 pl-3 border-l"
@@ -146,11 +151,32 @@
                     </button>
                 </div>
 
-                <!-- Right: Clock (Desktop), Theme & Mode Toggles -->
+                <!-- Right: Clock (Desktop), Notifications, Profile, Theme & Mode Toggles -->
                 <div class="flex items-center gap-1.5 shrink-0">
                     <div x-show="wideMode" class="hidden lg:block px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-semibold"
                          :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'"
                          x-text="currentTime">--:--</div>
+
+                    <!-- Incoming Resident Reports Notification Bell -->
+                    <button @click="incomingReportAlert = null; switchTab('dispatch')" class="relative w-8 h-8 rounded-lg flex items-center justify-center border transition"
+                            :class="openReportsCount > 0
+                                ? (darkMode ? 'bg-amber-950/60 border-amber-700 text-amber-400 hover:bg-amber-900/60' : 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100')
+                                : (darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100')"
+                            :title="openReportsCount > 0 ? (openReportsCount + ' Open Resident Report(s)') : 'No New Resident Reports'">
+                        <i data-lucide="bell" class="w-3.5 h-3.5" :class="openReportsCount > 0 ? 'animate-bounce' : ''"></i>
+                        <span x-show="openReportsCount > 0"
+                              class="min-w-[15px] h-[15px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center absolute -top-1.5 -right-1.5 shadow-xs"
+                              x-text="openReportsCount"></span>
+                    </button>
+
+                    <!-- Driver Profile Button -->
+                    <button @click="openDriverProfile()" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
+                            :class="openProfileModal
+                                ? 'bg-emerald-600 border-emerald-600 text-white'
+                                : (darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100')"
+                            title="Driver Profile & Shift History">
+                        <i data-lucide="user-circle-2" class="w-4 h-4"></i>
+                    </button>
 
                     <!-- Day / Night Shift Toggle -->
                     <button @click="toggleDarkMode()" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
@@ -913,6 +939,207 @@
         </div>
     </nav>
 
+    <!-- ======================================================== -->
+    <!-- LIVE INCOMING RESIDENT REPORT NOTIFICATION POPUP         -->
+    <!-- ======================================================== -->
+    <div x-show="incomingReportAlert" x-cloak x-transition
+         class="fixed top-16 z-50 w-[calc(100%-2rem)] max-w-sm rounded-2xl border-2 shadow-2xl p-4 space-y-3"
+         :class="[
+             wideMode ? 'right-6' : 'left-1/2 -translate-x-1/2',
+             darkMode ? 'bg-slate-900 border-amber-500 text-slate-100' : 'bg-white border-amber-400 text-slate-900'
+         ]">
+        <template x-if="incomingReportAlert">
+            <div class="space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 animate-pulse">
+                            <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">New Resident Report</div>
+                            <div class="text-xs font-bold truncate" x-text="incomingReportAlert.type + ' (' + incomingReportAlert.code + ')'"></div>
+                        </div>
+                    </div>
+                    <button @click="incomingReportAlert = null" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-base leading-none px-1">&times;</button>
+                </div>
+
+                <div class="text-[11px] space-y-1 rounded-xl p-2.5 border"
+                     :class="darkMode ? 'bg-slate-800/80 border-slate-700 text-slate-300' : 'bg-amber-50/60 border-amber-200/70 text-slate-700'">
+                    <div class="font-semibold flex items-center gap-1">
+                        <span>📍</span>
+                        <span x-text="incomingReportAlert.address || ('Brgy. ' + incomingReportAlert.barangay)"></span>
+                    </div>
+                    <div class="text-[10px] opacity-80" x-text="'Reported by ' + (incomingReportAlert.reporter || 'Resident') + ' • ' + (incomingReportAlert.timestamp || 'Just now')"></div>
+                    <p x-show="incomingReportAlert.notes" class="italic text-[11px] pt-0.5 line-clamp-2" x-text="incomingReportAlert.notes"></p>
+                    <template x-if="incomingReportAlert.photo">
+                        <img :src="incomingReportAlert.photo" alt="Report photo" class="w-full h-24 object-cover rounded-lg mt-1.5 border border-slate-200/70">
+                    </template>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button @click="acceptAndRouteReport(incomingReportAlert, true); incomingReportAlert = null;"
+                            class="py-2 px-3 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center justify-center gap-1">
+                        <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                        <span>Accept &amp; Map</span>
+                    </button>
+                    <button @click="incomingReportAlert = null; switchTab('dispatch')"
+                            class="py-2 px-3 rounded-xl text-[11px] font-bold border transition"
+                            :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'">
+                        Open Dispatch
+                    </button>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- DRIVER PROFILE & SHIFT ATTENDANCE MODAL                  -->
+    <!-- ======================================================== -->
+    <div x-show="openProfileModal" x-cloak @click.self="openProfileModal = false"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs">
+        <div class="rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl border"
+             :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-900'">
+
+            <!-- Top Profile Banner -->
+            <div class="bg-gradient-to-r from-emerald-700 to-emerald-600 p-5 text-white relative">
+                <button @click="openProfileModal = false" class="absolute top-3.5 right-3.5 w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-base transition">&times;</button>
+                <div class="flex items-center gap-3.5">
+                    <div class="w-14 h-14 rounded-2xl bg-white/20 border-2 border-white/40 flex items-center justify-center font-heading font-extrabold text-xl tracking-tight shrink-0"
+                         x-text="driverProfile.initials || 'DR'">DR</div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="font-heading font-bold text-base truncate" x-text="driverProfile.name"></h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white"
+                                  x-text="driverProfile.is_active ? 'Active Driver' : 'Inactive'"></span>
+                        </div>
+                        <p class="text-xs text-emerald-100 font-medium mt-0.5" x-text="driverProfile.role_label"></p>
+                        <div class="text-[11px] font-mono text-emerald-100/90 mt-1 flex flex-wrap items-center gap-x-2">
+                            <span x-text="driverProfile.driver_id"></span>
+                            <span>&bull;</span>
+                            <span x-text="driverProfile.email"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Content -->
+            <div class="p-5 space-y-4 text-xs">
+                <!-- Live KPI Mini Strip -->
+                <div class="grid grid-cols-3 gap-2.5 text-center">
+                    <div class="p-2.5 rounded-xl border" :class="darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-slate-50 border-slate-200/80'">
+                        <div class="text-[10px] font-semibold uppercase" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">Today's Shift</div>
+                        <div class="font-bold text-xs mt-1 truncate"
+                             :class="todayShift ? 'text-emerald-600 dark:text-emerald-400' : (darkMode ? 'text-slate-300' : 'text-slate-600')"
+                             x-text="!todayShift ? 'Not Started' : (todayShift.status === 'Ongoing' ? ('In ' + todayShift.start_time) : (todayShift.duration_label || 'Completed'))"></div>
+                    </div>
+                    <div class="p-2.5 rounded-xl border" :class="darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-slate-50 border-slate-200/80'">
+                        <div class="text-[10px] font-semibold uppercase" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">Today Puroks</div>
+                        <div class="font-bold text-xs mt-1 text-emerald-600 dark:text-emerald-400" x-text="purokStopsCompleted + ' / ' + purokStopsTotal + ' Done'"></div>
+                    </div>
+                    <div class="p-2.5 rounded-xl border" :class="darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-slate-50 border-slate-200/80'">
+                        <div class="text-[10px] font-semibold uppercase" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">Barobo Trips</div>
+                        <div class="font-bold text-xs mt-1" x-text="(driverProfile.total_barobo_trips || 0) + ' Logged'"></div>
+                    </div>
+                </div>
+
+                <!-- Assigned Vehicle & Barangay Info -->
+                <div class="rounded-xl border p-3.5 space-y-2" :class="darkMode ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-50/70 border-slate-200/80'">
+                    <div class="text-[10px] font-bold uppercase tracking-wider" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">Assigned Vehicle &amp; Jurisdiction</div>
+                    <div class="grid grid-cols-2 gap-y-2 gap-x-3 text-[11px]">
+                        <div>
+                            <div class="text-[10px]" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">Dedicated Truck</div>
+                            <div class="font-bold" x-text="driverProfile.truck_name"></div>
+                        </div>
+                        <div>
+                            <div class="text-[10px]" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">Plate Number</div>
+                            <div class="font-mono font-bold" x-text="driverProfile.truck_plate"></div>
+                        </div>
+                        <div>
+                            <div class="text-[10px]" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">Assigned Barangay</div>
+                            <div class="font-bold" x-text="'Brgy. ' + driverProfile.barangay_name"></div>
+                        </div>
+                        <div>
+                            <div class="text-[10px]" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">Driver Mobile No.</div>
+                            <div class="font-mono font-bold" x-text="driverProfile.phone"></div>
+                        </div>
+                        <div>
+                            <div class="text-[10px]" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">Barangay Coordinator</div>
+                            <div class="font-semibold truncate" x-text="driverProfile.swmo_officer"></div>
+                        </div>
+                        <div>
+                            <div class="text-[10px]" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">Disposal Facility</div>
+                            <div class="font-semibold text-emerald-600 dark:text-emerald-400">Barobo SLF (Purok 4)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Assigned Driving Days -->
+                <div class="rounded-xl border p-3.5 space-y-2" :class="darkMode ? 'bg-slate-800/60 border-slate-700' : 'bg-white border-slate-200/80'">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase tracking-wider" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">Assigned Driving Days</span>
+                        <span class="text-[10px] font-bold" :class="driverProfile.is_on_duty_today ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600'"
+                              x-text="driverProfile.is_on_duty_today ? '● On Duty Today' : 'Rest Day'"></span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="day in ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']" :key="day">
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border"
+                                  :class="(driverProfile.duty_days || []).includes(day)
+                                      ? (day === scheduleDay ? 'bg-emerald-600 text-white border-emerald-600' : (darkMode ? 'bg-emerald-950/60 text-emerald-300 border-emerald-800' : 'bg-emerald-50 text-emerald-700 border-emerald-200'))
+                                      : (darkMode ? 'bg-slate-800 text-slate-500 border-slate-700 line-through opacity-50' : 'bg-slate-50 text-slate-400 border-slate-200 line-through opacity-60')"
+                                  x-text="day.slice(0, 3)"></span>
+                        </template>
+                    </div>
+                    <p class="text-[10px]" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">Duty schedule is set by your Barangay LGU. Account edits &amp; resets are handled by Valencia CENRO Admin.</p>
+                </div>
+
+                <!-- Recent Shift Attendance History -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase tracking-wider" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">Recent Shift Attendance Log</span>
+                        <span class="text-[10px] font-semibold" :class="darkMode ? 'text-slate-400' : 'text-slate-500'" x-text="driverShifts.length + ' Record(s)'"></span>
+                    </div>
+                    <div class="rounded-xl border overflow-hidden" :class="darkMode ? 'border-slate-700' : 'border-slate-200/80'">
+                        <div class="divide-y max-h-40 overflow-y-auto custom-scrollbar" :class="darkMode ? 'divide-slate-800' : 'divide-slate-100'">
+                            <template x-for="sh in driverShifts" :key="sh.id">
+                                <div class="px-3 py-2 flex items-center justify-between gap-2 text-[11px]"
+                                     :class="darkMode ? 'bg-slate-800/40' : 'bg-white'">
+                                    <div>
+                                        <span class="font-mono font-bold" x-text="sh.shift_date"></span>
+                                        <span class="mx-1 opacity-40">&bull;</span>
+                                        <span class="font-semibold text-emerald-600 dark:text-emerald-400" x-text="(sh.start_time || '—') + ' – ' + (sh.end_time || 'Ongoing')"></span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <span x-show="sh.duration_label" class="text-[10px] font-mono opacity-75" x-text="sh.duration_label"></span>
+                                        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold"
+                                              :class="sh.status === 'Ongoing' ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'"
+                                              x-text="sh.status"></span>
+                                    </div>
+                                </div>
+                            </template>
+                            <div x-show="driverShifts.length === 0" class="px-3 py-5 text-center text-[11px]" :class="darkMode ? 'text-slate-400' : 'text-slate-400'">
+                                No shift records yet. Tap <strong>Go Live</strong> to start today's shift log.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Actions -->
+                <div class="flex items-center justify-between gap-2 pt-2 border-t" :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
+                    <button type="button" @click="openProfileModal = false; openPasswordModal = true"
+                            class="px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5"
+                            :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                        <span>Change Password</span>
+                    </button>
+                    <button type="button" @click="openProfileModal = false"
+                            class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                        Done
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- CHANGE PASSWORD MODAL -->
     <div x-show="openPasswordModal" x-cloak @click.self="openPasswordModal = false"
          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
@@ -964,6 +1191,10 @@ function driverConsole() {
         driverRadioInput: '',
         lastRadioId: 0,
         openPasswordModal: false,
+        openProfileModal: false,
+        incomingReportAlert: null,
+        driverProfile: @json($driverProfile ?? []),
+        driverShifts: @json($driverShifts ?? []),
         passwordForm: { current_password: '', new_password: '', new_password_confirmation: '' },
         shiftDumpedAtBarobo: false,
         isLoggingDump: false,
@@ -1011,8 +1242,14 @@ function driverConsole() {
                 const data = await res.json();
                 if (res.ok) {
                     this.shiftDumpedAtBarobo = true;
+                    if (this.driverProfile) {
+                        this.driverProfile.total_barobo_trips = Number(this.driverProfile.total_barobo_trips || 0) + 1;
+                    }
                     if (data.shift) {
                         this.todayShift = data.shift;
+                        const sIdx = this.driverShifts.findIndex(s => s.id === data.shift.id);
+                        if (sIdx >= 0) this.driverShifts.splice(sIdx, 1, data.shift);
+                        else this.driverShifts.unshift(data.shift);
                     }
                     const slfStop = this.activeStops.find(s => s.is_landfill);
                     if (slfStop) {
@@ -1146,13 +1383,13 @@ function driverConsole() {
                 }
             };
 
-            // Real-time cross-tab sync + 3s heartbeat fallback
+            // Real-time cross-tab sync + 4s live heartbeat (paused automatically when tab is hidden)
             window.addEventListener('storage', () => this.syncExternalStorage(true));
             setInterval(() => {
                 if (!document.hidden) this.syncExternalStorage(true);
-            }, 10000);
+            }, 4000);
             document.addEventListener('visibilitychange', () => {
-                if (!document.hidden) this.syncExternalStorage(false);
+                if (!document.hidden) this.syncExternalStorage(true);
             });
 
             this.$nextTick(() => {
@@ -1396,6 +1633,9 @@ function driverConsole() {
                 .then(data => {
                     if (data && data.shift) {
                         this.todayShift = data.shift;
+                        const sIdx = this.driverShifts.findIndex(s => s.id === data.shift.id);
+                        if (sIdx >= 0) this.driverShifts.splice(sIdx, 1, data.shift);
+                        else this.driverShifts.unshift(data.shift);
                     }
                 })
                 .catch(() => {});
@@ -1485,6 +1725,9 @@ function driverConsole() {
                 const data = await res.json();
                 if (res.ok && data.shift) {
                     this.todayShift = data.shift;
+                    const sIdx = this.driverShifts.findIndex(s => s.id === data.shift.id);
+                    if (sIdx >= 0) this.driverShifts.splice(sIdx, 1, data.shift);
+                    else this.driverShifts.unshift(data.shift);
                     if (this.isBroadcasting) {
                         this.stopGpsBroadcast(true);
                     }
@@ -1801,14 +2044,44 @@ function driverConsole() {
 
         isReportForMyUnit(rep) {
             if (!rep) return false;
-            const myBrgy = (this.activeUnit.barangay_name || '').trim().toLowerCase();
-            if (myBrgy && rep.barangay && rep.barangay.trim().toLowerCase() === myBrgy) {
+            const clean = (s) => (s || '').toLowerCase().replace(/^brgy\.?\s*/i, '').replace(/[^a-z0-9]/g, '');
+            const myBrgy = clean(this.activeUnit.barangay_name);
+            const mySlug = clean(this.activeUnit.barangay_slug);
+            const repBrgy = clean(rep.barangay);
+            if (repBrgy && (repBrgy === myBrgy || repBrgy === mySlug)) {
                 return true;
             }
             if (rep.assignedTruck && this.activeUnit.name && rep.assignedTruck.trim().toLowerCase() === this.activeUnit.name.trim().toLowerCase()) {
                 return true;
             }
             return false;
+        },
+
+        openDriverProfile() {
+            this.openProfileModal = true;
+            this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+        },
+
+        playNotificationChime() {
+            try {
+                if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+                [880, 1174.66].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.14);
+                    gain.gain.setValueAtTime(0.14, now + i * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.22);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.14);
+                    osc.stop(now + i * 0.14 + 0.24);
+                });
+            } catch (e) {}
         },
 
         get filteredCitizenReports() {
@@ -2041,10 +2314,12 @@ function driverConsole() {
 
                     if (Array.isArray(data.driver_shifts)) {
                         const myCode = (this.activeUnit.id || '').toLowerCase();
-                        const todayMatch = data.driver_shifts.find(s =>
-                            s.shift_date === this.todayDate &&
-                            ((s.truck_code || '').toLowerCase() === myCode || (s.barangay_slug || '').toLowerCase() === (this.activeUnit.barangay_slug || '').toLowerCase())
+                        const mySlug = (this.activeUnit.barangay_slug || '').toLowerCase();
+                        this.driverShifts = data.driver_shifts.filter(s =>
+                            (s.truck_code || '').toLowerCase() === myCode ||
+                            (s.barangay_slug || '').toLowerCase() === mySlug
                         );
+                        const todayMatch = this.driverShifts.find(s => s.shift_date === this.todayDate);
                         if (todayMatch) {
                             this.todayShift = todayMatch;
                         }
@@ -2118,10 +2393,15 @@ function driverConsole() {
                         })).filter(r => this.isReportForMyUnit(r));
 
                         if (notifyNew && this.hasInitialSynced) {
-                            const brandNew = normalized.filter(r => !this.lastKnownReportIds.includes(r.code));
+                            const brandNew = normalized.filter(r =>
+                                !this.lastKnownReportIds.includes(r.code) &&
+                                (r.status || '').toLowerCase() !== 'resolved'
+                            );
                             if (brandNew.length > 0) {
                                 const newest = brandNew[0];
-                                this.showToast(`🚨 New Report: Brgy. ${newest.barangay} (${newest.code})`);
+                                this.incomingReportAlert = newest;
+                                this.playNotificationChime();
+                                this.showToast(`🚨 New Resident Report: ${newest.type} (${newest.code})`);
                                 this.dispatchFeed.unshift({
                                     id: Date.now(),
                                     from: 'base',
