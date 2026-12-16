@@ -42,6 +42,14 @@ Route::prefix('api')->group(function () {
     Route::post('/account/password', [CleanTrackApiController::class, 'changeOwnPassword'])
         ->middleware('role:cenro_admin,barangay_lgu,driver');
 
+    // In-App Forgot Password Request (Guest/Login Page) -> CENRO Admin Reset Queue
+    Route::post('/password-reset-requests', [CleanTrackApiController::class, 'storePasswordResetRequest'])
+        ->middleware('throttle:10,1');
+    Route::post('/password-reset-requests/{id}/resolve', [CleanTrackApiController::class, 'resolvePasswordResetRequest'])
+        ->middleware('role:cenro_admin');
+    Route::delete('/password-reset-requests/{id}', [CleanTrackApiController::class, 'dismissPasswordResetRequest'])
+        ->middleware('role:cenro_admin');
+
     // Complaints
     Route::patch('/complaints/{code}', [CleanTrackApiController::class, 'updateComplaint'])
         ->middleware('role:cenro_admin,barangay_lgu,driver');

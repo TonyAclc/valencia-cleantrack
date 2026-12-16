@@ -11,6 +11,7 @@ use App\Models\DriverHazard;
 use App\Models\DriverShift;
 use App\Models\EcoAide;
 use App\Models\HaulRequest;
+use App\Models\PasswordResetRequest;
 use App\Models\PurokSchedule;
 use App\Models\RadioMessage;
 use App\Models\RouteStop;
@@ -161,6 +162,14 @@ class CleanTrackApiController extends Controller
                 'date' => $this->formatPht($v->created_at, 'Y-m-d'),
                 'time' => $this->formatPht($v->created_at, 'h:i A'),
             ])->values(),
+            'password_reset_requests' => ($role === 'cenro_admin' && \Illuminate\Support\Facades\Schema::hasTable('password_reset_requests'))
+                ? PasswordResetRequest::where('status', 'Pending')
+                    ->orderByDesc('created_at')
+                    ->limit(50)
+                    ->get()
+                    ->map(fn (PasswordResetRequest $r) => $this->formatPasswordResetRequest($r))
+                    ->values()
+                : [],
             'barangays_count' => $barangays->count(),
         ]);
     }
@@ -1832,6 +1841,161 @@ class CleanTrackApiController extends Controller
             'net' => (float) $w->net_tons,
             'cell' => $w->cell,
             'time' => $w->logged_time ?? $this->formatPht($w->created_at, 'h:i A'),
+        ];
+    }
+
+    /**
+     * Public Forgot Password request from /login -> notifies CENRO Admin in Staff Accounts.
+     */
+    public function storePasswordResetRequest(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'contact_phone' => ['nullable', 'string', 'max:40'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
+
+        if (!$user) {
+            return response()->json([
+                'message' => 'No registered portal account was found for that official email. Please check your spelling or contact CENRO.',
+            ], 404);
+        }
+
+        if ($user->is_active === false) {
+            return response()->json([
+                'message' => 'This account is currently deactivated. Please contact Valencia City CENRO directly.',
+            ], 403);
+        }
+
+        $existingPending = PasswordResetRequest::where('user_id', $user->id)
+            ->where('status', 'Pending')
+            ->first();
+
+        if ($existingPending) {
+            if (!empty($validated['contact_phone'])) {
+                $existingPending->contact_phone = trim($validated['contact_phone']);
+            }
+            if (!empty($validated['reason'])) {
+                $existingPending->reason = trim($validated['reason']);
+            }
+            $existingPending->touch();
+            $existingPending->save();
+
+            return response()->json([
+                'message' => 'Your password reset request is already queued with CENRO Admin. Please wait for your temporary password or call CENRO Hotline (088) 828-2124.',
+                'request' => $this->formatPasswordResetRequest($existingPending),
+            ], 200);
+        }
+
+        $resetReq = PasswordResetRequest::create([
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'requester_name' => $user->name,
+            'requester_role' => $user->role ?: 'driver',
+            'barangay_slug' => $user->barangay_slug,
+            'contact_phone' => !empty($validated['contact_phone']) ? trim($validated['contact_phone']) : $user->phone,
+            'reason' => !empty($validated['reason']) ? trim($validated['reason']) : 'Forgotten login password',
+            'status' => 'Pending',
+        ]);
+
+        return response()->json([
+            'message' => 'Password reset request sent to CENRO Admin! CENRO will issue your new temporary password shortly.',
+            'request' => $this->formatPasswordResetRequest($resetReq),
+        ], 201);
+    }
+
+    /**
+     * CENRO Admin fulfills a Forgot Password request by setting a new temporary password.
+     */
+    public function resolvePasswordResetRequest(Request $request, int $id): JsonResponse
+    {
+        $actor = $request->user();
+        if (!$actor || $actor->role !== 'cenro_admin') {
+            return response()->json(['message' => 'Only CENRO Admin can reset user passwords.'], 403);
+        }
+
+        $resetReq = PasswordResetRequest::find($id);
+        if (!$resetReq) {
+            return response()->json(['message' => 'Password reset request not found.'], 404);
+        }
+
+        $validated = $request->validate([
+            'new_password' => ['required', 'string', 'min:6', 'max:100'],
+        ]);
+
+        $targetUser = $resetReq->user_id
+            ? User::find($resetReq->user_id)
+            : User::whereRaw('LOWER(email) = ?', [strtolower($resetReq->email)])->first();
+
+        if (!$targetUser) {
+            $resetReq->status = 'Dismissed';
+            $resetReq->resolved_by = $actor->name;
+            $resetReq->resolved_at = now();
+            $resetReq->save();
+            return response()->json(['message' => 'Target user account no longer exists; request dismissed.'], 404);
+        }
+
+        $targetUser->password = Hash::make($validated['new_password']);
+        $targetUser->save();
+
+        // Mark this and any duplicate pending requests for the same user as Completed
+        PasswordResetRequest::where('user_id', $targetUser->id)
+            ->where('status', 'Pending')
+            ->update([
+                'status' => 'Completed',
+                'resolved_by' => $actor->name,
+                'resolved_at' => now(),
+            ]);
+
+        $resetReq->refresh();
+
+        return response()->json([
+            'message' => "Password updated for {$targetUser->name} ({$targetUser->email}). You can now share the temporary password with them.",
+            'request' => $this->formatPasswordResetRequest($resetReq),
+        ]);
+    }
+
+    /**
+     * CENRO Admin dismisses a Forgot Password request.
+     */
+    public function dismissPasswordResetRequest(Request $request, int $id): JsonResponse
+    {
+        $actor = $request->user();
+        if (!$actor || $actor->role !== 'cenro_admin') {
+            return response()->json(['message' => 'Only CENRO Admin can manage reset requests.'], 403);
+        }
+
+        $resetReq = PasswordResetRequest::find($id);
+        if (!$resetReq) {
+            return response()->json(['message' => 'Password reset request not found.'], 404);
+        }
+
+        $resetReq->status = 'Dismissed';
+        $resetReq->resolved_by = $actor->name;
+        $resetReq->resolved_at = now();
+        $resetReq->save();
+
+        return response()->json([
+            'message' => 'Password reset request dismissed.',
+        ]);
+    }
+
+    private function formatPasswordResetRequest(PasswordResetRequest $r): array
+    {
+        return [
+            'id' => $r->id,
+            'user_id' => $r->user_id,
+            'email' => $r->email,
+            'requester_name' => $r->requester_name,
+            'requester_role' => $r->requester_role,
+            'barangay_slug' => $r->barangay_slug,
+            'contact_phone' => $r->contact_phone ?: '',
+            'reason' => $r->reason ?: 'Forgotten login password',
+            'status' => $r->status,
+            'time' => $this->formatPht($r->created_at, 'M d, h:i A'),
         ];
     }
 

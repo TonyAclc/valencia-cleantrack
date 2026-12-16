@@ -158,9 +158,14 @@
                     <i data-lucide="users" class="w-4 h-4 text-slate-500"></i>
                     <span>Staff Accounts</span>
                 </div>
-                <span x-show="staffUsers.length > 0"
-                      class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600"
-                      x-text="staffUsers.length"></span>
+                <div class="flex items-center gap-1">
+                    <span x-show="passwordResetRequests.length > 0" x-cloak
+                          class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 animate-pulse"
+                          x-text="passwordResetRequests.length + ' Reset'"></span>
+                    <span x-show="passwordResetRequests.length === 0 && staffUsers.length > 0"
+                          class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600"
+                          x-text="staffUsers.length"></span>
+                </div>
             </button>
 
         </nav>
@@ -1125,8 +1130,60 @@
                         </div>
                     </div>
 
-                    <!-- Right (8 cols): Full-Width Searchable, Filterable Account Control Panel -->
-                    <div class="lg:col-span-8">
+                    <!-- Right (8 cols): Pending Reset Requests (auto-hides when 0) + All Registered Accounts -->
+                    <div class="lg:col-span-8 space-y-4">
+
+                        <!-- Pending Forgot Password Requests Queue (Only visible when there are active requests) -->
+                        <div x-show="passwordResetRequests.length > 0" x-cloak
+                             class="p-4 rounded-2xl bg-amber-50/90 border border-amber-200 shadow-xs space-y-2.5">
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-amber-200/70">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                                    </span>
+                                    <div>
+                                        <h3 class="text-xs font-bold text-amber-950">Pending Password Reset Requests</h3>
+                                        <p class="text-[11px] text-amber-800/80">Submitted from the Login page by Barangay LGU or Driver accounts.</p>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[10px] font-bold shrink-0"
+                                      x-text="passwordResetRequests.length + ' Pending'"></span>
+                            </div>
+
+                            <div class="space-y-2">
+                                <template x-for="req in passwordResetRequests" :key="req.id">
+                                    <div class="p-3 rounded-xl bg-white border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <span class="font-bold text-slate-900" x-text="req.requester_name"></span>
+                                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase"
+                                                      :class="req.requester_role === 'barangay_lgu' ? 'bg-sky-100 text-sky-700' : (req.requester_role === 'driver' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700')"
+                                                      x-text="(req.requester_role || '').replace('_', ' ')"></span>
+                                                <span class="text-[10px] text-slate-400" x-text="req.time"></span>
+                                            </div>
+                                            <div class="text-[11px] text-slate-600 font-mono truncate mt-0.5"
+                                                 x-text="req.email + (req.contact_phone ? ' • ' + req.contact_phone : '')"></div>
+                                            <div class="text-[11px] text-slate-500 mt-0.5" x-text="'Note: ' + (req.reason || 'Forgotten login password')"></div>
+                                        </div>
+                                        <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                            <a x-show="req.contact_phone" :href="'tel:' + req.contact_phone"
+                                               class="px-2.5 py-1.5 rounded-lg text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                                                Call
+                                            </a>
+                                            <button @click="openResetRequestModal(req)"
+                                                    class="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                                                Reset Password
+                                            </button>
+                                            <button @click="dismissResetRequest(req)"
+                                                    class="px-2 py-1.5 rounded-lg text-[10px] font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition">
+                                                Dismiss
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
                         <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3.5">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
                                 <div>
@@ -1600,6 +1657,50 @@
         </div>
     </div>
 
+    <!-- RESET PASSWORD REQUEST FULFILLMENT MODAL -->
+    <div x-show="resetRequestModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs no-print" x-transition.opacity>
+        <div @click.away="resetRequestModal = null" class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 border border-slate-200">
+            <div class="flex items-start justify-between pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Issue Temporary Password</h3>
+                    <p class="text-[11px] text-slate-500" x-text="(resetRequestModal?.requester_name || '') + ' • ' + (resetRequestModal?.email || '')"></p>
+                </div>
+                <button @click="resetRequestModal = null" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form @submit.prevent="submitResetRequestFulfillment()" class="space-y-3 text-xs">
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-[11px] font-semibold text-slate-700">New Temporary Password *</label>
+                        <button type="button" @click="generateTempPassword()" class="text-[11px] font-bold text-emerald-700 hover:underline">
+                            Generate Random
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <input type="text" x-model="resetTempPassword" required minlength="6" placeholder="Min. 6 characters"
+                               class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900">
+                        <button type="button" @click="copyTempPassword()"
+                                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold shrink-0 transition">
+                            Copy
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-1.5">
+                        Share this password with the user<span x-show="resetRequestModal?.contact_phone" x-text="' (' + resetRequestModal?.contact_phone + ')'"></span>. They can change it anytime via <strong>Change Password</strong> once signed in.
+                    </p>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" @click="resetRequestModal = null" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                        Save &amp; Reset Password
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- PHOTO INSPECTION MODAL -->
     <div x-show="inspectedPhoto" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs no-print" x-transition.opacity>
         <div @click.away="inspectedPhoto = null" class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl space-y-3 border border-slate-200">
@@ -1870,6 +1971,10 @@
                 lastRadioMsgId: 0,
                 barangayViolations: [],
                 staffUsers: [],
+                passwordResetRequests: [],
+                lastResetReqCount: 0,
+                resetRequestModal: null,
+                resetTempPassword: '',
                 userSearchQuery: '',
                 userRoleFilter: 'ALL',
                 editingUserModal: null,
@@ -2462,6 +2567,16 @@
                                 }
                             }
 
+                            // 5c. Live Pending Forgot Password Requests (CENRO Admin only)
+                            if (Array.isArray(data.password_reset_requests)) {
+                                if (notify && data.password_reset_requests.length > this.lastResetReqCount && data.password_reset_requests[0]) {
+                                    const newest = data.password_reset_requests[0];
+                                    this.showToast(`🔑 Password Reset Request: ${newest.requester_name} (${newest.email})`);
+                                }
+                                this.lastResetReqCount = data.password_reset_requests.length;
+                                this.passwordResetRequests = data.password_reset_requests;
+                            }
+
                             // 6. Live Public Advisories from Database
                             if (Array.isArray(data.advisories)) {
                                 this.activeAdvisories = data.advisories;
@@ -2676,6 +2791,65 @@
                     a.click();
                     URL.revokeObjectURL(url);
                     this.showToast('Exported Barobo Sanitary Landfill disposal log (CSV).');
+                },
+
+                openResetRequestModal(req) {
+                    this.resetRequestModal = req;
+                    this.generateTempPassword();
+                    this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+                },
+
+                generateTempPassword() {
+                    const num = Math.floor(1000 + Math.random() * 9000);
+                    this.resetTempPassword = 'Valencia' + num;
+                },
+
+                copyTempPassword() {
+                    if (!this.resetTempPassword) return;
+                    if (navigator.clipboard) navigator.clipboard.writeText(this.resetTempPassword).catch(() => {});
+                    this.showToast('Copied temporary password: ' + this.resetTempPassword);
+                },
+
+                async submitResetRequestFulfillment() {
+                    if (!this.resetRequestModal || !this.resetTempPassword || this.resetTempPassword.length < 6) {
+                        this.showToast('Password must be at least 6 characters.');
+                        return;
+                    }
+                    try {
+                        const res = await fetch('/api/password-reset-requests/' + this.resetRequestModal.id + '/resolve', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            body: JSON.stringify({ new_password: this.resetTempPassword })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            this.showToast(data.message || 'Could not reset password.');
+                            return;
+                        }
+                        const resolvedEmail = this.resetRequestModal.email;
+                        this.passwordResetRequests = this.passwordResetRequests.filter(r => r.email !== resolvedEmail);
+                        this.lastResetReqCount = this.passwordResetRequests.length;
+                        if (navigator.clipboard) navigator.clipboard.writeText(this.resetTempPassword).catch(() => {});
+                        this.showToast(`Password reset & copied (${this.resetTempPassword}) for ${this.resetRequestModal.requester_name}!`);
+                        this.resetRequestModal = null;
+                        this.resetTempPassword = '';
+                    } catch (e) {
+                        this.showToast('Network error resetting password.');
+                    }
+                },
+
+                async dismissResetRequest(req) {
+                    try {
+                        const res = await fetch('/api/password-reset-requests/' + req.id, {
+                            method: 'DELETE',
+                            headers: { 'Accept': 'application/json' }
+                        });
+                        if (res.ok) {
+                            this.passwordResetRequests = this.passwordResetRequests.filter(r => r.id !== req.id);
+                            this.lastResetReqCount = this.passwordResetRequests.length;
+                            this.showToast(`Dismissed reset request from ${req.requester_name}.`);
+                        }
+                    } catch (e) {}
                 },
 
                 async deleteStaffUser(user) {
