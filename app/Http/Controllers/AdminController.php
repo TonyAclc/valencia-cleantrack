@@ -20,7 +20,7 @@ class AdminController extends Controller
     {
         $truckModels = Truck::orderBy('id')->get();
         $totalTrucks = $truckModels->count() ?: 31;
-        $activeTrucks = $truckModels->where('status', '!=', 'Offline')->count() ?: $totalTrucks;
+        $activeTrucks = $truckModels->where('status', 'En Route')->count();
 
         $disposalTripModels = DisposalTrip::orderByDesc('created_at')->limit(100)->get();
         $dailyTonnage = (float) $disposalTripModels->sum('est_tons');
@@ -55,8 +55,7 @@ class AdminController extends Controller
             'fill' => (int) $t->fill_percent,
             'tonnage' => (float) $t->current_tonnage,
             'speed' => (int) $t->speed,
-            'fuel' => (int) $t->fuel,
-            'status' => $t->status ?: 'En Route',
+            'status' => $t->status ?: 'Standby',
             'lat' => (float) $t->lat,
             'lng' => (float) $t->lng,
             'trail' => [],

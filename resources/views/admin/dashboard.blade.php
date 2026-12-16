@@ -249,7 +249,9 @@
                         <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Barangay Fleet</div>
                         <div class="text-sm font-bold text-slate-900" x-text="trucks.length + ' Dedicated Trucks'">31 Dedicated Trucks</div>
                     </div>
-                    <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md" x-text="activeTrucksCount + ' Online'">31 Online</span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md"
+                          :class="activeTrucksCount > 0 ? 'text-emerald-700 bg-emerald-50' : 'text-slate-600 bg-slate-100'"
+                          x-text="activeTrucksCount + ' En Route'">0 En Route</span>
                 </div>
 
                 <!-- Stat 2: Today's Purok Progress -->
@@ -482,7 +484,7 @@
                                 <span class="w-2.5 h-2.5 rounded-full bg-brand-600"></span>
                                 <span class="text-slate-600">En Route</span>
                                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500 ml-1"></span>
-                                <span class="text-slate-600">At Barobo SLF</span>
+                                <span class="text-slate-600">Standby / SLF</span>
                                 <span class="w-2 h-2 rounded-full bg-sky-500 ml-1"></span>
                                 <span class="text-slate-600">31 Barangays</span>
                                 <span x-show="focusedMapBarangaySlug" class="inline-flex items-center gap-1 ml-1 text-amber-700 font-semibold">
@@ -504,7 +506,9 @@
                                 <h3 class="text-xs font-bold text-slate-900">Barangay Truck Fleet</h3>
                                 <p class="text-[10px] text-slate-400" x-text="trucks.length + ' Dedicated Barangay Trucks'">31 Dedicated Barangay Trucks</p>
                             </div>
-                            <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded" x-text="activeTrucksCount + ' Online'">31 Online</span>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded"
+                                  :class="activeTrucksCount > 0 ? 'text-emerald-700 bg-emerald-50' : 'text-slate-600 bg-slate-100'"
+                                  x-text="activeTrucksCount + ' En Route'">0 En Route</span>
                         </div>
 
                         <!-- Fleet Search Filter -->
@@ -541,7 +545,7 @@
                                     </div>
 
                                     <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-[10px]">
-                                        <span class="text-slate-400" x-text="truck.speed + ' km/h &bull; ' + truck.fuel + '% Fuel'"></span>
+                                        <span class="text-slate-400" x-text="truck.speed + ' km/h &bull; ' + getTruckTodayPurokLabel(truck)"></span>
                                         <button @click.stop="openRadioDrawer(truck)" class="text-brand-700 hover:text-brand-900 font-bold flex items-center gap-1 hover:underline">
                                             <i data-lucide="radio" class="w-3 h-3"></i>
                                             <span>Radio</span>
@@ -1291,8 +1295,8 @@
                             <span class="font-bold text-slate-800" x-text="activeRadioTruck?.speed + ' km/h'"></span>
                         </div>
                         <div class="p-2 rounded-lg bg-white border border-slate-200">
-                            <span class="text-[10px] text-slate-400 block">Fuel Tank</span>
-                            <span class="font-bold text-brand-700" x-text="activeRadioTruck?.fuel + '%'"></span>
+                            <span class="text-[10px] text-slate-400 block">Today's Puroks</span>
+                            <span class="font-bold text-brand-700" x-text="getTruckTodayPurokLabel(activeRadioTruck, true)"></span>
                         </div>
                         <div class="p-2 rounded-lg bg-white border border-slate-200">
                             <span class="text-[10px] text-slate-400 block">Compactor</span>
@@ -1381,7 +1385,7 @@
                     </div>
                     <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                         <span class="text-[10px] text-slate-500 block">Barangay Fleet</span>
-                        <span class="font-bold text-sm text-emerald-700" x-text="activeTrucksCount + ' / ' + trucks.length + ' Active'">31 / 31 Active</span>
+                        <span class="font-bold text-sm text-emerald-700" x-text="activeTrucksCount + ' / ' + trucks.length + ' En Route'">0 / 31 En Route</span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                         <span class="text-[10px] text-slate-500 block">Complaints Resolved</span>
@@ -2019,7 +2023,44 @@
                 },
 
                 get activeTrucksCount() {
-                    return this.trucks.filter(t => (t.status || '') !== 'Offline').length;
+                    return this.trucks.filter(t => (t.status || '') === 'En Route').length;
+                },
+
+                getTruckTodayPurokLabel(truck, shortOnly = false) {
+                    if (!truck || !truck.barangay_slug) return shortOnly ? '0/0' : '0/0 Puroks Today';
+                    const todayList = this.purokSchedules.filter(p =>
+                        p.barangay_slug === truck.barangay_slug && p.collection_day === this.todayDay
+                    );
+                    const done = todayList.filter(p => p.collected).length;
+                    return shortOnly
+                        ? `${done}/${todayList.length}`
+                        : `${done}/${todayList.length} Puroks Today`;
+                },
+
+                buildAdminTruckIcon(t) {
+                    const color = t.status === 'En Route' ? '#16a34a' : '#f59e0b';
+                    return L.divIcon({
+                        className: 'custom-truck-marker',
+                        html: `<div style="background-color: ${color}; width: 32px; height: 32px; border-radius: 50%; border: 2.5px solid white; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(0,0,0,0.25); color: white;">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                        </div>`,
+                        iconSize: [32, 32],
+                        iconAnchor: [16, 16]
+                    });
+                },
+
+                buildAdminTruckPopupHtml(t) {
+                    const statusColor = t.status === 'En Route' ? '#16a34a' : '#d97706';
+                    return `
+                        <div style="font-family: inherit; font-size: 12px; color: #0f172a; line-height: 1.45;">
+                            <strong style="color: ${statusColor}; font-size: 13px;">${t.name} (${t.plate})</strong><br>
+                            <span>Status: <b style="color:${statusColor};">${t.status || 'Standby'}</b></span><br>
+                            <span>Driver: <b>${t.driver}</b></span><br>
+                            <span>Sector: ${t.sector}</span><br>
+                            <span>Load Level: <b>${t.fill}%</b></span><br>
+                            <span style="color: #64748b; font-size: 10px;">Speed: ${t.speed} km/h &bull; ${this.getTruckTodayPurokLabel(t)}</span>
+                        </div>
+                    `;
                 },
 
                 get totalPuroksDisposed() {
@@ -2094,7 +2135,7 @@
                             clusterCode: (b.cluster || 'Cluster A').split(' ')[0] + ' ' + ((b.cluster || 'Cluster A').split(' ')[1] || 'A'),
                             truckName: truck?.name || b.truck_name || ('Brgy. ' + b.name + ' Truck'),
                             plate: truck?.plate || '',
-                            truckStatus: truck?.status || 'En Route',
+                            truckStatus: truck?.status || 'Standby',
                             fill: truck ? Number(truck.fill || 0) : 0,
                             driverName: truck?.driver || b.driver_name || 'Assigned Driver',
                             driverPhone: truck?.phone || b.driver_phone || '0917-000-0000',
@@ -2335,6 +2376,10 @@
                                         const newLat = Number(srv.lat);
                                         const newLng = Number(srv.lng);
                                         const moved = Math.abs(Number(truck.lat) - newLat) > 0.00001 || Math.abs(Number(truck.lng) - newLng) > 0.00001;
+                                        const statusChanged = srv.status && srv.status !== truck.status;
+                                        const metaChanged = statusChanged ||
+                                            (typeof srv.speed === 'number' && srv.speed !== truck.speed) ||
+                                            (typeof srv.fill_percent === 'number' && srv.fill_percent !== truck.fill);
                                         truck.lat = newLat;
                                         truck.lng = newLng;
                                         if (typeof srv.speed === 'number') truck.speed = srv.speed;
@@ -2344,8 +2389,10 @@
                                         else if (srv.next_barangay) truck.location = 'En route: Brgy. ' + srv.next_barangay;
                                         if (srv.driver_name) truck.driver = srv.driver_name;
                                         if (srv.driver_phone) truck.phone = srv.driver_phone;
-                                        if (_am.truckMarkers[truck.id] && _am.map && !_am.map._animatingZoom && moved) {
-                                            _am.truckMarkers[truck.id].setLatLng([truck.lat, truck.lng]);
+                                        if (_am.truckMarkers[truck.id] && _am.map && !_am.map._animatingZoom) {
+                                            if (moved) _am.truckMarkers[truck.id].setLatLng([truck.lat, truck.lng]);
+                                            if (statusChanged) _am.truckMarkers[truck.id].setIcon(this.buildAdminTruckIcon(truck));
+                                            if (moved || metaChanged) _am.truckMarkers[truck.id].setPopupContent(this.buildAdminTruckPopupHtml(truck));
                                         }
                                         if (moved) {
                                             truck.trail.push([truck.lat, truck.lng]);
@@ -2907,31 +2954,13 @@
 
                     // 31 Trucks with breadcrumb polylines
                     this.trucks.forEach(t => {
-                        const color = t.status === 'En Route' ? '#16a34a' : '#f59e0b';
-                        const tIcon = L.divIcon({
-                            className: 'custom-truck-marker',
-                            html: `<div style="background-color: ${color}; width: 32px; height: 32px; border-radius: 50%; border: 2.5px solid white; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(0,0,0,0.25); color: white;">
-                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
-                            </div>`,
-                            iconSize: [32, 32],
-                            iconAnchor: [16, 16]
-                        });
-
-                        const marker = L.marker([t.lat, t.lng], { icon: tIcon }).addTo(_am.map);
+                        const marker = L.marker([t.lat, t.lng], { icon: this.buildAdminTruckIcon(t) }).addTo(_am.map);
                         marker.on('click', () => {
                             if (t.barangay_slug) {
                                 this.plotFocusedBarangayPuroks(t.barangay_slug, t.barangay_name || t.name);
                             }
                         });
-                        marker.bindPopup(`
-                            <div style="font-family: inherit; font-size: 12px; color: #0f172a; line-height: 1.4;">
-                                <strong style="color: #16a34a; font-size: 13px;">${t.name} (${t.plate})</strong><br>
-                                <span>Driver: <b>${t.driver}</b></span><br>
-                                <span>Sector: ${t.sector}</span><br>
-                                <span>Load Level: <b>${t.fill}%</b></span><br>
-                                <span style="color: #64748b; font-size: 10px;">Speed: ${t.speed} km/h &bull; Fuel: ${t.fuel}%</span>
-                            </div>
-                        `);
+                        marker.bindPopup(this.buildAdminTruckPopupHtml(t));
                         _am.truckMarkers[t.id] = marker;
 
                         // Initialize Breadcrumb Trail Polyline (Feature 2)

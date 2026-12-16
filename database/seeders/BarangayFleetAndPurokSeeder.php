@@ -141,11 +141,12 @@ class BarangayFleetAndPurokSeeder extends Seeder
                 'driver_phone' => $cfg['phone'],
             ]);
 
-            // 2. Seed Purok-by-Day split schedule (only if this barangay has no purok schedules yet)
+            // 2. Seed Purok-by-Day split schedule (Mon–Fri only, only if this barangay has no purok schedules yet)
             if (PurokSchedule::where('barangay_slug', $b->slug)->count() === 0) {
                 $totalPuroks = $cfg['puroks'];
-                $basePerDay = intdiv($totalPuroks, 6);
-                $remainder = $totalPuroks % 6;
+                $numDays = max(1, count($days));
+                $basePerDay = intdiv($totalPuroks, $numDays);
+                $remainder = $totalPuroks % $numDays;
 
                 $purokNum = 1;
                 foreach ($days as $dayIdx => $dayName) {
@@ -163,8 +164,6 @@ class BarangayFleetAndPurokSeeder extends Seeder
                             $pLng = round((float) $b->lng + sin($angle) * $radius, 6);
                         }
 
-                        $isFirstToday = ($dayName === $todayName && $j === 0);
-
                         PurokSchedule::create([
                             'barangay_slug' => $b->slug,
                             'barangay_name' => $b->name,
@@ -174,8 +173,8 @@ class BarangayFleetAndPurokSeeder extends Seeder
                             'waste_type' => $dayWasteTypes[$dayName],
                             'lat' => $pLat,
                             'lng' => $pLng,
-                            'collected' => $isFirstToday,
-                            'collected_at' => $isFirstToday ? '07:15 AM' : null,
+                            'collected' => false,
+                            'collected_at' => null,
                             'sort_order' => $purokNum,
                         ]);
 
@@ -207,11 +206,11 @@ class BarangayFleetAndPurokSeeder extends Seeder
                     'cluster' => $b->cluster,
                     'waste_stream' => $cfg['stream'],
                     'capacity_tons' => 5.0,
-                    'current_tonnage' => round(1.4 + (($idx * 7) % 28) / 10, 1),
-                    'fill_percent' => 35 + (($idx * 13) % 52),
-                    'speed' => 16 + (($idx * 5) % 18),
-                    'fuel' => 68 + (($idx * 7) % 28),
-                    'status' => ($idx % 7 === 6) ? 'At Barobo SLF' : 'En Route',
+                    'current_tonnage' => 0,
+                    'fill_percent' => 0,
+                    'speed' => 0,
+                    'fuel' => 100,
+                    'status' => 'Standby',
                     'current_location' => $locationLabel,
                     'lat' => $truckLat,
                     'lng' => $truckLng,
