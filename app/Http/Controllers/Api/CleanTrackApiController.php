@@ -763,7 +763,7 @@ class CleanTrackApiController extends Controller
     }
 
     /**
-     * List staff accounts (CENRO Admin gets all; Barangay LGU gets drivers of their own Barangay truck).
+     * List staff accounts (CENRO Admin gets all or filtered by role/barangay_slug; Barangay LGU gets own Barangay drivers).
      */
     public function listUsers(Request $request): JsonResponse
     {
@@ -777,6 +777,19 @@ class CleanTrackApiController extends Controller
                     $q->where('barangay_slug', $slug)
                       ->orWhere('truck_code', 'truck-' . $slug);
                 });
+        } else {
+            // Optional scoping when CENRO Admin drills into a specific Barangay dashboard
+            $roleFilter = trim((string) $request->query('role', ''));
+            $slugFilter = strtolower(trim((string) $request->query('barangay_slug', '')));
+            if ($roleFilter !== '') {
+                $query->where('role', $roleFilter);
+            }
+            if ($slugFilter !== '') {
+                $query->where(function ($q) use ($slugFilter) {
+                    $q->where('barangay_slug', $slugFilter)
+                      ->orWhere('truck_code', 'truck-' . $slugFilter);
+                });
+            }
         }
 
         $users = $query->get()->map(fn (User $u) => $this->formatUser($u))->values();

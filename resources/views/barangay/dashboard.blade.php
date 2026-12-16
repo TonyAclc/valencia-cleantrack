@@ -2185,16 +2185,26 @@ function barangayPortal() {
         },
 
         async loadBarangayDrivers() {
+            const slug = this.currentBarangay?.id || this.selectedBarangayId || '';
             try {
-                const res = await fetch('/api/users', { headers: { 'Accept': 'application/json' } });
+                const url = slug
+                    ? `/api/users?role=driver&barangay_slug=${encodeURIComponent(slug)}`
+                    : '/api/users?role=driver';
+                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
                 if (res.ok) {
                     const data = await res.json();
-                    if (Array.isArray(data.users)) this.barangayDrivers = data.users;
+                    if (Array.isArray(data.users)) {
+                        this.barangayDrivers = data.users.filter(u =>
+                            u.role === 'driver' &&
+                            (!slug || u.barangay_slug === slug || u.truck_code === 'truck-' + slug)
+                        );
+                    }
                 }
             } catch (e) {}
         },
 
         async registerBarangayDriver() {
+            const slug = this.currentBarangay?.id || this.selectedBarangayId || 'poblacion';
             try {
                 const res = await fetch('/api/users', {
                     method: 'POST',
@@ -2205,7 +2215,8 @@ function barangayPortal() {
                         phone: this.newDriverForm.phone,
                         password: this.newDriverForm.password,
                         role: 'driver',
-                        barangay_slug: this.currentBarangay.id
+                        barangay_slug: slug,
+                        truck_code: 'truck-' + slug
                     })
                 });
                 const data = await res.json();
