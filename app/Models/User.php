@@ -25,6 +25,7 @@ class User extends Authenticatable
         'role',
         'barangay_slug',
         'truck_code',
+        'duty_days',
         'phone',
         'is_active',
     ];

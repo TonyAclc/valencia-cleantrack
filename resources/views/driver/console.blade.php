@@ -147,6 +147,23 @@
                  :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'"
                  x-text="currentTime">--:--</div>
         </div>
+
+        @php
+            $myDutyDays = array_values(array_filter(array_map('trim', explode(',', auth()->user()->duty_days ?: 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday'))));
+            $todayFull = now('Asia/Manila')->format('l');
+            $isOnDutyToday = in_array($todayFull, $myDutyDays, true);
+        @endphp
+        <div class="mt-1.5 flex items-center justify-between gap-2 text-[10px]">
+            <div class="flex items-center gap-1 flex-wrap">
+                <span :class="darkMode ? 'text-slate-400' : 'text-slate-500'" class="font-semibold">Driving Days:</span>
+                @foreach($myDutyDays as $d)
+                    <span class="px-1.5 py-0.5 rounded font-bold {{ $d === $todayFull ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }}">{{ substr($d, 0, 3) }}</span>
+                @endforeach
+            </div>
+            <span class="font-bold shrink-0 {{ $isOnDutyToday ? 'text-emerald-600' : 'text-amber-600' }}">
+                {{ $isOnDutyToday ? '● On Duty Today' : 'Rest Day' }}
+            </span>
+        </div>
     </header>
 
     <!-- ======================================================== -->

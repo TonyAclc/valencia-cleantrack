@@ -1162,6 +1162,14 @@
                                                       x-text="u.is_active === false ? 'Blocked' : 'Active'"></span>
                                             </div>
                                             <div class="text-[11px] text-slate-500 font-mono truncate" x-text="u.email + (u.phone ? ' • ' + u.phone : '') + (u.barangay_slug ? ' • Brgy: ' + u.barangay_slug : '') + (u.truck_code ? ' • Unit: ' + u.truck_code : '')"></div>
+                                            <div x-show="u.role === 'driver' && u.duty_days_list && u.duty_days_list.length" class="flex items-center gap-1 flex-wrap mt-1">
+                                                <span class="text-[9px] font-semibold text-slate-400">Duty:</span>
+                                                <template x-for="d in (u.duty_days_list || [])" :key="d">
+                                                    <span class="px-1.5 py-0.2 rounded text-[9px] font-bold"
+                                                          :class="d === todayDay ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'"
+                                                          x-text="d.slice(0,3)"></span>
+                                                </template>
+                                            </div>
                                         </div>
                                         <div class="flex items-center gap-1 shrink-0">
                                             <button @click="openEditUserModal(u)"
@@ -1735,13 +1743,32 @@
                         </template>
                     </select>
                 </div>
-                <div x-show="editingUserModal.role === 'driver'">
-                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Assigned Barangay Truck</label>
-                    <select x-model="editingUserModal.truck_code" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
-                        <template x-for="t in trucks" :key="t.id">
-                            <option :value="t.code" x-text="t.name + ' (' + t.plate + ')'"></option>
-                        </template>
-                    </select>
+                <div x-show="editingUserModal.role === 'driver'" class="space-y-3">
+                    <div>
+                        <label class="text-[11px] font-semibold text-slate-700 block mb-1">Assigned Barangay Truck</label>
+                        <select x-model="editingUserModal.truck_code" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                            <template x-for="t in trucks" :key="t.id">
+                                <option :value="t.code" x-text="t.name + ' (' + t.plate + ')'"></option>
+                            </template>
+                        </select>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[11px] font-semibold text-slate-700">Assigned Driving Days</label>
+                            <div class="flex items-center gap-1 text-[10px]">
+                                <button type="button" @click="editingUserModal.duty_days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">Mon–Sat</button>
+                                <button type="button" @click="editingUserModal.duty_days = ['Monday','Wednesday','Friday']" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">M/W/F</button>
+                                <button type="button" @click="editingUserModal.duty_days = ['Tuesday','Thursday','Saturday']" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">T/Th/S</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-6 gap-1">
+                            <template x-for="day in ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']" :key="day">
+                                <button type="button" @click="toggleAdminEditDutyDay(day)"
+                                        :class="(editingUserModal.duty_days || []).includes(day) ? 'bg-emerald-600 text-white border-emerald-600 font-bold' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 font-medium'"
+                                        class="py-1.5 rounded-lg border text-[11px] text-center transition" x-text="day.slice(0,3)"></button>
+                            </template>
+                        </div>
+                    </div>
                 </div>
                 <div>
                     <label class="text-[11px] font-semibold text-slate-700 block mb-1">New Password (leave blank to keep current)</label>
@@ -2442,7 +2469,27 @@
                     }
                 },
 
+                toggleAdminEditDutyDay(day) {
+                    if (!this.editingUserModal) return;
+                    const order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                    let cur = Array.isArray(this.editingUserModal.duty_days) ? [...this.editingUserModal.duty_days] : [...order];
+                    if (cur.includes(day)) {
+                        if (cur.length <= 1) {
+                            this.showToast('Driver must have at least 1 assigned driving day.');
+                            return;
+                        }
+                        cur = cur.filter(d => d !== day);
+                    } else {
+                        cur = order.filter(d => cur.includes(d) || d === day);
+                    }
+                    this.editingUserModal.duty_days = cur;
+                },
+
                 openEditUserModal(u) {
+                    const defaultDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                    const days = (Array.isArray(u.duty_days_list) && u.duty_days_list.length)
+                        ? [...u.duty_days_list]
+                        : (u.duty_days ? u.duty_days.split(',').map(s => s.trim()).filter(Boolean) : [...defaultDays]);
                     this.editingUserModal = {
                         id: u.id,
                         name: u.name,
@@ -2451,6 +2498,7 @@
                         role: u.role,
                         barangay_slug: u.barangay_slug || 'poblacion',
                         truck_code: u.truck_code || 'truck-poblacion',
+                        duty_days: days,
                         is_active: u.is_active !== false,
                         password: ''
                     };
@@ -2466,6 +2514,7 @@
                         role: this.editingUserModal.role,
                         barangay_slug: this.editingUserModal.role === 'barangay_lgu' ? this.editingUserModal.barangay_slug : null,
                         truck_code: this.editingUserModal.role === 'driver' ? this.editingUserModal.truck_code : null,
+                        duty_days: this.editingUserModal.role === 'driver' ? this.editingUserModal.duty_days : null,
                         is_active: !!this.editingUserModal.is_active
                     };
                     if ((this.editingUserModal.password || '').trim().length > 0) {

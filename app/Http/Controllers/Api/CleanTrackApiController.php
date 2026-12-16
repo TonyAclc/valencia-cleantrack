@@ -812,8 +812,11 @@ class CleanTrackApiController extends Controller
             'role' => ['nullable', 'string', Rule::in(['cenro_admin', 'barangay_lgu', 'driver'])],
             'barangay_slug' => ['nullable', 'string', 'max:64'],
             'truck_code' => ['nullable', 'string', 'max:64'],
+            'duty_days' => ['nullable'],
             'phone' => ['nullable', 'string', 'max:40'],
         ]);
+
+        $dutyDaysStr = $this->normalizeDutyDays($request->input('duty_days'));
 
         $role = $isBarangay ? 'driver' : ($validated['role'] ?? 'driver');
         $barangaySlug = $isBarangay
@@ -839,18 +842,24 @@ class CleanTrackApiController extends Controller
             'role' => $role,
             'barangay_slug' => $barangaySlug,
             'truck_code' => $truckCode,
+            'duty_days' => $role === 'driver' ? $dutyDaysStr : null,
             'phone' => ($validated['phone'] ?? null) ?: null,
             'is_active' => true,
         ]);
 
-        // Auto-sync assigned Barangay Truck driver name & phone so Resident Map updates immediately
+        // Auto-sync assigned Barangay Truck driver name & phone if scheduled today (or only driver)
         if ($role === 'driver' && $truckCode) {
-            $cleanDriver = trim(preg_replace('/\s*\(.*\)$/', '', $user->name));
-            $updates = ['driver_name' => $cleanDriver];
-            if ($user->phone) $updates['driver_phone'] = $user->phone;
-            Truck::where('code', $truckCode)->update($updates);
-            if ($barangaySlug) {
-                Barangay::where('slug', $barangaySlug)->update($updates);
+            $todayDay = now('Asia/Manila')->format('l');
+            $daysArr = explode(',', $dutyDaysStr);
+            $driverCount = User::where('role', 'driver')->where('truck_code', $truckCode)->count();
+            if ($driverCount <= 1 || in_array($todayDay, $daysArr, true)) {
+                $cleanDriver = trim(preg_replace('/\s*\(.*\)$/', '', $user->name));
+                $updates = ['driver_name' => $cleanDriver];
+                if ($user->phone) $updates['driver_phone'] = $user->phone;
+                Truck::where('code', $truckCode)->update($updates);
+                if ($barangaySlug) {
+                    Barangay::where('slug', $barangaySlug)->update($updates);
+                }
             }
         }
 
@@ -888,6 +897,7 @@ class CleanTrackApiController extends Controller
             'role' => ['nullable', 'string', Rule::in(['cenro_admin', 'barangay_lgu', 'driver'])],
             'barangay_slug' => ['nullable', 'string', 'max:64'],
             'truck_code' => ['nullable', 'string', 'max:64'],
+            'duty_days' => ['nullable'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
@@ -900,6 +910,9 @@ class CleanTrackApiController extends Controller
         if (array_key_exists('phone', $validated)) $target->phone = $validated['phone'] ?: null;
         if (!empty($validated['password'])) $target->password = Hash::make($validated['password']);
         if (array_key_exists('is_active', $validated)) $target->is_active = (bool) $validated['is_active'];
+        if ($request->has('duty_days')) {
+            $target->duty_days = $this->normalizeDutyDays($request->input('duty_days'));
+        }
 
         if (!$isBarangay) {
             if (isset($validated['role'])) $target->role = $validated['role'];
@@ -909,14 +922,19 @@ class CleanTrackApiController extends Controller
 
         $target->save();
 
-        // Keep Truck & Barangay driver info synced when a Driver account is edited
+        // Keep Truck & Barangay driver info synced when a Driver scheduled today is edited
         if ($target->role === 'driver' && $target->truck_code) {
-            $cleanDriver = trim(preg_replace('/\s*\(.*\)$/', '', $target->name));
-            $updates = ['driver_name' => $cleanDriver];
-            if ($target->phone) $updates['driver_phone'] = $target->phone;
-            Truck::where('code', $target->truck_code)->update($updates);
-            if ($target->barangay_slug) {
-                Barangay::where('slug', $target->barangay_slug)->update($updates);
+            $todayDay = now('Asia/Manila')->format('l');
+            $daysArr = explode(',', $target->duty_days ?: 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday');
+            $driverCount = User::where('role', 'driver')->where('truck_code', $target->truck_code)->count();
+            if ($driverCount <= 1 || in_array($todayDay, $daysArr, true)) {
+                $cleanDriver = trim(preg_replace('/\s*\(.*\)$/', '', $target->name));
+                $updates = ['driver_name' => $cleanDriver];
+                if ($target->phone) $updates['driver_phone'] = $target->phone;
+                Truck::where('code', $target->truck_code)->update($updates);
+                if ($target->barangay_slug) {
+                    Barangay::where('slug', $target->barangay_slug)->update($updates);
+                }
             }
         }
 
@@ -1193,8 +1211,28 @@ class CleanTrackApiController extends Controller
         return response()->json(['message' => 'Account removed.']);
     }
 
+    private function normalizeDutyDays(mixed $input): string
+    {
+        $valid = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        if (is_array($input)) {
+            $items = $input;
+        } elseif (is_string($input) && trim($input) !== '') {
+            $items = array_map('trim', explode(',', $input));
+        } else {
+            return implode(',', $valid);
+        }
+
+        $filtered = array_values(array_intersect($valid, $items));
+        return count($filtered) > 0 ? implode(',', $filtered) : implode(',', $valid);
+    }
+
     private function formatUser(User $u): array
     {
+        $dutyStr = $u->duty_days ?: 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday';
+        $dutyList = $u->role === 'driver'
+            ? array_values(array_filter(array_map('trim', explode(',', $dutyStr))))
+            : [];
+
         return [
             'id' => $u->id,
             'name' => $u->name,
@@ -1203,6 +1241,8 @@ class CleanTrackApiController extends Controller
             'role' => $u->role,
             'barangay_slug' => $u->barangay_slug,
             'truck_code' => $u->truck_code,
+            'duty_days' => $u->role === 'driver' ? implode(',', $dutyList) : null,
+            'duty_days_list' => $dutyList,
             'is_active' => $u->is_active !== false,
             'created_at' => $u->created_at?->format('Y-m-d'),
         ];
