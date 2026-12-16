@@ -107,6 +107,13 @@
                     <i data-lucide="tablet" class="w-3.5 h-3.5" x-show="!wideMode"></i>
                 </button>
 
+                <!-- Change Password -->
+                <button @click="openPasswordModal = true" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
+                        :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
+                        title="Change Password">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                </button>
+
                 <!-- Exit / Portal Switcher -->
                 <a href="{{ route('landing') }}" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
                    :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
@@ -126,17 +133,15 @@
             </div>
         </div>
 
-        <!-- Compact Unit Switcher Strip -->
+        <!-- Locked Dedicated Barangay Truck Identity Strip -->
         <div class="mt-2.5 flex items-center gap-2">
-            <div class="relative flex-1">
-                <select x-model="selectedUnitId" @change="onUnitChange()"
-                        class="w-full appearance-none text-xs font-bold rounded-lg py-1.5 pl-3 pr-8 border focus:outline-hidden focus:ring-1 focus:ring-emerald-500 transition cursor-pointer"
-                        :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-800'">
-                    <template x-for="u in units" :key="u.id">
-                        <option :value="u.id" x-text="u.name + ' — ' + u.cluster"></option>
-                    </template>
-                </select>
-                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-2 pointer-events-none"></i>
+            <div class="flex-1 px-3 py-1.5 rounded-lg border flex items-center justify-between gap-2 min-w-0"
+                 :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-emerald-50/70 border-emerald-200 text-slate-900'">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span class="text-xs font-extrabold truncate" x-text="activeUnit.name + ' (' + (activeUnit.plate || '') + ')'"></span>
+                </div>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white shrink-0" x-text="scheduleDay"></span>
             </div>
             <div class="px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-semibold shrink-0"
                  :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'"
@@ -240,11 +245,55 @@
                          :class="loadPercent >= 85 ? 'bg-rose-500' : (loadPercent >= 65 ? 'bg-amber-500' : 'bg-emerald-500')"
                          :style="'width: ' + Math.min(100, loadPercent) + '%'"></div>
                 </div>
-                <!-- Over-85% Landfill Alert -->
+                <!-- Over-85% Barobo Sanitary Landfill Alert -->
                 <div x-show="loadPercent >= 85" class="mt-1.5 px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-[11px] font-semibold flex items-center gap-1.5">
                     <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
-                    <span>Compactor near full! Proceed to Lurugan Sanitary Landfill for weighing.</span>
+                    <span>Truck near full! Proceed to Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo).</span>
                 </div>
+            </div>
+
+            <!-- 4-STAGE DAILY SHIFT PROGRESS STRIP -->
+            <div class="pt-2.5 border-t grid grid-cols-4 gap-1.5 text-center text-[10px] font-bold"
+                 :class="darkMode ? 'border-slate-700/80' : 'border-slate-100'">
+                <div class="py-1.5 px-1 rounded-lg border" :class="isBroadcasting ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400' : (darkMode ? 'bg-slate-900/50 border-slate-700 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500')">
+                    1. Go Live
+                </div>
+                <div class="py-1.5 px-1 rounded-lg border" :class="purokStopsCompleted > 0 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400' : (darkMode ? 'bg-slate-900/50 border-slate-700 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500')">
+                    2. Puroks (<span x-text="purokStopsCompleted"></span>/<span x-text="purokStopsTotal"></span>)
+                </div>
+                <div class="py-1.5 px-1 rounded-lg border" :class="allPuroksDone ? 'bg-sky-500/15 border-sky-500/40 text-sky-600 dark:text-sky-400' : (darkMode ? 'bg-slate-900/50 border-slate-700 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500')">
+                    3. Barobo SLF
+                </div>
+                <div class="py-1.5 px-1 rounded-lg border" :class="shiftDumpedAtBarobo ? 'bg-emerald-600 border-emerald-600 text-white' : (darkMode ? 'bg-slate-900/50 border-slate-700 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500')">
+                    4. Dumped
+                </div>
+            </div>
+        </div>
+
+        <!-- DIRECT BAROBO SANITARY LANDFILL DUMPING CARD -->
+        <div x-show="activeTab === 'route'" class="rounded-2xl p-4 border shadow-2xs space-y-2.5"
+             :class="shiftDumpedAtBarobo
+                ? (darkMode ? 'bg-emerald-950/40 border-emerald-700' : 'bg-emerald-50 border-emerald-300')
+                : (darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-white border-slate-200')">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Final Disposal Facility</div>
+                    <div class="text-xs font-extrabold" :class="darkMode ? 'text-white' : 'text-slate-900'">Valencia City Sanitary Landfill</div>
+                    <div class="text-[11px]" :class="darkMode ? 'text-slate-400' : 'text-slate-500'">Purok 4, Brgy. Barobo (7.9061°N, 125.0325°E)</div>
+                </div>
+                <span x-show="shiftDumpedAtBarobo" class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">Logged ✓</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <a :href="baroboNavUrl" target="_blank" rel="noopener"
+                   class="py-2 px-3 rounded-xl text-[11px] font-bold bg-sky-600 hover:bg-sky-700 text-white text-center transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                    <span>Route to Barobo SLF</span>
+                </a>
+                <button @click="logBaroboDumping()" :disabled="isLoggingDump"
+                        class="py-2 px-3 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                    <span x-text="shiftDumpedAtBarobo ? 'Log Another Trip' : 'Confirm Dumping'"></span>
+                </button>
             </div>
         </div>
 
@@ -526,7 +575,7 @@
                                 :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
                             📍 Arrived at MRF
                         </button>
-                        <button @click="sendQuickDispatch('Compactor full — Heading to Lurugan Landfill')" class="py-2 px-2.5 rounded-xl text-[11px] font-semibold border transition active:scale-95 text-left"
+                        <button @click="sendQuickDispatch('Truck full — Heading to Barobo Sanitary Landfill (Purok 4, Brgy. Barobo)')" class="py-2 px-2.5 rounded-xl text-[11px] font-semibold border transition active:scale-95 text-left"
                                 :class="darkMode ? 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'">
                             🏔️ Heading to Landfill
                         </button>
@@ -754,13 +803,46 @@
         </div>
     </nav>
 
+    <!-- CHANGE PASSWORD MODAL -->
+    <div x-show="openPasswordModal" x-cloak @click.self="openPasswordModal = false"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4 text-slate-900">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div>
+                    <h3 class="text-sm font-bold">Change Driver Password</h3>
+                    <p class="text-[11px] text-slate-500">Update your Driver Console login password</p>
+                </div>
+                <button @click="openPasswordModal = false" class="text-slate-400 hover:text-slate-700 p-1">&times;</button>
+            </div>
+            <form @submit.prevent="submitPasswordChange()" class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Current Password</label>
+                    <input type="password" x-model="passwordForm.current_password" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">New Password (min 6 chars)</label>
+                    <input type="password" x-model="passwordForm.new_password" required minlength="6" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Confirm New Password</label>
+                    <input type="password" x-model="passwordForm.new_password_confirmation" required minlength="6" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="openPasswordModal = false" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 font-semibold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Update Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </div>
 
 <script>
 function driverConsole() {
     return {
         units: @json($units),
-        selectedUnitId: @json($defaultUnitId ?? 'compactor-01'),
+        selectedUnitId: @json($defaultUnitId ?? 'truck-poblacion'),
+        scheduleDay: @json($scheduleDay ?? 'Monday'),
         activeUnit: {},
         activeStops: [],
         activeTab: 'route',
@@ -771,6 +853,82 @@ function driverConsole() {
         toastTimer: null,
         driverRadioInput: '',
         lastRadioId: 0,
+        openPasswordModal: false,
+        passwordForm: { current_password: '', new_password: '', new_password_confirmation: '' },
+        shiftDumpedAtBarobo: false,
+        isLoggingDump: false,
+
+        get purokStopsTotal() {
+            return this.activeStops.filter(s => !s.is_landfill && !s.is_dispatch).length;
+        },
+
+        get purokStopsCompleted() {
+            return this.activeStops.filter(s => !s.is_landfill && !s.is_dispatch && s.done).length;
+        },
+
+        get allPuroksDone() {
+            return this.purokStopsTotal > 0 && this.purokStopsCompleted >= this.purokStopsTotal;
+        },
+
+        get baroboNavUrl() {
+            const origin = `${Number(this.gpsCoords.lat || 7.9073).toFixed(5)},${Number(this.gpsCoords.lng || 125.0920).toFixed(5)}`;
+            return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=7.9061,125.0325&travelmode=driving`;
+        },
+
+        async logBaroboDumping() {
+            this.isLoggingDump = true;
+            const collectedNames = this.activeStops
+                .filter(s => !s.is_landfill && s.done)
+                .map(s => s.checkpoint.replace(/\s*\(.*\)$/, ''))
+                .join(', ');
+            const collectedCount = this.activeStops.filter(s => !s.is_landfill && s.done).length;
+            const estTons = Math.max(1.2, Number(this.collectedTons || 2.2));
+
+            try {
+                const res = await fetch('/api/disposal-trips', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        truck_code: this.activeUnit.id,
+                        puroks_collected: collectedNames || ('Scheduled Puroks — Brgy. ' + this.activeUnit.barangay_name),
+                        puroks_count: collectedCount,
+                        est_tons: estTons
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    this.shiftDumpedAtBarobo = true;
+                    const slfStop = this.activeStops.find(s => s.is_landfill);
+                    if (slfStop) {
+                        slfStop.done = true;
+                        slfStop.done_at = data.trip?.logged_time || new Date().toLocaleTimeString('en-US', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: true });
+                    }
+                    this.moveTruckToLocation(7.9061, 125.0325, 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)');
+                    this.showToast(`Dumping logged at Barobo SLF (${data.trip?.code || 'OK'}) — synced to CENRO Admin!`);
+                } else {
+                    this.showToast(data.message || 'Failed to log dumping trip.');
+                }
+            } catch (e) {
+                this.showToast('Network error logging trip.');
+            } finally {
+                this.isLoggingDump = false;
+            }
+        },
+
+        async submitPasswordChange() {
+            try {
+                const res = await fetch('/api/account/password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(this.passwordForm)
+                });
+                const data = await res.json();
+                if (!res.ok) { this.showToast(data.message || 'Password update failed.'); return; }
+                this.passwordForm = { current_password: '', new_password: '', new_password_confirmation: '' };
+                this.openPasswordModal = false;
+                this.showToast(data.message || 'Password updated!');
+            } catch (e) { this.showToast('Network error.'); }
+        },
 
         // GPS Broadcaster State
         isBroadcasting: false,
@@ -814,7 +972,7 @@ function driverConsole() {
         barangayHaulRequests: [],
         focusedStopId: null,
         dispatchFeed: [
-            { id: 1, from: 'base', time: '05:45 AM', text: 'Good morning! Please enforce RA 9003 "No Segregation, No Collection" and weigh in at Lurugan SLF Cell 2.' }
+            { id: 1, from: 'base', time: '05:45 AM', text: 'Good morning! Please enforce RA 9003 "No Segregation, No Collection" and log your dumping at Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo).' }
         ],
 
         // Verified PhilAtlas / OpenStreetMap GIS coordinates for all 31 Valencia City Barangays
@@ -1002,7 +1160,7 @@ function driverConsole() {
                     from: 'driver',
                     time: stop.done_at,
                     text: stop.is_landfill
-                        ? `Tipped & weighed at Lurugan SLF (${this.collectedTons.toFixed(1)}t total).`
+                        ? `Dumped at Valencia City Sanitary Landfill — Purok 4, Brgy. Barobo (${this.collectedTons.toFixed(1)}t total).`
                         : `Completed collection at Brgy. ${stop.barangay} — ${stop.checkpoint}.`
                 });
 

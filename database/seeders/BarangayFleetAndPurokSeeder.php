@@ -3,10 +3,13 @@
 namespace Database\Seeders;
 
 use App\Models\Barangay;
+use App\Models\DisposalTrip;
+use App\Models\EcoAide;
 use App\Models\PurokSchedule;
 use App\Models\Truck;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class BarangayFleetAndPurokSeeder extends Seeder
 {
@@ -38,7 +41,7 @@ class BarangayFleetAndPurokSeeder extends Seeder
             'colonia'       => ['num' => '22', 'puroks' => 9,  'plate' => 'SAB-1022', 'driver' => 'Bongbong Ledesma',    'phone' => '0917-882-4022', 'stream' => 'Segregated Mixed'],
             'nabag-o'       => ['num' => '23', 'puroks' => 8,  'plate' => 'SAB-1023', 'driver' => 'Arturo Gumapac',      'phone' => '0917-882-4023', 'stream' => 'Segregated Mixed'],
             'san-carlos'    => ['num' => '24', 'puroks' => 8,  'plate' => 'SAB-1024', 'driver' => 'Jovenal Pineda',      'phone' => '0917-882-4024', 'stream' => 'Biodegradable & Residual'],
-            'lurugan'       => ['num' => '25', 'puroks' => 12, 'plate' => 'SAB-1025', 'driver' => 'Arnel Mendoza',       'phone' => '0917-882-4025', 'stream' => 'Biodegradable & Landfill'],
+            'lurugan'       => ['num' => '25', 'puroks' => 12, 'plate' => 'SAB-1025', 'driver' => 'Arnel Mendoza',       'phone' => '0917-882-4025', 'stream' => 'Biodegradable & Residual'],
             'barobo'        => ['num' => '26', 'puroks' => 8,  'plate' => 'SAB-1026', 'driver' => 'Crisanto Bual',       'phone' => '0917-882-4026', 'stream' => 'Segregated Mixed'],
             'tugaya'        => ['num' => '27', 'puroks' => 7,  'plate' => 'SAB-1027', 'driver' => 'Junrey Alforque',     'phone' => '0917-882-4027', 'stream' => 'Segregated Mixed'],
             'guinoyoran'    => ['num' => '28', 'puroks' => 12, 'plate' => 'SAB-1028', 'driver' => 'Ferdinand Tagupa',    'phone' => '0917-882-4028', 'stream' => 'Biodegradable & Residual'],
@@ -181,7 +184,7 @@ class BarangayFleetAndPurokSeeder extends Seeder
                     'fill_percent' => 35 + (($idx * 13) % 52),
                     'speed' => 16 + (($idx * 5) % 18),
                     'fuel' => 68 + (($idx * 7) % 28),
-                    'status' => ($idx % 7 === 6) ? 'At MRF' : 'En Route',
+                    'status' => ($idx % 7 === 6) ? 'At Barobo SLF' : 'En Route',
                     'current_location' => $locationLabel,
                     'lat' => $truckLat,
                     'lng' => $truckLng,
@@ -189,12 +192,103 @@ class BarangayFleetAndPurokSeeder extends Seeder
                     'gps_updated_at' => now(),
                 ]
             );
+
+            // 4. Create / Update Dedicated Barangay LGU Portal Account ({slug}@valencia.gov.ph)
+            User::firstOrCreate(
+                ['email' => $b->slug . '@valencia.gov.ph'],
+                [
+                    'name' => $b->officer . ' — Brgy. ' . $b->name,
+                    'password' => Hash::make('password123'),
+                    'role' => 'barangay_lgu',
+                    'barangay_slug' => $b->slug,
+                    'truck_code' => null,
+                    'phone' => $b->contact,
+                    'is_active' => true,
+                ]
+            );
+
+            // 5. Create / Update Dedicated Barangay Driver Account (driver.{slug}@valencia.gov.ph)
+            User::firstOrCreate(
+                ['email' => 'driver.' . $b->slug . '@valencia.gov.ph'],
+                [
+                    'name' => $cfg['driver'] . ' (' . $truckName . ')',
+                    'password' => Hash::make('password123'),
+                    'role' => 'driver',
+                    'barangay_slug' => $b->slug,
+                    'truck_code' => $truckCode,
+                    'phone' => $cfg['phone'],
+                    'is_active' => true,
+                ]
+            );
+
+            // 6. Seed default Barangay Collection Crew (Eco-Aides / Palero) if none exist yet
+            if (EcoAide::where('barangay_slug', $b->slug)->count() === 0) {
+                EcoAide::create(['barangay_slug' => $b->slug, 'name' => 'Palero Crew 1 — Brgy. ' . $b->name, 'role' => 'Truck Helper (Palero)', 'area' => 'Assigned Route Puroks', 'contact' => $b->contact, 'on_duty' => true]);
+                EcoAide::create(['barangay_slug' => $b->slug, 'name' => 'Palero Crew 2 — Brgy. ' . $b->name, 'role' => 'Truck Helper (Palero)', 'area' => 'Assigned Route Puroks', 'contact' => $b->contact, 'on_duty' => true]);
+                EcoAide::create(['barangay_slug' => $b->slug, 'name' => $b->officer, 'role' => 'Barangay SWMO Coordinator', 'area' => 'Whole Barangay', 'contact' => $b->contact, 'on_duty' => true]);
+            }
         }
 
-        // Update default demo Driver account to Brgy. Poblacion's dedicated truck
+        // Keep legacy demo shortcut accounts synced to Brgy. Poblacion & active
+        User::where('email', 'admin@valencia.gov.ph')->update(['is_active' => true, 'phone' => '0917-882-2367']);
+        User::where('email', 'barangay@valencia.gov.ph')->update(['barangay_slug' => 'poblacion', 'is_active' => true, 'phone' => '0917-882-1001']);
         User::where('email', 'driver@valencia.gov.ph')->update([
             'name' => 'Edgar Montemayor (Brgy. Poblacion Truck-01)',
+            'barangay_slug' => 'poblacion',
             'truck_code' => 'truck-poblacion',
+            'phone' => '0917-882-4001',
+            'is_active' => true,
         ]);
+
+        // 7. Seed initial Barobo Sanitary Landfill Disposal Trip Logs if empty
+        if (DisposalTrip::count() === 0) {
+            $seedTrips = [
+                [
+                    'code' => 'SLF-2026-101',
+                    'barangay_slug' => 'poblacion',
+                    'barangay_name' => 'Poblacion',
+                    'truck_code' => 'truck-poblacion',
+                    'truck_name' => 'Brgy. Poblacion Truck-01',
+                    'plate' => 'SAB-1001',
+                    'driver_name' => 'Edgar Montemayor',
+                    'puroks_collected' => 'Purok 1 (City Proper), Purok 2, Purok 3, Purok 4 (Public Market)',
+                    'puroks_count' => 4,
+                    'est_tons' => 3.8,
+                    'disposal_site' => 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)',
+                    'logged_time' => '09:15 AM',
+                ],
+                [
+                    'code' => 'SLF-2026-102',
+                    'barangay_slug' => 'bagontaas',
+                    'barangay_name' => 'Bagontaas',
+                    'truck_code' => 'truck-bagontaas',
+                    'truck_name' => 'Brgy. Bagontaas Truck-02',
+                    'plate' => 'SAB-1002',
+                    'driver_name' => 'Danilo Ramos',
+                    'puroks_collected' => 'Purok 1, Purok 2 (Highway Proper), Purok 3',
+                    'puroks_count' => 3,
+                    'est_tons' => 3.1,
+                    'disposal_site' => 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)',
+                    'logged_time' => '09:42 AM',
+                ],
+                [
+                    'code' => 'SLF-2026-103',
+                    'barangay_slug' => 'batangan',
+                    'barangay_name' => 'Batangan',
+                    'truck_code' => 'truck-batangan',
+                    'truck_name' => 'Brgy. Batangan Truck-04',
+                    'plate' => 'SAB-1004',
+                    'driver_name' => 'Noel Cabanilla',
+                    'puroks_collected' => 'Purok 1 / 1A (Highway), Purok 2, Purok 3',
+                    'puroks_count' => 3,
+                    'est_tons' => 2.9,
+                    'disposal_site' => 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)',
+                    'logged_time' => '10:05 AM',
+                ],
+            ];
+            foreach ($seedTrips as $trip) {
+                DisposalTrip::updateOrCreate(['code' => $trip['code']], $trip);
+            }
+        }
     }
 }

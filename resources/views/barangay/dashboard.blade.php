@@ -87,23 +87,15 @@
             </div>
         </div>
 
-        <!-- Barangay Selector & Profile Card in Sidebar -->
+        <!-- Locked Barangay Jurisdiction Profile Card in Sidebar -->
         <div class="p-3 border-b border-slate-200/70 space-y-2">
-            <div class="bg-white rounded-xl border border-slate-200/80 p-2.5 shadow-2xs space-y-2">
+            <div class="bg-white rounded-xl border border-slate-200/80 p-3 shadow-2xs space-y-2">
                 <div class="flex items-center justify-between text-[10px]">
-                    <span class="uppercase font-bold tracking-wider text-slate-400">Jurisdiction</span>
-                    <span class="font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">LGU Node</span>
+                    <span class="uppercase font-bold tracking-wider text-slate-400">Dedicated Portal</span>
+                    <span class="font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Locked LGU</span>
                 </div>
                 
-                <div class="relative">
-                    <select x-model="selectedBarangayId" @change="onBarangayChange()" 
-                            class="w-full appearance-none bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold rounded-lg py-1.5 pl-2.5 pr-7 focus:outline-hidden focus:ring-1 focus:ring-emerald-500 transition cursor-pointer">
-                        <template x-for="b in barangaysList" :key="b.id">
-                            <option :value="b.id" x-text="b.name"></option>
-                        </template>
-                    </select>
-                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-2.5 pointer-events-none"></i>
-                </div>
+                <div class="font-heading font-extrabold text-sm text-slate-900 leading-tight" x-text="'Barangay ' + currentBarangay.name"></div>
 
                 <!-- Barangay Officer Mini Badge -->
                 <div class="pt-1.5 border-t border-slate-100 text-[11px] space-y-0.5">
@@ -117,7 +109,7 @@
             </div>
         </div>
 
-        <!-- Navigation Links -->
+        <!-- Navigation Links (4 Clean Operational Tabs — No MRF Clutter) -->
         <nav class="p-3 space-y-1.5 flex-1 custom-scrollbar overflow-y-auto text-xs">
             
             <!-- Nav 1: Truck Arrival Radar -->
@@ -126,66 +118,59 @@
                     class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-all">
                 <div class="flex items-center gap-2.5">
                     <i data-lucide="radar" class="w-4 h-4" :class="activeTab === 'radar' ? 'text-emerald-600' : 'text-slate-400'"></i>
-                    <span>Arrival Radar</span>
+                    <span>Live Truck Radar</span>
                 </div>
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
             </button>
 
-            <!-- Nav 2: Purok Collection Checklist -->
+            <!-- Nav 2: Purok Schedule & Checklist -->
             <button @click="switchTab('purok')" 
                     :class="activeTab === 'purok' ? 'bg-white text-slate-900 font-bold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium border border-transparent'" 
                     class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-all">
                 <div class="flex items-center gap-2.5">
-                    <i data-lucide="clipboard-check" class="w-4 h-4" :class="activeTab === 'purok' ? 'text-emerald-600' : 'text-slate-400'"></i>
-                    <span>Purok Checklist</span>
+                    <i data-lucide="calendar-check" class="w-4 h-4" :class="activeTab === 'purok' ? 'text-emerald-600' : 'text-slate-400'"></i>
+                    <span>Purok Schedule</span>
                 </div>
-                <span class="text-[10px] text-slate-400 font-mono" x-text="puroksCompletedCount + '/' + purokList.length"></span>
+                <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold" x-text="todayScheduledPuroks.length + ' Today'"></span>
             </button>
 
-            <!-- Nav 3: Barangay MRF & Storage -->
-            <button @click="switchTab('mrf')" 
-                    :class="activeTab === 'mrf' ? 'bg-white text-slate-900 font-bold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium border border-transparent'" 
-                    class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-all">
-                <div class="flex items-center gap-2.5">
-                    <i data-lucide="recycle" class="w-4 h-4" :class="activeTab === 'mrf' ? 'text-emerald-600' : 'text-slate-400'"></i>
-                    <span>Barangay MRF</span>
-                </div>
-                <span class="text-[10px] font-bold" :class="currentBarangay.mrf_cap > 75 ? 'text-rose-600' : 'text-slate-400'" x-text="currentBarangay.mrf_cap + '%'"></span>
-            </button>
-
-            <!-- Nav 4: Citizen Reports Queue -->
+            <!-- Nav 3: Citizen Reports & Local Notices -->
             <button @click="switchTab('complaints')" 
                     :class="activeTab === 'complaints' ? 'bg-white text-slate-900 font-bold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium border border-transparent'" 
                     class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-all">
                 <div class="flex items-center gap-2.5">
                     <i data-lucide="inbox" class="w-4 h-4" :class="activeTab === 'complaints' ? 'text-emerald-600' : 'text-slate-400'"></i>
-                    <span>Citizen Reports</span>
+                    <span>Reports &amp; Notices</span>
                 </div>
                 <span x-show="localComplaints.length > 0" class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800" x-text="localComplaints.length"></span>
             </button>
 
-            <!-- Nav 5: Eco-Aides & Waste Crew -->
+            <!-- Nav 4: Barangay Drivers & Collection Crew -->
             <button @click="switchTab('team')" 
                     :class="activeTab === 'team' ? 'bg-white text-slate-900 font-bold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium border border-transparent'" 
                     class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-all">
                 <div class="flex items-center gap-2.5">
                     <i data-lucide="users" class="w-4 h-4" :class="activeTab === 'team' ? 'text-emerald-600' : 'text-slate-400'"></i>
-                    <span>Eco-Aides</span>
+                    <span>Drivers &amp; Crew</span>
                 </div>
-                <span class="text-[10px] text-slate-400">4 Crew</span>
+                <span class="text-[10px] text-slate-400" x-text="barangayDrivers.length + ' Drv'"></span>
             </button>
 
         </nav>
 
-        <!-- Sidebar Footer: Actions & Portal Switchers -->
+        <!-- Sidebar Footer: Actions & Account Security -->
         <div class="p-3 border-t border-slate-200/70 space-y-1 text-xs bg-white/40">
             <button @click="openHotlineModal = true" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/70 font-semibold transition-colors">
                 <i data-lucide="phone-call" class="w-3.5 h-3.5 text-emerald-600"></i>
-                <span>Radio Dispatch</span>
+                <span>CENRO Hotline</span>
+            </button>
+            <button @click="openPasswordModal = true" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white transition-colors">
+                <i data-lucide="key-round" class="w-3.5 h-3.5 text-slate-400"></i>
+                <span>Change Password</span>
             </button>
             <button @click="openAuditModal = true" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white transition-colors">
                 <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-400"></i>
-                <span>Print BSWMC Log</span>
+                <span>Print Daily Log</span>
             </button>
             <a href="{{ route('landing') }}" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-white transition-colors">
                 <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400"></i>
@@ -272,37 +257,34 @@
                     <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 shrink-0">RA 9003</span>
                 </div>
 
-                <!-- Card 2: Today's Puroks Progress -->
-                <div @click="switchTab('purok')" 
+                <!-- Card 2: Today's Scheduled Puroks Progress -->
+                <div @click="switchTab('purok'); purokDayFilter = effectiveTodayDay" 
+                     class="morph-card px-4 py-2.5 rounded-xl bg-emerald-50/70 border border-emerald-300 shadow-2xs hover:border-emerald-400 cursor-pointer flex items-center justify-between">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                            <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider truncate" x-text="effectiveTodayDay + ' Puroks'">Today's Puroks</div>
+                            <div class="text-sm font-bold text-slate-900 mt-0.5"><span x-text="todayCollectedCount"></span> / <span x-text="todayScheduledPuroks.length"></span> Collected</div>
+                        </div>
+                    </div>
+                    <span class="text-[10px] text-white font-bold bg-emerald-600 px-2 py-0.5 rounded-md shrink-0">TODAY</span>
+                </div>
+
+                <!-- Card 3: Direct Disposal Site (Barobo SLF) -->
+                <div @click="switchTab('radar')" 
                      class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="w-8 h-8 rounded-lg bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
-                            <i data-lucide="check-circle" class="w-4 h-4"></i>
+                            <i data-lucide="truck" class="w-4 h-4"></i>
                         </div>
                         <div class="min-w-0">
-                            <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">Today's Puroks</div>
-                            <div class="text-sm font-bold text-slate-900 mt-0.5"><span x-text="puroksCompletedCount"></span> / <span x-text="purokList.length"></span> Done</div>
+                            <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">Disposal Facility</div>
+                            <div class="text-xs font-bold text-slate-900 mt-0.5 truncate">Barobo SLF (Purok 4)</div>
                         </div>
                     </div>
-                    <span class="text-[10px] text-slate-500 font-semibold bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200 shrink-0" x-text="Math.round((puroksCompletedCount / (purokList.length || 1)) * 100) + '%'"></span>
-                </div>
-
-                <!-- Card 3: Local MRF Capacity -->
-                <div @click="switchTab('mrf')" 
-                     class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-8 h-8 rounded-lg bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                            <i data-lucide="package" class="w-4 h-4"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">MRF Storage</div>
-                            <div class="text-sm font-bold text-slate-900 mt-0.5" x-text="currentBarangay.mrf_cap + '%'">49%</div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <span class="w-2 h-2 rounded-full" :class="currentBarangay.mrf_cap > 80 ? 'bg-rose-500' : (currentBarangay.mrf_cap > 60 ? 'bg-amber-500' : 'bg-emerald-500')"></span>
-                        <span class="text-[10px] font-semibold text-slate-500" x-text="currentBarangay.mrf_cap > 75 ? 'Near Full' : 'Normal'"></span>
-                    </div>
+                    <span class="text-[10px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200 shrink-0">Direct Tip</span>
                 </div>
 
                 <!-- Card 4: Local Citizen Complaints -->
@@ -332,6 +314,31 @@
             <!-- TAB 1: TRUCK ARRIVAL RADAR                           -->
             <!-- ==================================================== -->
             <section x-show="activeTab === 'radar'" class="panel-morph-enter space-y-4">
+
+                <!-- HIGHLIGHTED TODAY'S SCHEDULED PUROKS SPOTLIGHT BANNER -->
+                <div class="p-4 rounded-xl bg-gradient-to-r from-emerald-50 to-sky-50 border border-emerald-200/90 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider">Scheduled Today</span>
+                            <span class="text-xs font-extrabold text-slate-900" x-text="effectiveTodayDay + ' Collection — Brgy. ' + currentBarangay.name"></span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            <template x-for="p in todayScheduledPuroks" :key="p.id">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border shadow-2xs"
+                                      :class="p.collected ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-900 border-emerald-300'">
+                                    <span x-text="p.name"></span>
+                                    <span x-show="p.collected">✓</span>
+                                </span>
+                            </template>
+                            <span x-show="todayScheduledPuroks.length === 0" class="text-xs text-slate-500 italic">No puroks scheduled today.</span>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="text-[10px] font-semibold text-slate-500">Final Disposal Destination</div>
+                        <div class="text-xs font-bold text-slate-900">Valencia City Sanitary Landfill</div>
+                        <div class="text-[10px] text-emerald-700 font-semibold">Purok 4, Brgy. Barobo</div>
+                    </div>
+                </div>
                 
                 <!-- 2-Column Grid: Radar Mini Map + Assigned Truck Profile -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -594,10 +601,14 @@
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 <template x-for="purok in filteredPurokList" :key="purok.id">
-                                    <tr class="hover:bg-slate-50/80 transition-colors">
+                                    <tr class="transition-colors"
+                                        :class="purok.collection_day === effectiveTodayDay ? 'bg-emerald-50/70 hover:bg-emerald-50 border-l-4 border-l-emerald-500' : 'hover:bg-slate-50/80'">
                                         <!-- Purok Name -->
                                         <td class="py-3 px-4">
-                                            <div class="font-bold text-slate-900" x-text="purok.name">Purok 1</div>
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <span class="font-bold text-slate-900" x-text="purok.name">Purok 1</span>
+                                                <span x-show="purok.collection_day === effectiveTodayDay" class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold uppercase">TODAY</span>
+                                            </div>
                                             <div class="text-[10px] text-slate-400" x-text="purok.time_window || '06:00 AM – 10:00 AM'"></div>
                                         </td>
 
@@ -756,7 +767,7 @@
                                 </span>
                             </div>
                             <h3 class="font-heading font-bold text-sm text-slate-900 mt-2">Residual Holding Bay</h3>
-                            <p class="text-xs text-slate-500 mt-1">Non-recyclable wrappers, sanitary waste for final disposal at Lurugan Landfill.</p>
+                            <p class="text-xs text-slate-500 mt-1">Non-recyclable wrappers, sanitary waste for final disposal at Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo).</p>
                             
                             <div class="mt-4 space-y-2">
                                 <div class="flex items-center justify-between text-xs">
@@ -918,45 +929,127 @@
             </section>
 
             <!-- ==================================================== -->
-            <!-- TAB 5: BARANGAY ECO-AIDES & WASTE CREW DIRECTORY    -->
+            <!-- TAB 4: BARANGAY DRIVERS & COLLECTION CREW            -->
             <!-- ==================================================== -->
-            <section x-show="activeTab === 'team'" class="panel-morph-enter space-y-4">
-                
-                <div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <h2 class="text-sm font-bold text-slate-900" x-text="'Barangay Solid Waste Committee & Eco-Aides — ' + currentBarangay.name"></h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Roster of Barangay Tanods, pushcart collectors, and MRF caretakers.</p>
+            <section x-show="activeTab === 'team'" class="panel-morph-enter space-y-5">
+
+                <!-- Register & Manage Own Barangay Drivers (Locked to This Barangay's Truck) -->
+                <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900" x-text="'Barangay Garbage Truck Drivers — Brgy. ' + currentBarangay.name"></h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Register, edit, reset password, block, or remove drivers assigned to <strong class="text-slate-700" x-text="assignedTruck.name"></strong>.</p>
+                        </div>
+                        <button @click="showAddDriverForm = !showAddDriverForm" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5">
+                            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                            <span>Register Driver</span>
+                        </button>
+                    </div>
+
+                    <!-- Register New Barangay Driver Form -->
+                    <form x-show="showAddDriverForm" x-cloak @submit.prevent="registerBarangayDriver()" class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Driver Full Name *</label>
+                            <input type="text" x-model="newDriverForm.name" required placeholder="e.g. Noel Cabanilla" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-200">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Driver Login Email *</label>
+                            <input type="email" x-model="newDriverForm.email" required placeholder="driver2.batangan@valencia.gov.ph" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-200">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Mobile Contact No. *</label>
+                            <input type="text" x-model="newDriverForm.phone" required placeholder="0917-xxx-xxxx" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-200">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Temporary Password *</label>
+                            <input type="password" x-model="newDriverForm.password" required minlength="6" placeholder="Min. 6 characters" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-200">
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2">
+                            <button type="button" @click="showAddDriverForm = false" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 font-semibold">Cancel</button>
+                            <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Save &amp; Bind to Truck</button>
+                        </div>
+                    </form>
+
+                    <!-- Barangay Driver List -->
+                    <div class="divide-y divide-slate-100">
+                        <template x-for="drv in barangayDrivers" :key="drv.id">
+                            <div class="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-slate-900" x-text="drv.name"></span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                              :class="drv.is_active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'"
+                                              x-text="drv.is_active ? 'Active' : 'Blocked'"></span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 font-mono mt-0.5" x-text="drv.email + (drv.phone ? ' • ' + drv.phone : '')"></div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button @click="openEditDriverModal(drv)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px]">Edit / Reset Pass</button>
+                                    <button @click="toggleDriverBlock(drv)" class="px-2.5 py-1 rounded-lg font-semibold text-[11px]"
+                                            :class="drv.is_active ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'"
+                                            x-text="drv.is_active ? 'Block' : 'Unblock'"></button>
+                                    <button @click="removeBarangayDriver(drv)" class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold text-[11px]">Remove</button>
+                                </div>
+                            </div>
+                        </template>
+                        <div x-show="barangayDrivers.length === 0" class="py-4 text-center text-xs text-slate-400">No drivers registered yet.</div>
                     </div>
                 </div>
 
-                <!-- Team Cards Grid -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <template x-for="aide in ecoAidesList" :key="aide.id">
-                        <div class="morph-card bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs space-y-3 flex flex-col justify-between">
-                            <div>
-                                <div class="flex items-center justify-between">
-                                    <span class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center font-bold text-xs text-slate-700" x-text="aide.initials"></span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" 
-                                          :class="aide.onDuty ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'" 
-                                          x-text="aide.onDuty ? 'On Duty' : 'Off Duty'"></span>
-                                </div>
-
-                                <div class="mt-2">
-                                    <h3 class="font-bold text-slate-900 text-xs" x-text="aide.name"></h3>
-                                    <p class="text-[11px] text-slate-500" x-text="aide.role"></p>
-                                    <p class="text-xs text-slate-700 mt-1 font-medium" x-text="'Area: ' + aide.area"></p>
-                                    <p class="text-[11px] text-slate-400 font-mono mt-0.5" x-text="aide.contact"></p>
-                                </div>
+                <!-- Post Local Barangay Notice to Residents (Live on / when Resident picks this Barangay!) -->
+                <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900" x-text="'Post Barangay Notice to Residents — Brgy. ' + currentBarangay.name"></h3>
+                        <p class="text-xs text-slate-500">Announcements posted here appear live on the Resident Landing Page when residents view your Barangay.</p>
+                    </div>
+                    <form @submit.prevent="postLocalNotice()" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs">
+                        <input type="text" x-model="localNoticeForm.title" required placeholder="e.g. Heavy Rain Delay in Purok 4" class="sm:col-span-4 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">
+                        <input type="text" x-model="localNoticeForm.message" required placeholder="Message to residents (e.g. Truck will arrive 30 mins late)..." class="sm:col-span-6 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">
+                        <button type="submit" class="sm:col-span-2 py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">Post Notice</button>
+                    </form>
+                    <div x-show="ownBarangayNotices.length > 0" class="space-y-1.5 pt-2">
+                        <template x-for="n in ownBarangayNotices" :key="n.id">
+                            <div class="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0 truncate"><strong x-text="n.title"></strong> — <span x-text="n.message"></span></div>
+                                <button @click="endLocalNotice(n.id)" class="text-[11px] font-bold text-amber-800 hover:underline shrink-0">End</button>
                             </div>
+                        </template>
+                    </div>
+                </div>
 
-                            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-                                <span class="text-[11px] text-slate-500" x-text="aide.trikeId ? 'Trike: ' + aide.trikeId : 'MRF Caretaker'"></span>
-                                <button @click="toggleAideDuty(aide)" class="text-[11px] font-semibold text-sky-600 hover:underline">
-                                    <span x-text="aide.onDuty ? 'Set Off' : 'Set Active'"></span>
-                                </button>
-                            </div>
+                <!-- Persistent Collection Crew / Palero Roster -->
+                <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Collection Crew &amp; Palero Roster (Database Synced)</h3>
+                            <p class="text-xs text-slate-500">Manage truck helpers and SWMO coordinators assigned to Brgy. <span x-text="currentBarangay.name"></span>.</p>
                         </div>
-                    </template>
+                        <form @submit.prevent="addCrewMember()" class="flex flex-wrap items-center gap-2 text-xs">
+                            <input type="text" x-model="newCrewName" required placeholder="Add crew member name..." class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">+ Add Crew</button>
+                        </form>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <template x-for="aide in ecoAidesList" :key="aide.id">
+                            <div class="morph-card bg-slate-50/70 rounded-xl border border-slate-200/90 p-3.5 space-y-2 flex flex-col justify-between">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <h4 class="font-bold text-slate-900 text-xs" x-text="aide.name"></h4>
+                                        <p class="text-[11px] text-slate-500" x-text="aide.role"></p>
+                                        <p class="text-[10px] text-slate-400 font-mono mt-0.5" x-text="aide.contact || currentBarangay.contact"></p>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0" 
+                                          :class="aide.on_duty ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-200 text-slate-600'" 
+                                          x-text="aide.on_duty ? 'On Duty' : 'Off Duty'"></span>
+                                </div>
+                                <div class="pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
+                                    <button @click="toggleAideDuty(aide)" class="font-semibold text-sky-600 hover:underline" x-text="aide.on_duty ? 'Set Off Duty' : 'Set On Duty'"></button>
+                                    <button @click="removeCrewMember(aide)" class="font-semibold text-rose-600 hover:underline">Remove</button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
                 </div>
 
             </section>
@@ -993,7 +1086,7 @@
             <div>
                 <label class="block font-semibold text-slate-700 mb-1">Waste Stream Type</label>
                 <select x-model="dispatchForm.wasteType" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium focus:ring-1 focus:ring-sky-500">
-                    <option value="Residual Waste (City Landfill)">Residual Waste (For Lurugan Sanitary Landfill)</option>
+                    <option value="Residual Waste (Barobo SLF)">Residual Waste (For Barobo Sanitary Landfill)</option>
                     <option value="Special / Bulky Waste">Special / Bulky Waste (Old furniture, e-waste)</option>
                     <option value="Overfilled Recyclables">Bulk Recyclables (Baled plastic/carton transport)</option>
                 </select>
@@ -1294,6 +1387,72 @@
     </div>
 </div>
 
+<!-- MODAL 6: CHANGE OWN PASSWORD -->
+<div x-show="openPasswordModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs" x-cloak @click.self="openPasswordModal = false">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900">Change Account Password</h3>
+                <p class="text-[11px] text-slate-500">Update your Barangay LGU login credentials</p>
+            </div>
+            <button @click="openPasswordModal = false" class="text-slate-400 hover:text-slate-600 p-1">&times;</button>
+        </div>
+        <form @submit.prevent="submitPasswordChange()" class="space-y-3 text-xs">
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Current Password</label>
+                <input type="password" x-model="passwordForm.current_password" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">New Password (min 6 chars)</label>
+                <input type="password" x-model="passwordForm.new_password" required minlength="6" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Confirm New Password</label>
+                <input type="password" x-model="passwordForm.new_password_confirmation" required minlength="6" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" @click="openPasswordModal = false" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 font-semibold">Cancel</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Update Password</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 7: EDIT BARANGAY DRIVER / RESET PASSWORD -->
+<div x-show="editingDriver" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs" x-cloak @click.self="editingDriver = null">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4" x-show="editingDriver">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900">Edit Barangay Driver Account</h3>
+                <p class="text-[11px] text-slate-500" x-text="'Assigned to ' + assignedTruck.name"></p>
+            </div>
+            <button @click="editingDriver = null" class="text-slate-400 hover:text-slate-600 p-1">&times;</button>
+        </div>
+        <form @submit.prevent="saveEditedDriver()" class="space-y-3 text-xs">
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Full Name</label>
+                <input type="text" x-model="editDriverForm.name" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Email</label>
+                <input type="email" x-model="editDriverForm.email" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Mobile Contact No.</label>
+                <input type="text" x-model="editDriverForm.phone" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Reset Password (leave blank to keep current)</label>
+                <input type="password" x-model="editDriverForm.password" minlength="6" placeholder="Optional new password..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" @click="editingDriver = null" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 font-semibold">Cancel</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- SLEEK TOAST NOTIFICATION -->
 <div x-show="toastMessage" x-transition
      class="fixed bottom-5 right-5 z-50 max-w-sm px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl border border-slate-700 flex items-center gap-2 no-print" x-cloak>
@@ -1309,7 +1468,7 @@ function barangayPortal() {
     return {
         activeTab: 'radar',
         currentTime: '',
-        selectedBarangayId: 'poblacion',
+        selectedBarangayId: @json($defaultBarangay['id'] ?? 'poblacion'),
         currentBarangay: {},
         isSatellite: false,
         isRefreshingRadar: false,
@@ -1318,6 +1477,15 @@ function barangayPortal() {
         openAuditModal: false,
         openHotlineModal: false,
         openCallDriverModal: false,
+        openPasswordModal: false,
+        passwordForm: { current_password: '', new_password: '', new_password_confirmation: '' },
+        showAddDriverForm: false,
+        barangayDrivers: [],
+        newDriverForm: { name: '', email: '', phone: '', password: '' },
+        editingDriver: null,
+        editDriverForm: { id: null, name: '', email: '', phone: '', password: '' },
+        localNoticeForm: { title: '', message: '' },
+        newCrewName: '',
         driverRadioInput: '',
         driverRadioThread: [],
         mobileSidebarOpen: false,
@@ -1401,24 +1569,41 @@ function barangayPortal() {
             description: ''
         },
 
-        // Eco-Aides Directory
-        ecoAidesList: [],
+        // Eco-Aides / Collection Crew Directory (Loaded live from DB)
+        ecoAidesList: @json($crewList ?? []),
+
+        get effectiveTodayDay() {
+            return this.weekDays.includes(this.todayDay) ? this.todayDay : 'Monday';
+        },
+
+        get todayScheduledPuroks() {
+            return this.purokList.filter(p => p.collection_day === this.effectiveTodayDay);
+        },
+
+        get todayCollectedCount() {
+            return this.todayScheduledPuroks.filter(p => p.collected).length;
+        },
+
+        get ownBarangayNotices() {
+            return (this.activeAdvisories || []).filter(a => a.barangay_slug === this.currentBarangay.id);
+        },
 
         initApp() {
             this.updateClock();
             setInterval(() => this.updateClock(), 1000);
 
-            // Select initial barangay
-            this.currentBarangay = this.barangaysList.find(b => b.id === this.selectedBarangayId) || this.barangaysList[0];
+            // Strictly locked to authenticated Barangay
+            this.currentBarangay = this.barangaysList[0] || {};
+            this.selectedBarangayId = this.currentBarangay.id;
             this.dispatchForm.requestedBy = this.currentBarangay.officer;
-            this.dispatchForm.pickupLocation = 'Barangay ' + this.currentBarangay.name + ' MRF Compound';
+            this.dispatchForm.pickupLocation = 'Brgy. ' + this.currentBarangay.name + ' Pickup Point';
             this.syncAssignedTruck();
 
             this.generatePuroks();
-            this.generateEcoAides();
             this.syncLocalComplaints();
             this.syncHaulingRequests();
             this.syncServerState();
+            this.loadBarangayDrivers();
 
             window.addEventListener('storage', (e) => {
                 if (e.key === 'valencia_citizen_tickets') {
@@ -1954,6 +2139,173 @@ function barangayPortal() {
             this.showToast(`${aide.name} set to ${aide.onDuty ? 'On Duty' : 'Off Duty'}.`);
         },
 
+        async loadBarangayDrivers() {
+            try {
+                const res = await fetch('/api/users', { headers: { 'Accept': 'application/json' } });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data.users)) this.barangayDrivers = data.users;
+                }
+            } catch (e) {}
+        },
+
+        async registerBarangayDriver() {
+            try {
+                const res = await fetch('/api/users', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        name: this.newDriverForm.name,
+                        email: this.newDriverForm.email,
+                        phone: this.newDriverForm.phone,
+                        password: this.newDriverForm.password,
+                        role: 'driver',
+                        barangay_slug: this.currentBarangay.id
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) { this.showToast(data.message || 'Could not register driver.'); return; }
+                this.barangayDrivers.unshift(data.user);
+                this.assignedTruck.driver = data.user.name;
+                if (data.user.phone) this.assignedTruck.phone = data.user.phone;
+                this.newDriverForm = { name: '', email: '', phone: '', password: '' };
+                this.showAddDriverForm = false;
+                this.showToast(`Driver ${data.user.name} registered & bound to ${this.assignedTruck.name}!`);
+            } catch (e) { this.showToast('Network error.'); }
+        },
+
+        openEditDriverModal(drv) {
+            this.editingDriver = drv;
+            this.editDriverForm = { id: drv.id, name: drv.name, email: drv.email, phone: drv.phone || '', password: '' };
+        },
+
+        async saveEditedDriver() {
+            const payload = {
+                name: this.editDriverForm.name,
+                email: this.editDriverForm.email,
+                phone: this.editDriverForm.phone
+            };
+            if (this.editDriverForm.password) payload.password = this.editDriverForm.password;
+            try {
+                const res = await fetch('/api/users/' + this.editDriverForm.id, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) { this.showToast(data.message || 'Update failed.'); return; }
+                const idx = this.barangayDrivers.findIndex(d => d.id === data.user.id);
+                if (idx >= 0) this.barangayDrivers[idx] = data.user;
+                this.assignedTruck.driver = data.user.name;
+                if (data.user.phone) this.assignedTruck.phone = data.user.phone;
+                this.editingDriver = null;
+                this.showToast(`Updated driver account ${data.user.name}.`);
+            } catch (e) {}
+        },
+
+        async toggleDriverBlock(drv) {
+            const nextState = !drv.is_active;
+            try {
+                const res = await fetch('/api/users/' + drv.id, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ is_active: nextState })
+                });
+                const data = await res.json();
+                if (res.ok && data.user) {
+                    drv.is_active = data.user.is_active;
+                    this.showToast(`Driver ${drv.name} is now ${drv.is_active ? 'Active' : 'Blocked'}.`);
+                }
+            } catch (e) {}
+        },
+
+        async removeBarangayDriver(drv) {
+            try {
+                const res = await fetch('/api/users/' + drv.id, { method: 'DELETE', headers: { 'Accept': 'application/json' } });
+                if (res.ok) {
+                    this.barangayDrivers = this.barangayDrivers.filter(d => d.id !== drv.id);
+                    this.showToast(`Removed driver ${drv.email}.`);
+                }
+            } catch (e) {}
+        },
+
+        async postLocalNotice() {
+            if (!this.localNoticeForm.title || !this.localNoticeForm.message) return;
+            try {
+                const res = await fetch('/api/advisories', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        title: this.localNoticeForm.title.trim(),
+                        message: this.localNoticeForm.message.trim(),
+                        severity: 'info',
+                        barangay_slug: this.currentBarangay.id
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.advisory) {
+                    this.activeAdvisories.unshift(data.advisory);
+                    this.localNoticeForm = { title: '', message: '' };
+                    this.showToast(`Local notice posted live for Brgy. ${this.currentBarangay.name} residents!`);
+                }
+            } catch (e) {}
+        },
+
+        async endLocalNotice(id) {
+            this.activeAdvisories = this.activeAdvisories.filter(a => a.id !== id);
+            fetch('/api/advisories/' + id, { method: 'DELETE', headers: { 'Accept': 'application/json' } }).catch(() => {});
+            this.showToast('Barangay notice ended.');
+        },
+
+        async addCrewMember() {
+            const name = (this.newCrewName || '').trim();
+            if (!name) return;
+            try {
+                const res = await fetch('/api/crew', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ name, barangay_slug: this.currentBarangay.id, contact: this.currentBarangay.contact })
+                });
+                const data = await res.json();
+                if (res.ok && data.member) {
+                    this.ecoAidesList.push(data.member);
+                    this.newCrewName = '';
+                    this.showToast(`Added ${data.member.name} to collection crew.`);
+                }
+            } catch (e) {}
+        },
+
+        async toggleAideDuty(aide) {
+            aide.on_duty = !aide.on_duty;
+            fetch('/api/crew/' + aide.id, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ on_duty: !!aide.on_duty })
+            }).catch(() => {});
+            this.showToast(`${aide.name} set to ${aide.on_duty ? 'On Duty' : 'Off Duty'}.`);
+        },
+
+        async removeCrewMember(aide) {
+            fetch('/api/crew/' + aide.id, { method: 'DELETE', headers: { 'Accept': 'application/json' } }).catch(() => {});
+            this.ecoAidesList = this.ecoAidesList.filter(a => a.id !== aide.id);
+            this.showToast(`Removed ${aide.name}.`);
+        },
+
+        async submitPasswordChange() {
+            try {
+                const res = await fetch('/api/account/password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(this.passwordForm)
+                });
+                const data = await res.json();
+                if (!res.ok) { this.showToast(data.message || 'Password update failed.'); return; }
+                this.passwordForm = { current_password: '', new_password: '', new_password_confirmation: '' };
+                this.openPasswordModal = false;
+                this.showToast(data.message || 'Password updated!');
+            } catch (e) { this.showToast('Network error.'); }
+        },
+
         copyDriverPhone() {
             const num = this.assignedTruck.phone || '0917-882-4001';
             if (navigator.clipboard) {
@@ -2117,30 +2469,28 @@ function barangayPortal() {
 
             const count = this.purokList.length;
             this.purokList.forEach((p, index) => {
-                const angle = (index / count) * 2 * Math.PI;
-                // Keep Purok pins tightly clustered within ~200m-380m of the true barangay center
-                const dist = 0.0018 + (index % 3) * 0.0007;
-                const pLat = bLat + Math.sin(angle) * dist;
-                const pLng = bLng + Math.cos(angle) * dist * 1.15;
-                p.lat = pLat;
-                p.lng = pLng;
+                const pLat = p.lat || (bLat + Math.sin((index / Math.max(1, count)) * 2 * Math.PI) * 0.0022);
+                const pLng = p.lng || (bLng + Math.cos((index / Math.max(1, count)) * 2 * Math.PI) * 0.0025);
+                const isToday = p.collection_day === this.effectiveTodayDay;
 
-                const bgCol = p.collected ? '#10b981' : '#f59e0b';
+                const bgCol = isToday ? (p.collected ? '#059669' : '#0284c7') : '#94a3b8';
+                const size = isToday ? 26 : 18;
+                const label = isToday ? (p.collected ? '✓' : '★') : (index + 1);
                 const pIcon = L.divIcon({
                     className: 'custom-purok-icon',
-                    html: `<div style="background-color: ${bgCol}; color: white; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.25);">${index + 1}</div>`,
-                    iconSize: [22, 22],
-                    iconAnchor: [11, 11]
+                    html: `<div style="background-color: ${bgCol}; color: white; width: ${size}px; height: ${size}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: ${isToday ? 11 : 9}px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); opacity: ${isToday ? 1 : 0.7};">${label}</div>`,
+                    iconSize: [size, size],
+                    iconAnchor: [size / 2, size / 2]
                 });
 
                 const marker = L.marker([pLat, pLng], { icon: pIcon }).addTo(this.radarMap);
                 marker.bindPopup(`
-                    <div style="font-family: inherit; font-size: 12px; color: #0f172a; min-width: 160px;">
-                        <strong style="font-size: 13px;">${p.name} — Brgy. ${this.currentBarangay.name}</strong><br>
-                        <span style="font-size: 11px; color: #64748b;">Leader: ${p.leader}</span><br>
-                        <span style="font-size: 11px; color: #64748b;">Compliance: <strong>${p.compliance}%</strong></span><br>
+                    <div style="font-family: inherit; font-size: 12px; color: #0f172a; min-width: 175px;">
+                        ${isToday ? '<span style="background:#059669;color:white;padding:1px 6px;border-radius:4px;font-size:9px;font-weight:700;">SCHEDULED TODAY</span><br>' : ''}
+                        <strong style="font-size: 13px;">${p.name}</strong><br>
+                        <span style="font-size: 11px; color: #64748b;">Day: <strong>${p.collection_day}</strong> • ${p.time_window || '06:00–10:00 AM'}</span><br>
                         <div style="margin-top: 4px; padding-top: 4px; border-top: 1px solid #e2e8f0; font-size: 11px;">
-                            Status: <strong style="color: ${p.collected ? '#16a34a' : '#d97706'};">${p.collected ? 'Collected (' + (p.collectedTime || 'Done') + ')' : 'In Progress'}</strong>
+                            Status: <strong style="color: ${p.collected ? '#059669' : '#0284c7'};">${p.collected ? 'Collected (' + (p.collectedTime || 'Done') + ')' : (isToday ? 'Scheduled Today' : 'Other Day')}</strong>
                         </div>
                     </div>
                 `);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barangay;
+use App\Models\EcoAide;
 use App\Models\PurokSchedule;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -10,32 +11,34 @@ use Illuminate\View\View;
 class BarangayController extends Controller
 {
     /**
-     * Display the Barangay Solid Waste Management (BSWMC) Portal backed by live database records.
+     * Display the Barangay Solid Waste Management Portal strictly locked
+     * to the authenticated Barangay LGU officer's own Barangay.
      */
     public function index(Request $request): View
     {
-        $barangays = Barangay::orderBy('id')->get()->map(function (Barangay $b) {
-            return [
-                'id' => $b->slug,
-                'name' => $b->name,
-                'cluster' => $b->cluster,
-                'captain' => $b->captain,
-                'officer' => $b->officer,
-                'contact' => $b->contact,
-                'lat' => (float) $b->lat,
-                'lng' => (float) $b->lng,
-                'puroks' => (int) $b->purok_count,
-                'mrf_status' => $b->mrf_status,
-                'mrf_cap' => (int) $b->mrf_capacity,
-                'truck_unit' => $b->truck_unit,
-                'truck_plate' => $b->truck_plate,
-                'driver' => $b->driver_name,
-                'driver_phone' => $b->driver_phone,
-                'approach_road' => $b->approach_road,
-            ];
-        })->values()->all();
+        $slug = $request->user()?->barangay_slug ?: 'poblacion';
+        $b = Barangay::where('slug', $slug)->first() ?? Barangay::orderBy('id')->first();
 
-        $purokSchedules = PurokSchedule::orderBy('barangay_slug')
+        $defaultBarangay = [
+            'id' => $b->slug,
+            'name' => $b->name,
+            'cluster' => $b->cluster,
+            'captain' => $b->captain,
+            'officer' => $b->officer,
+            'contact' => $b->contact,
+            'lat' => (float) $b->lat,
+            'lng' => (float) $b->lng,
+            'puroks' => (int) $b->purok_count,
+            'truck_unit' => $b->truck_unit,
+            'truck_plate' => $b->truck_plate,
+            'driver' => $b->driver_name,
+            'driver_phone' => $b->driver_phone,
+            'approach_road' => $b->approach_road,
+        ];
+
+        $barangays = [$defaultBarangay];
+
+        $purokSchedules = PurokSchedule::where('barangay_slug', $b->slug)
             ->orderBy('sort_order')
             ->get()
             ->map(fn (PurokSchedule $p) => [
@@ -53,12 +56,9 @@ class BarangayController extends Controller
                 'sort_order' => (int) $p->sort_order,
             ])->values()->all();
 
+        $crewList = EcoAide::where('barangay_slug', $b->slug)->orderBy('id')->get();
         $todayDay = now('Asia/Manila')->format('l');
 
-        // Preselect the authenticated officer's barangay if assigned, otherwise Poblacion
-        $preferredSlug = $request->query('barangay') ?? $request->user()?->barangay_slug;
-        $defaultBarangay = collect($barangays)->firstWhere('id', $preferredSlug) ?? ($barangays[0] ?? []);
-
-        return view('barangay.dashboard', compact('barangays', 'defaultBarangay', 'purokSchedules', 'todayDay'));
+        return view('barangay.dashboard', compact('barangays', 'defaultBarangay', 'purokSchedules', 'crewList', 'todayDay'));
     }
 }

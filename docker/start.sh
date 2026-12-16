@@ -36,16 +36,16 @@ if [ "${MIGRATED}" = "1" ]; then
         php artisan db:seed --force
     else
         echo "Database already initialized (${BARANGAY_COUNT} barangays found)."
-        # Upgrade existing DB automatically to 31 dedicated barangay trucks & purok schedules if needed
+        # Upgrade existing DB automatically to 31 Barangay Trucks, 65 Accounts & Barobo SLF Trips if needed
         NEEDS_FLEET_UPGRADE=$(php -r "
         require 'vendor/autoload.php';
         \$app = require 'bootstrap/app.php';
         \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-        echo (App\Models\PurokSchedule::count() === 0 || App\Models\Truck::count() < 31) ? '1' : '0';
+        echo (App\Models\PurokSchedule::count() === 0 || App\Models\Truck::count() < 31 || App\Models\User::count() < 60 || App\Models\DisposalTrip::count() === 0) ? '1' : '0';
         " 2>/dev/null || echo "0")
 
         if [ "${NEEDS_FLEET_UPGRADE}" = "1" ]; then
-            echo "Upgrading existing database to 31 Barangay Trucks & Purok-by-Day Schedules..."
+            echo "Upgrading existing database to 31 Barangay Trucks, 65 Accounts & Barobo SLF Logs..."
             php artisan db:seed --class=BarangayFleetAndPurokSeeder --force
         fi
     fi

@@ -4,12 +4,13 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserRole
 {
     /**
-     * Strictly enforce that the authenticated user matches the portal's required role.
+     * Strictly enforce authentication, active (unblocked) status, and role isolation.
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
@@ -26,7 +27,7 @@ class EnsureUserRole
         $portalLabel = match ($requiredRole) {
             'cenro_admin' => 'CENRO Admin Command Center',
             'barangay_lgu' => 'Barangay LGU Portal',
-            'driver' => 'Compactor Driver Console',
+            'driver' => 'Barangay Driver Console',
             default => 'Portal',
         };
 
@@ -38,6 +39,20 @@ class EnsureUserRole
                 ->with('info', "Please sign in with an authorized account to access the {$portalLabel}.");
         }
 
+        // Immediately kick out accounts blocked/suspended by CENRO Admin or Barangay LGU
+        if ($user->is_active === false) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['message' => 'Your account has been blocked/suspended.'], 403);
+            }
+
+            return redirect()->route('login')
+                ->with('error', 'Your account has been blocked/suspended. Please contact CENRO Admin.');
+        }
+
         if (!empty($roles) && !in_array($user->role, $roles, true)) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json(['message' => 'Forbidden for your account role.'], 403);
@@ -46,7 +61,7 @@ class EnsureUserRole
             $currentRoleLabel = match ($user->role) {
                 'cenro_admin' => 'CENRO Admin',
                 'barangay_lgu' => 'Barangay LGU',
-                'driver' => 'Compactor Driver',
+                'driver' => 'Barangay Driver',
                 default => 'User',
             };
 

@@ -165,16 +165,16 @@
         </div>
     </header>
 
-    <!-- LIVE CENRO PUBLIC ADVISORY BANNER (Broadcasted from /admin) -->
-    <div x-show="activeAdvisories.length > 0 && !dismissedAdvisoryBanner" x-cloak x-transition
+    <!-- LIVE CENRO CITYWIDE PUBLIC ADVISORY BANNER -->
+    <div x-show="citywideAdvisories.length > 0 && !dismissedAdvisoryBanner" x-cloak x-transition
          class="bg-amber-50 border-b border-amber-200 text-amber-950">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3">
             <div class="flex items-start sm:items-center gap-2.5 min-w-0">
                 <span class="px-2 py-0.5 rounded-md bg-amber-600 text-white text-[10px] font-bold uppercase tracking-wider shrink-0">CENRO Advisory</span>
                 <div class="text-xs leading-snug min-w-0">
-                    <strong class="font-bold" x-text="activeAdvisories[0]?.title"></strong>
-                    <span class="text-amber-800 ml-1" x-text="'— ' + (activeAdvisories[0]?.message || '')"></span>
-                    <span class="text-[10px] text-amber-600 font-mono ml-1.5" x-text="activeAdvisories[0]?.time || ''"></span>
+                    <strong class="font-bold" x-text="citywideAdvisories[0]?.title"></strong>
+                    <span class="text-amber-800 ml-1" x-text="'— ' + (citywideAdvisories[0]?.message || '')"></span>
+                    <span class="text-[10px] text-amber-600 font-mono ml-1.5" x-text="citywideAdvisories[0]?.time || ''"></span>
                 </div>
             </div>
             <button @click="dismissedAdvisoryBanner = true" class="text-amber-700 hover:text-amber-950 p-1 rounded-lg hover:bg-amber-100 shrink-0" title="Dismiss advisory">
@@ -497,6 +497,16 @@
                                     </a>
                                 </div>
                             </div>
+                        </div>
+
+                        <!-- Barangay-Specific Local Notice (if posted by this Barangay LGU) -->
+                        <div x-show="focusedBarangayNotices.length > 0" x-cloak class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9px] font-bold uppercase">Barangay Notice</span>
+                                <span class="text-[10px] font-mono text-amber-700" x-text="focusedBarangayNotices[0]?.time"></span>
+                            </div>
+                            <div class="font-bold" x-text="focusedBarangayNotices[0]?.title"></div>
+                            <p class="text-[11px] text-amber-800" x-text="focusedBarangayNotices[0]?.message"></p>
                         </div>
 
                         <!-- Today's Scheduled Puroks for Selected Barangay -->
@@ -1318,6 +1328,16 @@
                 truckMarkers: {},
                 barangayMarkers: {},
                 purokMarkers: [],
+
+                get citywideAdvisories() {
+                    return this.activeAdvisories.filter(a => !a.barangay_slug);
+                },
+
+                get focusedBarangayNotices() {
+                    const slug = this.mapFilterBarangay !== 'ALL' ? this.mapFilterBarangay : this.activeHeroBarangay?.slug;
+                    if (!slug) return [];
+                    return this.activeAdvisories.filter(a => a.barangay_slug === slug);
+                },
 
                 get effectiveTodayDay() {
                     return this.weekDays.includes(this.todayDay) ? this.todayDay : 'Monday';

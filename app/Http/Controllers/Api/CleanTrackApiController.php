@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Advisory;
 use App\Models\Barangay;
 use App\Models\Complaint;
+use App\Models\DisposalTrip;
 use App\Models\DriverHazard;
+use App\Models\EcoAide;
 use App\Models\HaulRequest;
 use App\Models\PurokSchedule;
 use App\Models\RadioMessage;
@@ -35,16 +37,18 @@ class CleanTrackApiController extends Controller
         $haulRequests = HaulRequest::orderByDesc('created_at')->limit(60)->get();
         $hazards = DriverHazard::where('status', 'Active')->orderByDesc('created_at')->limit(40)->get();
         $weighbridgeLogs = WeighbridgeLog::orderByDesc('created_at')->limit(50)->get();
-        $advisories = Advisory::where('is_active', true)->orderByDesc('created_at')->limit(5)->get();
+        $advisories = Advisory::where('is_active', true)->orderByDesc('created_at')->limit(30)->get();
         $radioMessages = RadioMessage::orderByDesc('created_at')->limit(80)->get();
         $violations = Violation::orderByDesc('created_at')->limit(50)->get();
         $puroks = PurokSchedule::orderBy('barangay_slug')->orderBy('sort_order')->get();
+        $disposalTrips = DisposalTrip::orderByDesc('created_at')->limit(80)->get();
 
         return response()->json([
             'server_time' => now()->toIso8601String(),
             'today_day' => now('Asia/Manila')->format('l'),
             'trucks' => $trucks->map(fn (Truck $t) => $this->formatTruck($t))->values(),
             'purok_schedules' => $puroks->map(fn (PurokSchedule $p) => $this->formatPurok($p))->values(),
+            'disposal_trips' => $disposalTrips->map(fn (DisposalTrip $d) => $this->formatDisposalTrip($d))->values(),
             'complaints' => $complaints->map(fn (Complaint $c) => $this->formatComplaint($c))->values(),
             'haul_requests' => $haulRequests->map(fn (HaulRequest $h) => $this->formatHaulRequest($h))->values(),
             'hazards' => $hazards->map(fn (DriverHazard $z) => $this->formatHazard($z))->values(),
@@ -55,6 +59,7 @@ class CleanTrackApiController extends Controller
                 'message' => $a->message,
                 'severity' => $a->severity,
                 'author' => $a->author,
+                'barangay_slug' => $a->barangay_slug,
                 'time' => $a->created_at?->format('M d, h:i A'),
             ])->values(),
             'radio_messages' => $radioMessages->map(fn (RadioMessage $m) => [
@@ -468,7 +473,7 @@ class CleanTrackApiController extends Controller
     }
 
     /**
-     * Broadcast a live public/barangay advisory (CENRO Admin).
+     * Broadcast a live public citywide (CENRO) or barangay-specific (Barangay LGU) advisory.
      */
     public function storeAdvisory(Request $request): JsonResponse
     {
@@ -476,13 +481,20 @@ class CleanTrackApiController extends Controller
             'title' => ['required', 'string', 'max:160'],
             'message' => ['required', 'string', 'max:2000'],
             'severity' => ['nullable', 'string', 'in:info,warning,urgent'],
+            'barangay_slug' => ['nullable', 'string', 'max:64'],
         ]);
+
+        $user = $request->user();
+        $barangaySlug = $user?->role === 'barangay_lgu'
+            ? ($user->barangay_slug ?: 'poblacion')
+            : ($validated['barangay_slug'] ?? null);
 
         $advisory = Advisory::create([
             'title' => $validated['title'],
             'message' => $validated['message'],
             'severity' => $validated['severity'] ?? 'warning',
-            'author' => $request->user()?->name ?? 'Valencia CENRO',
+            'author' => $user?->name ?? 'Valencia CENRO',
+            'barangay_slug' => $barangaySlug,
             'is_active' => true,
         ]);
 
@@ -494,18 +506,110 @@ class CleanTrackApiController extends Controller
                 'message' => $advisory->message,
                 'severity' => $advisory->severity,
                 'author' => $advisory->author,
+                'barangay_slug' => $advisory->barangay_slug,
                 'time' => $advisory->created_at?->format('M d, h:i A'),
             ],
         ], 201);
     }
 
     /**
-     * Dismiss / archive an active public advisory (CENRO Admin).
+     * Dismiss / archive an active public advisory (CENRO Admin or owning Barangay LGU).
      */
-    public function dismissAdvisory(int $id): JsonResponse
+    public function dismissAdvisory(Request $request, int $id): JsonResponse
     {
-        Advisory::where('id', $id)->update(['is_active' => false]);
+        $advisory = Advisory::find($id);
+        if (!$advisory) {
+            return response()->json(['message' => 'Advisory not found.'], 404);
+        }
+
+        $user = $request->user();
+        if ($user?->role === 'barangay_lgu' && $advisory->barangay_slug !== $user->barangay_slug) {
+            return response()->json(['message' => 'You can only end advisories posted by your own Barangay.'], 403);
+        }
+
+        $advisory->is_active = false;
+        $advisory->save();
         return response()->json(['message' => 'Advisory archived.']);
+    }
+
+    /**
+     * Log a real dumping & disposal trip at Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo).
+     */
+    public function storeDisposalTrip(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'truck_code' => ['required', 'string', 'max:64'],
+            'puroks_collected' => ['nullable', 'string', 'max:1000'],
+            'puroks_count' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'est_tons' => ['nullable', 'numeric', 'min:0.1', 'max:25'],
+        ]);
+
+        $truck = Truck::where('code', strtolower($validated['truck_code']))->first();
+        if (!$truck) {
+            return response()->json(['message' => 'Barangay truck not found.'], 404);
+        }
+
+        $code = 'SLF-' . now('Asia/Manila')->format('Y') . '-' . random_int(1000, 9999);
+        while (DisposalTrip::where('code', $code)->exists()) {
+            $code = 'SLF-' . now('Asia/Manila')->format('Y') . '-' . random_int(1000, 9999);
+        }
+
+        $loggedTime = now('Asia/Manila')->format('h:i A');
+        $trip = DisposalTrip::create([
+            'code' => $code,
+            'barangay_slug' => $truck->barangay_slug ?: 'poblacion',
+            'barangay_name' => $truck->barangay_name ?: 'Poblacion',
+            'truck_code' => $truck->code,
+            'truck_name' => $truck->name,
+            'plate' => $truck->plate,
+            'driver_name' => $request->user()?->role === 'driver'
+                ? trim(preg_replace('/\s*\(.*\)$/', '', (string) $request->user()->name))
+                : $truck->driver_name,
+            'puroks_collected' => ($validated['puroks_collected'] ?? null) ?: ('Scheduled Puroks — Brgy. ' . ($truck->barangay_name ?: 'Poblacion')),
+            'puroks_count' => (int) ($validated['puroks_count'] ?? 0),
+            'est_tons' => (float) ($validated['est_tons'] ?? max(1.5, (float) $truck->current_tonnage)),
+            'disposal_site' => 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)',
+            'logged_time' => $loggedTime,
+        ]);
+
+        // Reset truck load & update live position to Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)
+        $truck->fill_percent = 0;
+        $truck->current_tonnage = 0;
+        $truck->speed = 0;
+        $truck->status = 'Shift Completed';
+        $truck->current_location = 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)';
+        $truck->lat = 7.9061;
+        $truck->lng = 125.0325;
+        $truck->next_barangay = 'Dumped at Barobo SLF (' . $loggedTime . ')';
+        $truck->gps_updated_at = now();
+        $truck->save();
+
+        return response()->json([
+            'message' => 'Dumping at Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo) logged!',
+            'trip' => $this->formatDisposalTrip($trip),
+            'truck' => $this->formatTruck($truck),
+        ], 201);
+    }
+
+    /**
+     * Self-service password change for any signed-in staff user (Admin, Barangay LGU, or Driver).
+     */
+    public function changeOwnPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'new_password' => ['required', 'string', 'min:6', 'max:100', 'confirmed'],
+        ]);
+
+        $user = $request->user();
+        if (!$user || !Hash::check($validated['current_password'], $user->password)) {
+            return response()->json(['message' => 'Current password is incorrect.'], 422);
+        }
+
+        $user->password = Hash::make($validated['new_password']);
+        $user->save();
+
+        return response()->json(['message' => 'Your password has been updated securely!']);
     }
 
     /**
@@ -659,58 +763,239 @@ class CleanTrackApiController extends Controller
     }
 
     /**
-     * List staff accounts (CENRO Admin only).
+     * List staff accounts (CENRO Admin gets all; Barangay LGU gets drivers of their own Barangay truck).
      */
-    public function listUsers(): JsonResponse
+    public function listUsers(Request $request): JsonResponse
     {
-        $users = User::orderBy('role')->orderBy('name')->get()->map(fn (User $u) => [
-            'id' => $u->id,
-            'name' => $u->name,
-            'email' => $u->email,
-            'role' => $u->role,
-            'barangay_slug' => $u->barangay_slug,
-            'truck_code' => $u->truck_code,
-            'created_at' => $u->created_at?->format('Y-m-d'),
-        ]);
+        $actor = $request->user();
+        $query = User::orderBy('role')->orderBy('name');
+
+        if ($actor?->role === 'barangay_lgu') {
+            $slug = $actor->barangay_slug ?: 'poblacion';
+            $query->where('role', 'driver')
+                ->where(function ($q) use ($slug) {
+                    $q->where('barangay_slug', $slug)
+                      ->orWhere('truck_code', 'truck-' . $slug);
+                });
+        }
+
+        $users = $query->get()->map(fn (User $u) => $this->formatUser($u))->values();
 
         return response()->json(['users' => $users]);
     }
 
     /**
-     * Create a new role-based staff account (CENRO Admin only).
+     * Create a new staff account (CENRO Admin: any role; Barangay LGU: drivers for own Barangay truck only).
      */
     public function storeUser(Request $request): JsonResponse
     {
+        $actor = $request->user();
+        $isBarangay = $actor?->role === 'barangay_lgu';
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6', 'max:100'],
-            'role' => ['required', 'string', Rule::in(['cenro_admin', 'barangay_lgu', 'driver'])],
+            'role' => ['nullable', 'string', Rule::in(['cenro_admin', 'barangay_lgu', 'driver'])],
             'barangay_slug' => ['nullable', 'string', 'max:64'],
             'truck_code' => ['nullable', 'string', 'max:64'],
+            'phone' => ['nullable', 'string', 'max:40'],
         ]);
+
+        $role = $isBarangay ? 'driver' : ($validated['role'] ?? 'driver');
+        $barangaySlug = $isBarangay
+            ? ($actor->barangay_slug ?: 'poblacion')
+            : (($role === 'barangay_lgu' || $role === 'driver') ? ($validated['barangay_slug'] ?? null) : null);
+
+        $truckCode = null;
+        if ($role === 'driver') {
+            if ($isBarangay) {
+                $truckCode = 'truck-' . $barangaySlug;
+            } else {
+                $truckCode = $validated['truck_code'] ?: ($barangaySlug ? ('truck-' . $barangaySlug) : 'truck-poblacion');
+                if (!$barangaySlug && str_starts_with($truckCode, 'truck-')) {
+                    $barangaySlug = substr($truckCode, 6);
+                }
+            }
+        }
 
         $user = User::create([
-            'name' => $validated['name'],
+            'name' => trim($validated['name']),
             'email' => strtolower(trim($validated['email'])),
             'password' => Hash::make($validated['password']),
-            'role' => $validated['role'],
-            'barangay_slug' => $validated['role'] === 'barangay_lgu' ? ($validated['barangay_slug'] ?: 'poblacion') : null,
-            'truck_code' => $validated['role'] === 'driver' ? ($validated['truck_code'] ?: 'compactor-01') : null,
+            'role' => $role,
+            'barangay_slug' => $barangaySlug,
+            'truck_code' => $truckCode,
+            'phone' => ($validated['phone'] ?? null) ?: null,
+            'is_active' => true,
         ]);
 
+        // Auto-sync assigned Barangay Truck driver name & phone so Resident Map updates immediately
+        if ($role === 'driver' && $truckCode) {
+            $cleanDriver = trim(preg_replace('/\s*\(.*\)$/', '', $user->name));
+            $updates = ['driver_name' => $cleanDriver];
+            if ($user->phone) $updates['driver_phone'] = $user->phone;
+            Truck::where('code', $truckCode)->update($updates);
+            if ($barangaySlug) {
+                Barangay::where('slug', $barangaySlug)->update($updates);
+            }
+        }
+
         return response()->json([
-            'message' => 'Staff account created.',
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
-                'barangay_slug' => $user->barangay_slug,
-                'truck_code' => $user->truck_code,
-                'created_at' => $user->created_at?->format('Y-m-d'),
-            ],
+            'message' => 'Account created successfully.',
+            'user' => $this->formatUser($user),
         ], 201);
+    }
+
+    /**
+     * Edit, Reset Password, or Block/Unblock a staff account (Admin: all; Barangay LGU: own Barangay drivers).
+     */
+    public function updateUser(Request $request, int $id): JsonResponse
+    {
+        $actor = $request->user();
+        $target = User::find($id);
+        if (!$target) {
+            return response()->json(['message' => 'Account not found.'], 404);
+        }
+
+        $isBarangay = $actor?->role === 'barangay_lgu';
+        if ($isBarangay) {
+            $ownSlug = $actor->barangay_slug ?: 'poblacion';
+            $belongsToOwnBrgy = $target->role === 'driver' && ($target->barangay_slug === $ownSlug || $target->truck_code === 'truck-' . $ownSlug);
+            if (!$belongsToOwnBrgy) {
+                return response()->json(['message' => 'You can only manage driver accounts for your own Barangay.'], 403);
+            }
+        }
+
+        $validated = $request->validate([
+            'name' => ['nullable', 'string', 'max:120'],
+            'email' => ['nullable', 'email', 'max:150', Rule::unique('users', 'email')->ignore($target->id)],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'password' => ['nullable', 'string', 'min:6', 'max:100'],
+            'role' => ['nullable', 'string', Rule::in(['cenro_admin', 'barangay_lgu', 'driver'])],
+            'barangay_slug' => ['nullable', 'string', 'max:64'],
+            'truck_code' => ['nullable', 'string', 'max:64'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        if (array_key_exists('is_active', $validated) && $validated['is_active'] === false && $actor?->id === $target->id) {
+            return response()->json(['message' => 'You cannot block your own active admin account.'], 422);
+        }
+
+        if (isset($validated['name'])) $target->name = trim($validated['name']);
+        if (isset($validated['email'])) $target->email = strtolower(trim($validated['email']));
+        if (array_key_exists('phone', $validated)) $target->phone = $validated['phone'] ?: null;
+        if (!empty($validated['password'])) $target->password = Hash::make($validated['password']);
+        if (array_key_exists('is_active', $validated)) $target->is_active = (bool) $validated['is_active'];
+
+        if (!$isBarangay) {
+            if (isset($validated['role'])) $target->role = $validated['role'];
+            if (array_key_exists('barangay_slug', $validated)) $target->barangay_slug = $validated['barangay_slug'] ?: null;
+            if (array_key_exists('truck_code', $validated)) $target->truck_code = $validated['truck_code'] ?: null;
+        }
+
+        $target->save();
+
+        // Keep Truck & Barangay driver info synced when a Driver account is edited
+        if ($target->role === 'driver' && $target->truck_code) {
+            $cleanDriver = trim(preg_replace('/\s*\(.*\)$/', '', $target->name));
+            $updates = ['driver_name' => $cleanDriver];
+            if ($target->phone) $updates['driver_phone'] = $target->phone;
+            Truck::where('code', $target->truck_code)->update($updates);
+            if ($target->barangay_slug) {
+                Barangay::where('slug', $target->barangay_slug)->update($updates);
+            }
+        }
+
+        return response()->json([
+            'message' => 'Account updated.',
+            'user' => $this->formatUser($target),
+        ]);
+    }
+
+    /**
+     * Persistent Barangay Collection Crew / Eco-Aides CRUD.
+     */
+    public function listCrew(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+        $slug = $actor?->role === 'barangay_lgu'
+            ? ($actor->barangay_slug ?: 'poblacion')
+            : strtolower((string) $request->query('barangay_slug', ''));
+
+        $query = EcoAide::orderBy('id');
+        if ($slug !== '') {
+            $query->where('barangay_slug', $slug);
+        }
+
+        return response()->json(['crew' => $query->get()]);
+    }
+
+    public function storeCrew(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+        $validated = $request->validate([
+            'barangay_slug' => ['nullable', 'string', 'max:64'],
+            'name' => ['required', 'string', 'max:120'],
+            'role' => ['nullable', 'string', 'max:80'],
+            'area' => ['nullable', 'string', 'max:120'],
+            'contact' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        $slug = $actor?->role === 'barangay_lgu'
+            ? ($actor->barangay_slug ?: 'poblacion')
+            : strtolower((string) ($validated['barangay_slug'] ?? 'poblacion'));
+
+        $aide = EcoAide::create([
+            'barangay_slug' => $slug,
+            'name' => trim($validated['name']),
+            'role' => ($validated['role'] ?? null) ?: 'Truck Helper (Palero)',
+            'area' => ($validated['area'] ?? null) ?: 'Assigned Route Puroks',
+            'contact' => ($validated['contact'] ?? null) ?: null,
+            'on_duty' => true,
+        ]);
+
+        return response()->json(['message' => 'Crew member added.', 'member' => $aide], 201);
+    }
+
+    public function updateCrew(Request $request, int $id): JsonResponse
+    {
+        $aide = EcoAide::find($id);
+        if (!$aide) return response()->json(['message' => 'Crew member not found.'], 404);
+
+        $actor = $request->user();
+        if ($actor?->role === 'barangay_lgu' && $aide->barangay_slug !== ($actor->barangay_slug ?: 'poblacion')) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        $validated = $request->validate([
+            'on_duty' => ['nullable', 'boolean'],
+            'name' => ['nullable', 'string', 'max:120'],
+            'role' => ['nullable', 'string', 'max:80'],
+            'contact' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        if (array_key_exists('on_duty', $validated)) $aide->on_duty = (bool) $validated['on_duty'];
+        if (isset($validated['name'])) $aide->name = trim($validated['name']);
+        if (isset($validated['role'])) $aide->role = $validated['role'];
+        if (array_key_exists('contact', $validated)) $aide->contact = $validated['contact'];
+        $aide->save();
+
+        return response()->json(['message' => 'Crew updated.', 'member' => $aide]);
+    }
+
+    public function destroyCrew(Request $request, int $id): JsonResponse
+    {
+        $aide = EcoAide::find($id);
+        if (!$aide) return response()->json(['message' => 'Crew member not found.'], 404);
+
+        $actor = $request->user();
+        if ($actor?->role === 'barangay_lgu' && $aide->barangay_slug !== ($actor->barangay_slug ?: 'poblacion')) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        $aide->delete();
+        return response()->json(['message' => 'Crew member removed.']);
     }
 
     /**
@@ -748,7 +1033,12 @@ class CleanTrackApiController extends Controller
             'lng' => ['nullable', 'numeric'],
         ]);
 
-        $brgy = Barangay::where('slug', strtolower($validated['barangay_slug']))->first();
+        $actor = $request->user();
+        $targetSlug = $actor?->role === 'barangay_lgu'
+            ? ($actor->barangay_slug ?: 'poblacion')
+            : strtolower($validated['barangay_slug']);
+
+        $brgy = Barangay::where('slug', $targetSlug)->first();
         if (!$brgy) {
             return response()->json(['message' => 'Barangay not found.'], 404);
         }
@@ -853,12 +1143,13 @@ class CleanTrackApiController extends Controller
     }
 
     /**
-     * Delete a staff account (CENRO Admin only; prevents self-deletion).
+     * Delete a staff account (CENRO Admin: any except self; Barangay LGU: own Barangay drivers only).
      */
     public function destroyUser(Request $request, int $id): JsonResponse
     {
-        if ($request->user()?->id === $id) {
-            return response()->json(['message' => 'You cannot delete your own active admin account.'], 422);
+        $actor = $request->user();
+        if ($actor?->id === $id) {
+            return response()->json(['message' => 'You cannot delete your own active account.'], 422);
         }
 
         $user = User::find($id);
@@ -866,8 +1157,51 @@ class CleanTrackApiController extends Controller
             return response()->json(['message' => 'User not found.'], 404);
         }
 
+        if ($actor?->role === 'barangay_lgu') {
+            $ownSlug = $actor->barangay_slug ?: 'poblacion';
+            $belongs = $user->role === 'driver' && ($user->barangay_slug === $ownSlug || $user->truck_code === 'truck-' . $ownSlug);
+            if (!$belongs) {
+                return response()->json(['message' => 'You can only remove driver accounts belonging to your own Barangay.'], 403);
+            }
+        }
+
         $user->delete();
         return response()->json(['message' => 'Account removed.']);
+    }
+
+    private function formatUser(User $u): array
+    {
+        return [
+            'id' => $u->id,
+            'name' => $u->name,
+            'email' => $u->email,
+            'phone' => $u->phone,
+            'role' => $u->role,
+            'barangay_slug' => $u->barangay_slug,
+            'truck_code' => $u->truck_code,
+            'is_active' => $u->is_active !== false,
+            'created_at' => $u->created_at?->format('Y-m-d'),
+        ];
+    }
+
+    private function formatDisposalTrip(DisposalTrip $d): array
+    {
+        return [
+            'id' => $d->id,
+            'code' => $d->code,
+            'barangay_slug' => $d->barangay_slug,
+            'barangay_name' => $d->barangay_name,
+            'truck_code' => $d->truck_code,
+            'truck_name' => $d->truck_name,
+            'plate' => $d->plate,
+            'driver_name' => $d->driver_name,
+            'puroks_collected' => $d->puroks_collected,
+            'puroks_count' => (int) $d->puroks_count,
+            'est_tons' => (float) $d->est_tons,
+            'disposal_site' => $d->disposal_site,
+            'logged_time' => $d->logged_time ?? $d->created_at?->format('h:i A'),
+            'date' => $d->created_at?->format('Y-m-d'),
+        ];
     }
 
     /**

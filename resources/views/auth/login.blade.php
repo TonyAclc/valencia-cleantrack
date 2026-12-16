@@ -19,15 +19,15 @@
         $requestedPortal = $requestedPortal ?? request()->query('portal');
         $portalHeading = match($requestedPortal) {
             'admin' => 'CENRO Admin Sign In',
-            'barangay' => 'Barangay LGU Sign In',
-            'driver' => 'Compactor Driver Sign In',
+            'barangay' => 'Barangay LGU Portal Sign In',
+            'driver' => 'Barangay Driver Console Sign In',
             default => 'Portal Access Sign In',
         };
     @endphp
 
     <div class="w-full max-w-md mx-auto">
         <!-- Brand Header -->
-        <div class="text-center mb-7">
+        <div class="text-center mb-6">
             <a href="{{ route('landing') }}" class="inline-flex items-center gap-2.5 group">
                 <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 group-hover:scale-105 transition">
                     <i data-lucide="recycle" class="w-6 h-6"></i>
@@ -36,16 +36,16 @@
                     <div class="text-xl font-extrabold tracking-tight text-slate-900 leading-none">
                         Valencia <span class="text-emerald-600">CleanTrack</span>
                     </div>
-                    <div class="text-[11px] font-semibold text-slate-500 mt-0.5">CENRO Solid Waste Operations · RA 9003</div>
+                    <div class="text-[11px] font-semibold text-slate-500 mt-0.5">CENRO Solid Waste Operations · Valencia City</div>
                 </div>
             </a>
         </div>
 
         <!-- Login Card -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xl shadow-slate-200/50 p-6 sm:p-8">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xl shadow-slate-200/50 p-6 sm:p-7">
             <div class="mb-5">
                 <h1 class="text-lg font-bold text-slate-900">{{ $portalHeading }}</h1>
-                <p class="text-xs text-slate-500 mt-1">Each staff portal requires its own role-authorized account. Public citizens do not need to log in.</p>
+                <p class="text-xs text-slate-500 mt-1">Each Barangay LGU and Barangay Garbage Truck Driver signs into their own dedicated portal.</p>
             </div>
 
             @auth
@@ -91,7 +91,7 @@
                 <div>
                     <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5">Official Email</label>
                     <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus
-                        placeholder="user@valencia.gov.ph"
+                        placeholder="batangan@valencia.gov.ph"
                         class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition">
                 </div>
 
@@ -107,7 +107,7 @@
                         <input type="checkbox" name="remember" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
                         <span>Keep me signed in</span>
                     </label>
-                    <a href="{{ route('landing') }}" class="font-semibold text-emerald-600 hover:text-emerald-700">Public Citizen Portal &rarr;</a>
+                    <a href="{{ route('landing') }}" class="font-semibold text-emerald-600 hover:text-emerald-700">Public Resident Portal &rarr;</a>
                 </div>
 
                 <button type="submit"
@@ -118,51 +118,71 @@
             </form>
 
             @if (config('app.show_demo_logins', true))
-            <!-- Role Account Demo Switcher -->
-            <div class="mt-6 pt-5 border-t border-slate-100">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Role Accounts (Password: password123)</p>
-                <div class="grid grid-cols-1 gap-2">
-                    <button type="button" onclick="fillAndSubmit('admin@valencia.gov.ph', 'password123')"
-                        class="w-full px-3.5 py-2.5 rounded-xl border text-left transition flex items-center justify-between group {{ $requestedPortal === 'admin' ? 'border-emerald-500 bg-emerald-50/80 ring-2 ring-emerald-500/20' : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/60' }}">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                                <i data-lucide="shield-check" class="w-4 h-4"></i>
-                            </span>
-                            <div>
-                                <div class="text-xs font-bold text-slate-800">CENRO Admin Command Center</div>
-                                <div class="text-[11px] text-slate-500">admin@valencia.gov.ph · /admin only</div>
-                            </div>
-                        </div>
-                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition"></i>
-                    </button>
+            <!-- Quick Demo Account Selector (All 31 Barangays + 31 Drivers + CENRO Admin) -->
+            <div class="mt-6 pt-5 border-t border-slate-100 space-y-2.5">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Quick Portal Access (Default Pass: password123)</p>
 
-                    <button type="button" onclick="fillAndSubmit('barangay@valencia.gov.ph', 'password123')"
-                        class="w-full px-3.5 py-2.5 rounded-xl border text-left transition flex items-center justify-between group {{ $requestedPortal === 'barangay' ? 'border-sky-500 bg-sky-50/80 ring-2 ring-sky-500/20' : 'border-slate-200 hover:border-sky-300 hover:bg-sky-50/60' }}">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center">
-                                <i data-lucide="building-2" class="w-4 h-4"></i>
-                            </span>
-                            <div>
-                                <div class="text-xs font-bold text-slate-800">Barangay LGU (BSWMC Officer)</div>
-                                <div class="text-[11px] text-slate-500">barangay@valencia.gov.ph · /barangay only</div>
-                            </div>
+                <!-- 1. CENRO Admin -->
+                <button type="button" onclick="fillAndSubmit('admin@valencia.gov.ph', 'password123')"
+                    class="w-full px-3.5 py-2.5 rounded-xl border text-left transition flex items-center justify-between group {{ $requestedPortal === 'admin' ? 'border-emerald-500 bg-emerald-50/80 ring-2 ring-emerald-500/20' : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/60' }}">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">CENRO Admin Command Center</div>
+                            <div class="text-[11px] text-slate-500">admin@valencia.gov.ph · Monitors all 31 Barangays</div>
                         </div>
-                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-sky-600 transition"></i>
-                    </button>
+                    </div>
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition"></i>
+                </button>
 
-                    <button type="button" onclick="fillAndSubmit('driver@valencia.gov.ph', 'password123')"
-                        class="w-full px-3.5 py-2.5 rounded-xl border text-left transition flex items-center justify-between group {{ $requestedPortal === 'driver' ? 'border-amber-500 bg-amber-50/80 ring-2 ring-amber-500/20' : 'border-slate-200 hover:border-amber-300 hover:bg-amber-50/60' }}">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
-                                <i data-lucide="truck" class="w-4 h-4"></i>
-                            </span>
-                            <div>
-                                <div class="text-xs font-bold text-slate-800">Barangay Garbage Truck Driver</div>
-                                <div class="text-[11px] text-slate-500">driver@valencia.gov.ph · Brgy. Poblacion Truck-01</div>
-                            </div>
+                <!-- 2. Any of the 31 Barangay LGU Portals -->
+                <div class="p-3 rounded-xl border space-y-2 {{ $requestedPortal === 'barangay' ? 'border-sky-500 bg-sky-50/70 ring-2 ring-sky-500/20' : 'border-slate-200 bg-slate-50/50' }}">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">Barangay LGU Portal (31 Barangays)</div>
+                            <div class="text-[10px] text-slate-500">Pick any Barangay to sign into its dedicated portal</div>
                         </div>
-                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-amber-600 transition"></i>
-                    </button>
+                    </div>
+                    <div class="flex gap-2">
+                        <select id="demoBarangaySelect" class="flex-1 text-xs font-semibold rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-slate-800 focus:outline-none focus:border-sky-500">
+                            @foreach (($barangays ?? []) as $b)
+                                <option value="{{ $b->slug }}@valencia.gov.ph">Brgy. {{ $b->name }} ({{ $b->slug }}@valencia.gov.ph)</option>
+                            @endforeach
+                        </select>
+                        <button type="button" onclick="fillAndSubmit(document.getElementById('demoBarangaySelect').value, 'password123')"
+                            class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shrink-0 transition">
+                            Sign In
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. Any of the 31 Barangay Garbage Truck Drivers -->
+                <div class="p-3 rounded-xl border space-y-2 {{ $requestedPortal === 'driver' ? 'border-amber-500 bg-amber-50/70 ring-2 ring-amber-500/20' : 'border-slate-200 bg-slate-50/50' }}">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="truck" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">Barangay Truck Driver (31 Trucks)</div>
+                            <div class="text-[10px] text-slate-500">Pick any Barangay truck to sign in as its driver</div>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <select id="demoDriverSelect" class="flex-1 text-xs font-semibold rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-slate-800 focus:outline-none focus:border-amber-500">
+                            @foreach (($barangays ?? []) as $b)
+                                <option value="driver.{{ $b->slug }}@valencia.gov.ph">Brgy. {{ $b->name }} — {{ $b->driver_name }}</option>
+                            @endforeach
+                        </select>
+                        <button type="button" onclick="fillAndSubmit(document.getElementById('demoDriverSelect').value, 'password123')"
+                            class="px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 transition">
+                            Sign In
+                        </button>
+                    </div>
                 </div>
             </div>
             @endif
@@ -176,6 +196,7 @@
     <script>
         lucide.createIcons();
         function fillAndSubmit(email, pass) {
+            if (!email) return;
             document.getElementById('email').value = email;
             document.getElementById('password').value = pass;
             document.getElementById('loginForm').submit();

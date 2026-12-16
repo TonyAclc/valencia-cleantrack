@@ -131,31 +131,26 @@
                 <span x-show="pendingTicketsCount > 0" class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800" x-text="pendingTicketsCount"></span>
             </button>
 
-            <!-- Nav 3: Landfill Weighbridge Log -->
+            <!-- Nav 3: Barobo Sanitary Landfill Disposal Logs -->
             <button @click="switchTab('weighbridge')" 
                     :class="activeTab === 'weighbridge' ? 'bg-slate-100 text-slate-900 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'" 
-                    class="w-full flex items-center gap-2.5 py-2 px-3 rounded-xl transition-colors">
-                <i data-lucide="scale" class="w-4 h-4 text-slate-500"></i>
-                <span>Landfill Scale</span>
+                    class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-colors">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="truck" class="w-4 h-4 text-slate-500"></i>
+                    <span>Barobo Disposal</span>
+                </div>
+                <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800" x-text="disposalTrips.length"></span>
             </button>
 
-            <!-- Nav 4: 31 Barangay MRF Network -->
+            <!-- Nav 4: 31 Barangays Live Daily Monitor -->
             <button @click="switchTab('mrf')" 
                     :class="activeTab === 'mrf' ? 'bg-slate-100 text-slate-900 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'" 
                     class="w-full flex items-center gap-2.5 py-2 px-3 rounded-xl transition-colors">
-                <i data-lucide="building" class="w-4 h-4 text-slate-500"></i>
-                <span>Barangay MRFs</span>
+                <i data-lucide="building-2" class="w-4 h-4 text-slate-500"></i>
+                <span>31 Barangays</span>
             </button>
 
-            <!-- Nav 5: Collection Schedule Matrix -->
-            <button @click="switchTab('schedule')" 
-                    :class="activeTab === 'schedule' ? 'bg-slate-100 text-slate-900 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'" 
-                    class="w-full flex items-center gap-2.5 py-2 px-3 rounded-xl transition-colors">
-                <i data-lucide="calendar" class="w-4 h-4 text-slate-500"></i>
-                <span>Schedule</span>
-            </button>
-
-            <!-- Nav 6: Staff Accounts & RA 9003 Citations -->
+            <!-- Nav 5: Staff Accounts & RA 9003 Citations -->
             <button @click="switchTab('users')" 
                     :class="activeTab === 'users' ? 'bg-slate-100 text-slate-900 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'" 
                     class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-colors">
@@ -176,9 +171,17 @@
                 <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400"></i>
                 <span>Public Citizen Portal</span>
             </a>
+            <button @click="openBroadcastModal = true" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors">
+                <i data-lucide="megaphone" class="w-3.5 h-3.5 text-amber-500"></i>
+                <span>Citywide Advisory</span>
+            </button>
             <button @click="openReportModal = true" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors">
                 <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-400"></i>
                 <span>Print Daily Log</span>
+            </button>
+            <button @click="openPasswordModal = true" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors">
+                <i data-lucide="key-round" class="w-3.5 h-3.5 text-slate-400"></i>
+                <span>Change Password</span>
             </button>
             <div class="pt-2 px-3 flex items-center justify-between gap-2 text-[11px] text-slate-500">
                 <div class="flex items-center gap-1.5 truncate">
@@ -239,24 +242,24 @@
             <!-- ==================================================== -->
             <div data-morph="stagger" data-morph-once class="grid grid-cols-2 lg:grid-cols-4 gap-3 no-print">
                 
-                <!-- Stat 1: Daily Waste -->
-                <div @click="switchTab('weighbridge')" 
-                     class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
-                    <div>
-                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Collected Today</div>
-                        <div class="text-sm font-bold text-slate-900" x-text="totalDailyTonnage + ' Tons'">42.8 Tons</div>
-                    </div>
-                    <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">66% Target</span>
-                </div>
-
-                <!-- Stat 2: Active Fleet -->
+                <!-- Stat 1: Active Fleet -->
                 <div @click="switchTab('dispatch')" 
                      class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
                     <div>
-                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Active Fleet</div>
-                        <div class="text-sm font-bold text-slate-900">6 Compactors</div>
+                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Barangay Fleet</div>
+                        <div class="text-sm font-bold text-slate-900" x-text="trucks.length + ' Dedicated Trucks'">31 Dedicated Trucks</div>
                     </div>
-                    <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">All Online</span>
+                    <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md" x-text="activeTrucksCount + ' Online'">31 Online</span>
+                </div>
+
+                <!-- Stat 2: Today's Purok Progress -->
+                <div @click="switchTab('mrf')" 
+                     class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
+                    <div>
+                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider" x-text="'Today (' + todayDay + ') Puroks'">Today's Puroks</div>
+                        <div class="text-sm font-bold text-slate-900" x-text="todayCollectedCount + ' / ' + todayScheduledCount + ' Collected'">0 / 0 Collected</div>
+                    </div>
+                    <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md" x-text="todayCompletionPercent + '%'">0%</span>
                 </div>
 
                 <!-- Stat 3: Complaints -->
@@ -264,19 +267,19 @@
                      class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
                     <div>
                         <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Complaints</div>
-                        <div class="text-sm font-bold text-slate-900" x-text="pendingTicketsCount + ' Pending'">3 Pending</div>
+                        <div class="text-sm font-bold text-slate-900" x-text="pendingTicketsCount + ' Pending'">0 Pending</div>
                     </div>
-                    <span class="text-[11px] text-slate-500 font-medium" x-text="tickets.length + ' Total'">14 Total</span>
+                    <span class="text-[11px] text-slate-500 font-medium" x-text="tickets.length + ' Total'">0 Total</span>
                 </div>
 
-                <!-- Stat 4: Landfill -->
+                <!-- Stat 4: Barobo Sanitary Landfill Trips -->
                 <div @click="switchTab('weighbridge')" 
                      class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
                     <div>
-                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Lurugan Landfill</div>
-                        <div class="text-sm font-bold text-slate-900" x-text="(74 + (totalDailyTonnage * 0.05)).toFixed(1) + '% Fill'">74% Fill</div>
+                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Barobo SLF Trips</div>
+                        <div class="text-sm font-bold text-slate-900" x-text="disposalTrips.length + ' Trips (' + totalDailyTonnage + 't)'">0 Trips</div>
                     </div>
-                    <span class="text-[11px] text-slate-500 font-medium">Cell 2</span>
+                    <span class="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-semibold">Brgy. Barobo</span>
                 </div>
 
             </div>
@@ -325,7 +328,7 @@
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-1.5 text-xs font-bold text-sky-900">
                                 <span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span>
-                                <span>Barangay MRF Hauling Requests (<span x-text="barangayHaulRequests.length"></span>)</span>
+                                <span>Barangay Special Pickup Requests (<span x-text="barangayHaulRequests.length"></span>)</span>
                             </div>
                             <button @click="clearHaulRequests()" class="text-[10px] font-semibold text-sky-700 hover:underline">Clear All</button>
                         </div>
@@ -447,10 +450,10 @@
                     <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-2xs flex flex-col h-[560px]">
                         <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
                             <div>
-                                <h3 class="text-xs font-bold text-slate-900">Compactor Fleet</h3>
-                                <p class="text-[10px] text-slate-400" x-text="trucks.length + ' Barangay Trucks with Crew'">31 Barangay Trucks with Crew</p>
+                                <h3 class="text-xs font-bold text-slate-900">Barangay Truck Fleet</h3>
+                                <p class="text-[10px] text-slate-400" x-text="trucks.length + ' Dedicated Barangay Trucks'">31 Dedicated Barangay Trucks</p>
                             </div>
-                            <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">All Online</span>
+                            <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded" x-text="activeTrucksCount + ' Online'">31 Online</span>
                         </div>
 
                         <!-- Fleet Search Filter -->
@@ -660,82 +663,111 @@
             </div>
 
             <!-- ==================================================== -->
-            <!-- TAB 3: LURUGAN LANDFILL WEIGHBRIDGE SCALE LOG        -->
+            <!-- TAB 3: BAROBO SANITARY LANDFILL DISPOSAL & TRIP LOGS -->
             <!-- ==================================================== -->
             <div x-show="activeTab === 'weighbridge'" x-cloak class="panel-morph-enter space-y-4">
                 
-                <!-- Real-Time Digital Scale Display Simulation -->
-                <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-white shadow-md flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-emerald-400 shrink-0">
-                            <i data-lucide="scale" class="w-6 h-6"></i>
+                <!-- Barobo SLF Location & Export Header -->
+                <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+                            <i data-lucide="map-pin" class="w-5 h-5"></i>
                         </div>
                         <div>
-                            <div class="flex items-center gap-2">
-                                <span class="font-bold text-sm tracking-wide">LURUGAN SLF DIGITAL WEIGHBRIDGE SCALE #1</span>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">ONLINE &bull; CALIBRATED</span>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="font-bold text-sm text-slate-900">Valencia City Sanitary Landfill &mdash; Disposal Trip Log</h3>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Purok 4, Brgy. Barobo</span>
                             </div>
-                            <p class="text-[11px] text-slate-400 mt-0.5">Heavy Vehicle Platform Strain Gauge Scale &bull; 60 Metric Ton Capacity &bull; DENR-EMB Region 10 Log</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Real-time dumping records submitted directly by Barangay Garbage Truck drivers upon unloading at Barobo SLF (7.9061&deg;N, 125.0325&deg;E).</p>
                         </div>
                     </div>
 
-                    <!-- Digital LED Display Box -->
-                    <div class="flex items-center gap-3 w-full md:w-auto justify-end">
-                        <div class="px-6 py-2.5 rounded-xl bg-black border border-slate-700 text-right font-mono shadow-inner">
-                            <span class="text-[9px] uppercase tracking-wider text-slate-500 block">Current Platform Load</span>
-                            <span class="text-2xl font-bold tracking-widest text-emerald-400" x-text="scaleDisplayReading">00.00 TONS</span>
-                        </div>
-                        <button @click="simulateTruckWeighing()" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-xs transition-colors shrink-0">
-                            <i data-lucide="zap" class="w-4 h-4 text-amber-300"></i>
-                            <span>Simulate Weighing</span>
+                    <div class="flex items-center gap-2 flex-wrap shrink-0">
+                        <button @click="quickFlyTo('barobo-slf')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition">
+                            <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                            <span>View SLF on Map</span>
+                        </button>
+                        <button @click="exportBaroboCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Export CSV</span>
+                        </button>
+                        <button @click="openReportModal = true" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
+                            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                            <span>Print Report</span>
                         </button>
                     </div>
                 </div>
 
-                <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-900">Inbound Vehicle Weighbridge Manifest Log</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Automated inbound waste tonnage weight measurements at City Landfill Entry Gate.</p>
+                <!-- Summary Strip -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs">
+                        <span class="text-[11px] font-semibold text-slate-500 block">Total Logged Barobo Trips</span>
+                        <div class="text-2xl font-bold font-heading text-slate-900 mt-1" x-text="disposalTrips.length + ' Trips'"></div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Auto-synced from Driver Consoles</p>
                     </div>
-                    <div class="text-right">
-                        <span class="text-xs text-slate-400">Total Scale Inflow Today:</span>
-                        <div class="text-base font-extrabold font-heading text-brand-700" x-text="totalDailyTonnage + ' Metric Tons'">42.8 Metric Tons</div>
+                    <div class="p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs">
+                        <span class="text-[11px] font-semibold text-slate-500 block">Total Est. Volume Unloaded</span>
+                        <div class="text-2xl font-bold font-heading text-emerald-700 mt-1" x-text="totalDailyTonnage + ' Metric Tons'"></div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Direct Barangay-to-Landfill hauling</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs">
+                        <span class="text-[11px] font-semibold text-slate-500 block">Participating Barangays</span>
+                        <div class="text-2xl font-bold font-heading text-slate-900 mt-1" x-text="uniqueDisposalBarangaysCount + ' / 31'"></div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">With confirmed Barobo SLF trips</p>
                     </div>
                 </div>
 
-                <!-- Weighbridge Scale Table -->
+                <!-- Filter Bar -->
+                <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <div class="relative flex-1 max-w-md">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" x-model="disposalSearchQuery" placeholder="Search trip code, barangay, truck, driver, or purok..."
+                               class="w-full pl-9 pr-3 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-800 focus:outline-hidden focus:border-brand-500">
+                    </div>
+                    <div class="text-[11px] text-slate-500 font-medium">
+                        Showing <span class="font-bold text-slate-800" x-text="filteredDisposalTrips.length"></span> disposal records
+                    </div>
+                </div>
+
+                <!-- Real Barobo Disposal Trips Table -->
                 <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
                             <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] border-b border-slate-200">
                                 <tr>
-                                    <th class="py-3 px-4 font-bold">Ticket #</th>
-                                    <th class="py-3 px-4 font-bold">Timestamp In / Out</th>
-                                    <th class="py-3 px-4 font-bold">Compactor Unit & Plate</th>
-                                    <th class="py-3 px-4 font-bold">Driver & Palero Crew</th>
-                                    <th class="py-3 px-4 font-bold">Origin Sector</th>
-                                    <th class="py-3 px-4 font-bold">Gross (Tons)</th>
-                                    <th class="py-3 px-4 font-bold">Tare (Tons)</th>
-                                    <th class="py-3 px-4 font-bold">Net Waste</th>
-                                    <th class="py-3 px-4 font-bold">Disposal Cell</th>
+                                    <th class="py-3 px-4 font-bold">Trip Code</th>
+                                    <th class="py-3 px-4 font-bold">Time Logged</th>
+                                    <th class="py-3 px-4 font-bold">Barangay</th>
+                                    <th class="py-3 px-4 font-bold">Truck &amp; Plate</th>
+                                    <th class="py-3 px-4 font-bold">Driver</th>
+                                    <th class="py-3 px-4 font-bold">Puroks Collected</th>
+                                    <th class="py-3 px-4 font-bold">Est. Volume</th>
+                                    <th class="py-3 px-4 font-bold">Disposal Site</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 text-slate-700 font-mono">
-                                <template x-for="log in weighbridgeLogs" :key="log.ticket">
+                            <tbody class="divide-y divide-slate-100 text-slate-700">
+                                <template x-for="trip in filteredDisposalTrips" :key="trip.code || trip.id">
                                     <tr class="hover:bg-slate-50/70 transition-colors">
-                                        <td class="py-3 px-4 font-bold text-slate-900" x-text="log.ticket"></td>
-                                        <td class="py-3 px-4 font-sans text-slate-500" x-text="log.time"></td>
-                                        <td class="py-3 px-4 font-sans font-bold text-slate-800" x-text="log.truck + ' (' + log.plate + ')'"></td>
-                                        <td class="py-3 px-4 font-sans text-slate-600" x-text="log.driver + ' (3 crew)'"></td>
-                                        <td class="py-3 px-4 font-sans text-slate-600" x-text="log.sector"></td>
-                                        <td class="py-3 px-4 text-slate-500" x-text="log.gross + ' t'"></td>
-                                        <td class="py-3 px-4 text-slate-400" x-text="log.tare + ' t'"></td>
-                                        <td class="py-3 px-4 font-bold text-brand-700 font-sans" x-text="'+' + log.net + ' Tons'"></td>
-                                        <td class="py-3 px-4 font-sans">
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200" x-text="log.cell"></span>
+                                        <td class="py-3 px-4 font-mono font-bold text-brand-700" x-text="trip.code"></td>
+                                        <td class="py-3 px-4 text-slate-500 whitespace-nowrap" x-text="trip.logged_time || trip.date || 'Today'"></td>
+                                        <td class="py-3 px-4 font-bold text-slate-900" x-text="'Brgy. ' + trip.barangay_name"></td>
+                                        <td class="py-3 px-4">
+                                            <div class="font-semibold text-slate-800" x-text="trip.truck_name"></div>
+                                            <div class="text-[10px] font-mono text-slate-400" x-text="trip.plate || ''"></div>
+                                        </td>
+                                        <td class="py-3 px-4 text-slate-700" x-text="trip.driver_name"></td>
+                                        <td class="py-3 px-4 text-slate-600 max-w-xs truncate" :title="trip.puroks_collected" x-text="trip.puroks_collected || 'Scheduled Puroks'"></td>
+                                        <td class="py-3 px-4 font-bold text-emerald-700 whitespace-nowrap" x-text="Number(trip.est_tons || 0).toFixed(1) + ' Tons'"></td>
+                                        <td class="py-3 px-4">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap" x-text="trip.disposal_site || 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)'"></span>
                                         </td>
                                     </tr>
                                 </template>
+                                <tr x-show="filteredDisposalTrips.length === 0">
+                                    <td colspan="8" class="py-12 text-center text-slate-400 text-xs">
+                                        No Barobo Sanitary Landfill trips recorded yet. Trips appear here automatically when drivers confirm dumping.
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -744,84 +776,78 @@
             </div>
 
             <!-- ==================================================== -->
-            <!-- TAB 4: 31 BARANGAY MRF NETWORK (SEARCHABLE TABLE)     -->
+            <!-- TAB 4: 31 BARANGAYS LIVE DAILY COLLECTION MONITOR    -->
             <!-- ==================================================== -->
             <div x-show="activeTab === 'mrf'" x-cloak class="panel-morph-enter space-y-5">
                 
-                <!-- Section Header & Executive Overview -->
+                <!-- Section Header -->
                 <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                     <div>
                         <div class="flex items-center gap-2">
                             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">RA 9003 Compliance Matrix & Organic Composting</span>
+                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider" x-text="'Today: ' + todayDay + ' Purok Collection Operations'">Today's Purok Operations</span>
                         </div>
-                        <h3 class="text-base font-bold text-slate-900 mt-0.5">Valencia City 31 Barangay MRF Network</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Decentralized Materials Recovery Facilities, segregation audits, and local composting diversion logs.</p>
+                        <h3 class="text-base font-bold text-slate-900 mt-0.5">31 Barangays Live Daily Collection Monitor</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Dedicated garbage truck status, today's scheduled purok progress, assigned driver contact, and direct Barobo SLF operations for all 31 Valencia City barangays.</p>
                     </div>
 
-                    <!-- Clean Quick Action Strip -->
                     <div class="flex items-center gap-2 flex-wrap">
-                        <button @click="openReportModal = true" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex items-center gap-1.5">
-                            <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-500"></i>
-                            <span>Print MRF Audit Report</span>
+                        <button @click="openBroadcastModal = true" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors flex items-center gap-1.5">
+                            <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
+                            <span>Broadcast Citywide Notice</span>
                         </button>
-                        <button @click="showToast('Initiating citywide MRF monthly audit sync...')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-colors flex items-center gap-1.5 shadow-xs">
+                        <button @click="syncServerState(false); showToast('Synced live Purok & Fleet progress across all 31 Barangays.')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-colors flex items-center gap-1.5 shadow-xs">
                             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                            <span>Sync Compliance</span>
+                            <span>Refresh Live Data</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- 4 Minimalist Executive Stat Tiles (Zero-Glitter, Soothing) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    
+                <!-- 4 Executive Stat Tiles -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     <div class="p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs">
-                        <span class="text-[11px] font-semibold text-slate-500 block">Established MRFs</span>
+                        <span class="text-[11px] font-semibold text-slate-500 block">Barangays Covered</span>
                         <div class="flex items-baseline gap-2 mt-1">
                             <span class="text-2xl font-bold font-heading text-slate-900">31 / 31</span>
-                            <span class="text-xs font-semibold text-emerald-700">100% Citywide</span>
+                            <span class="text-xs font-semibold text-emerald-700">1 Truck Each</span>
                         </div>
-                        <p class="text-[11px] text-slate-400 mt-1">Compliant under RA 9003 Sec. 32</p>
+                        <p class="text-[11px] text-slate-400 mt-1">All 31 official Valencia barangays</p>
                     </div>
 
                     <div class="p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs">
-                        <span class="text-[11px] font-semibold text-slate-500 block">Average Segregation Score</span>
+                        <span class="text-[11px] font-semibold text-slate-500 block">Total Mapped Puroks</span>
                         <div class="flex items-baseline gap-2 mt-1">
-                            <span class="text-2xl font-bold font-heading text-slate-900" x-text="mrfAverageCompliance">91.8%</span>
-                            <span class="text-xs font-semibold text-emerald-700">&uarr; +2.4% MoM</span>
+                            <span class="text-2xl font-bold font-heading text-slate-900" x-text="purokSchedules.length">291</span>
+                            <span class="text-xs font-semibold text-emerald-700">Mon&ndash;Sat Split</span>
                         </div>
-                        <p class="text-[11px] text-slate-400 mt-1">Target Threshold: &ge; 85%</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Divided evenly by collection day</p>
                     </div>
 
                     <div class="p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs">
-                        <span class="text-[11px] font-semibold text-slate-500 block">Monthly Organic Diverted</span>
+                        <span class="text-[11px] font-semibold text-slate-500 block" x-text="'Scheduled Today (' + todayDay + ')'">Scheduled Today</span>
                         <div class="flex items-baseline gap-2 mt-1">
-                            <span class="text-2xl font-bold font-heading text-slate-900" x-text="mrfTotalCompostMonthly">48.6 t/mo</span>
-                            <span class="text-xs font-semibold text-emerald-700">Composted</span>
+                            <span class="text-2xl font-bold font-heading text-slate-900" x-text="todayCollectedCount + ' / ' + todayScheduledCount"></span>
+                            <span class="text-xs font-semibold text-emerald-700" x-text="todayCompletionPercent + '%'"></span>
                         </div>
-                        <p class="text-[11px] text-slate-400 mt-1">Kept out of Lurugan Landfill</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Live driver &amp; LGU collection marks</p>
                     </div>
 
                     <div class="p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs">
-                        <span class="text-[11px] font-semibold text-slate-500 block">Collection Sectors</span>
+                        <span class="text-[11px] font-semibold text-slate-500 block">Final Disposal Destination</span>
                         <div class="flex items-baseline gap-2 mt-1">
-                            <span class="text-2xl font-bold font-heading text-slate-900">4 Clusters</span>
-                            <span class="text-xs font-semibold text-slate-600">6 Compactors</span>
+                            <span class="text-base font-bold font-heading text-emerald-700">Barobo SLF</span>
                         </div>
-                        <p class="text-[11px] text-slate-400 mt-1">Synchronized Route Schedules</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Purok 4, Brgy. Barobo (Direct Haul)</p>
                     </div>
-
                 </div>
 
-                <!-- Filter & Search Toolbar (Linear Style) -->
+                <!-- Search & Cluster Filter Toolbar -->
                 <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-                    
-                    <!-- Search Input -->
                     <div class="relative flex-1 max-w-md">
                         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
                         <input type="text" 
                                x-model="mrfSearchQuery" 
-                               placeholder="Search barangay, cluster, truck, or officer..." 
+                               placeholder="Search barangay, truck, driver, or today's purok..." 
                                class="w-full pl-9 pr-8 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-brand-500 focus:bg-white font-medium transition-colors">
                         <button x-show="mrfSearchQuery" 
                                 @click="mrfSearchQuery = ''" 
@@ -830,7 +856,6 @@
                         </button>
                     </div>
 
-                    <!-- Cluster Filter Segmented Pills -->
                     <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 md:pb-0 text-xs font-medium">
                         <button @click="mrfClusterFilter = 'ALL'" 
                                 :class="mrfClusterFilter === 'ALL' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" 
@@ -840,303 +865,139 @@
                         <button @click="mrfClusterFilter = 'Cluster A'" 
                                 :class="mrfClusterFilter === 'Cluster A' ? 'bg-brand-50 text-brand-800 font-bold border border-brand-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" 
                                 class="px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors">
-                            Cluster A &bull; Urban (4)
+                            Cluster A
                         </button>
                         <button @click="mrfClusterFilter = 'Cluster B'" 
                                 :class="mrfClusterFilter === 'Cluster B' ? 'bg-brand-50 text-brand-800 font-bold border border-brand-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" 
                                 class="px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors">
-                            Cluster B &bull; South (10)
+                            Cluster B
                         </button>
                         <button @click="mrfClusterFilter = 'Cluster C'" 
                                 :class="mrfClusterFilter === 'Cluster C' ? 'bg-brand-50 text-brand-800 font-bold border border-brand-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" 
                                 class="px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors">
-                            Cluster C &bull; North (9)
+                            Cluster C
                         </button>
                         <button @click="mrfClusterFilter = 'Cluster D'" 
                                 :class="mrfClusterFilter === 'Cluster D' ? 'bg-brand-50 text-brand-800 font-bold border border-brand-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" 
                                 class="px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors">
-                            Cluster D &bull; West (8)
+                            Cluster D
                         </button>
                     </div>
-
-                    <!-- Status Filter Dropdown -->
-                    <div class="flex items-center gap-2 shrink-0">
-                        <select x-model="mrfStatusFilter" class="px-3 py-2 rounded-xl text-xs bg-slate-50 border border-slate-200 text-slate-700 font-semibold focus:outline-hidden focus:border-brand-500">
-                            <option value="ALL">All Statuses</option>
-                            <option value="Operational">Operational</option>
-                            <option value="Needs Audit">Needs Audit</option>
-                        </select>
-                    </div>
-
                 </div>
 
-                <!-- Clean, Calming Searchable Data Table -->
+                <!-- Clean 31-Barangay Live Monitor Table -->
                 <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-                    
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
                             <thead class="bg-slate-50/90 text-slate-500 uppercase tracking-wider text-[10px] border-b border-slate-200">
                                 <tr>
-                                    <th class="py-3.5 px-4 font-bold">Barangay & Puroks</th>
-                                    <th class="py-3.5 px-4 font-bold">Cluster Sector</th>
-                                    <th class="py-3.5 px-4 font-bold">Facility Status</th>
-                                    <th class="py-3.5 px-4 font-bold">Segregation Compliance</th>
-                                    <th class="py-3.5 px-4 font-bold">Monthly Composting</th>
-                                    <th class="py-3.5 px-4 font-bold">Assigned Compactor</th>
-                                    <th class="py-3.5 px-4 font-bold">Collection Schedule</th>
-                                    <th class="py-3.5 px-4 font-bold text-right">Audit Action</th>
+                                    <th class="py-3.5 px-4 font-bold">Barangay</th>
+                                    <th class="py-3.5 px-4 font-bold">Dedicated Truck &amp; Status</th>
+                                    <th class="py-3.5 px-4 font-bold">Driver &amp; Contact</th>
+                                    <th class="py-3.5 px-4 font-bold" x-text="'Today (' + todayDay + ') Purok Progress'">Today's Progress</th>
+                                    <th class="py-3.5 px-4 font-bold">Open Reports</th>
+                                    <th class="py-3.5 px-4 font-bold text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 text-slate-700">
-                                
-                                <template x-for="b in filteredMRFList" :key="b.name">
-                                    <tr class="hover:bg-slate-50/80 transition-colors group cursor-pointer" @click="openMRFDetail(b)">
-                                        
-                                        <!-- Col 1: Barangay Name & Puroks -->
+                                <template x-for="b in filteredMonitoredBarangays" :key="b.slug">
+                                    <tr class="hover:bg-slate-50/80 transition-colors">
+                                        <!-- Barangay -->
                                         <td class="py-3.5 px-4">
-                                            <div class="flex items-center gap-2.5">
-                                                <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 group-hover:bg-brand-50 group-hover:text-brand-700 flex items-center justify-center font-bold text-xs shrink-0 transition-colors">
-                                                    <i data-lucide="building" class="w-4 h-4"></i>
-                                                </div>
-                                                <div>
-                                                    <div class="font-bold text-slate-900 group-hover:text-brand-700 transition-colors" x-text="'Brgy. ' + b.name"></div>
-                                                    <div class="text-[11px] text-slate-400" x-text="b.puroks + ' Puroks &bull; MRF Center'"></div>
-                                                </div>
-                                            </div>
+                                            <div class="font-bold text-slate-900" x-text="'Brgy. ' + b.name"></div>
+                                            <div class="text-[11px] text-slate-400" x-text="b.cluster + ' • ' + b.totalPuroks + ' Puroks'"></div>
                                         </td>
 
-                                        <!-- Col 2: Cluster -->
-                                        <td class="py-3.5 px-4">
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700" x-text="b.cluster"></span>
-                                        </td>
-
-                                        <!-- Col 3: Facility Status -->
+                                        <!-- Dedicated Truck & Status -->
                                         <td class="py-3.5 px-4">
                                             <div class="flex items-center gap-1.5">
-                                                <span class="w-2 h-2 rounded-full" :class="b.status === 'Operational' ? 'bg-emerald-500' : 'bg-amber-500'"></span>
-                                                <span class="font-semibold text-[11px]" :class="b.status === 'Operational' ? 'text-emerald-800' : 'text-amber-800'" x-text="b.status"></span>
+                                                <span class="font-semibold text-slate-800" x-text="b.truckName"></span>
+                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold"
+                                                      :class="b.truckStatus === 'Shift Completed' ? 'bg-slate-100 text-slate-600' : (b.truckStatus === 'En Route' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700')"
+                                                      x-text="b.truckStatus"></span>
+                                            </div>
+                                            <div class="text-[10px] font-mono text-slate-400" x-text="b.plate + ' • Load ' + b.fill + '%'"></div>
+                                        </td>
+
+                                        <!-- Driver & Contact -->
+                                        <td class="py-3.5 px-4">
+                                            <div class="font-semibold text-slate-800" x-text="b.driverName"></div>
+                                            <div class="flex items-center gap-2 text-[11px] font-mono text-slate-500">
+                                                <span x-text="b.driverPhone"></span>
+                                                <a :href="'tel:' + b.driverPhone" class="text-emerald-700 hover:underline font-sans font-semibold text-[10px]">Call</a>
                                             </div>
                                         </td>
 
-                                        <!-- Col 4: Segregation Compliance -->
+                                        <!-- Today's Puroks Progress -->
                                         <td class="py-3.5 px-4">
-                                            <div class="w-36 space-y-1">
+                                            <div class="w-48 space-y-1">
                                                 <div class="flex justify-between items-center text-[11px]">
-                                                    <span class="font-bold text-slate-900" x-text="b.complianceScore + '%'"></span>
-                                                    <span class="font-semibold text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600" x-text="'Grade ' + b.grade"></span>
+                                                    <span class="font-bold text-slate-900" x-text="b.todayDone + ' / ' + b.todayTotal + ' Puroks'"></span>
+                                                    <span class="font-semibold text-[10px]" :class="b.todayPct === 100 && b.todayTotal > 0 ? 'text-emerald-700' : 'text-slate-500'" x-text="b.todayTotal > 0 ? (b.todayPct + '%') : 'No Sched'"></span>
                                                 </div>
                                                 <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                                                    <div class="h-full rounded-full transition-all duration-300" 
-                                                         :style="'width: ' + b.complianceScore + '%'" 
-                                                         :class="b.complianceScore >= 90 ? 'bg-emerald-600' : (b.complianceScore >= 80 ? 'bg-brand-500' : 'bg-amber-500')"></div>
+                                                    <div class="h-full rounded-full transition-all duration-300"
+                                                         :style="'width: ' + b.todayPct + '%'"
+                                                         :class="b.todayPct === 100 ? 'bg-emerald-600' : 'bg-brand-500'"></div>
                                                 </div>
+                                                <div class="text-[10px] text-slate-400 truncate" :title="b.todayPurokNames" x-text="b.todayPurokNames || 'Scheduled on other weekdays'"></div>
                                             </div>
                                         </td>
 
-                                        <!-- Col 5: Monthly Composting -->
+                                        <!-- Open Reports -->
                                         <td class="py-3.5 px-4">
-                                            <div class="text-[11px]">
-                                                <div class="font-bold text-slate-900" x-text="b.compostTons + ' Tons/mo'"></div>
-                                                <div class="text-[10px] text-slate-400" x-text="b.compostTech"></div>
-                                            </div>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                                  :class="b.openComplaints > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'"
+                                                  x-text="b.openComplaints + ' Open'"></span>
                                         </td>
 
-                                        <!-- Col 6: Assigned Truck -->
-                                        <td class="py-3.5 px-4">
-                                            <button @click.stop="quickFlyTo('truck:' + b.truckId)" 
-                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-800 transition-colors" 
-                                                    title="View compactor on live map">
-                                                <i data-lucide="truck" class="w-3 h-3 text-brand-600"></i>
-                                                <span x-text="b.truck"></span>
+                                        <!-- Actions -->
+                                        <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
+                                            <button @click="switchTab('dispatch'); setTimeout(() => quickFlyTo('brgy:' + b.name), 200)"
+                                                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                                                Locate
+                                            </button>
+                                            <button @click="openBarangayMonitorDetail(b)"
+                                                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-50 hover:bg-brand-100 text-brand-700 transition">
+                                                Puroks
                                             </button>
                                         </td>
-
-                                        <!-- Col 7: Collection Schedule -->
-                                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-600" x-text="b.scheduleDays"></td>
-
-                                        <!-- Col 8: Action -->
-                                        <td class="py-3.5 px-4 text-right">
-                                            <button @click.stop="openMRFDetail(b)" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-brand-700 hover:bg-brand-50 transition-colors inline-flex items-center gap-1">
-                                                <span>View Audit</span>
-                                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-                                            </button>
-                                        </td>
-
                                     </tr>
                                 </template>
-
-                                <!-- Empty State -->
-                                <tr x-show="filteredMRFList.length === 0">
-                                    <td colspan="8" class="py-12 text-center text-slate-400">
-                                        <i data-lucide="building" class="w-8 h-8 mx-auto mb-2 opacity-40"></i>
-                                        <p class="text-xs font-semibold text-slate-600">No barangay MRFs found matching your search.</p>
-                                        <button @click="mrfSearchQuery = ''; mrfClusterFilter = 'ALL'; mrfStatusFilter = 'ALL'" 
-                                                class="mt-2 text-xs font-bold text-brand-700 hover:underline">
-                                            Reset Filters
-                                        </button>
+                                <tr x-show="filteredMonitoredBarangays.length === 0">
+                                    <td colspan="6" class="py-12 text-center text-slate-400 text-xs">
+                                        No barangays match your filter.
                                     </td>
                                 </tr>
-
                             </tbody>
                         </table>
                     </div>
 
-                    <!-- Table Footer: Count Summary -->
                     <div class="p-3.5 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-500 font-medium">
                         <div>
-                            Showing <span class="font-bold text-slate-800" x-text="filteredMRFList.length"></span> of <span class="font-bold text-slate-800" x-text="barangayMRFList.length"></span> Barangay Facilities
+                            Showing <span class="font-bold text-slate-800" x-text="filteredMonitoredBarangays.length"></span> of <span class="font-bold text-slate-800" x-text="monitoredBarangays.length"></span> Valencia City Barangays
                         </div>
-                        <div class="flex items-center gap-1.5 text-[11px]">
-                            <span>All facilities synced with</span>
-                            <span class="font-semibold text-slate-700">Valencia City CENRO Solid Waste Section</span>
-                        </div>
+                        <div class="text-[11px]">Direct haul to <span class="font-semibold text-slate-700">Barobo Sanitary Landfill (Purok 4)</span></div>
                     </div>
-
                 </div>
 
             </div>
 
             <!-- ==================================================== -->
-            <!-- TAB 5: COLLECTION SCHEDULE MATRIX (RA 9003)          -->
-            <!-- ==================================================== -->
-            <div x-show="activeTab === 'schedule'" x-cloak class="panel-morph-enter space-y-4">
-                
-                <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-900">Valencia City RA 9003 Municipal Collection Schedule</h3>
-                        <p class="text-xs text-slate-500">Strict segregation enforcement across all 4 Clusters covering 31 Barangays.</p>
-                    </div>
-                    <button @click="openBroadcastModal = true" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors flex items-center gap-1.5">
-                        <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
-                        <span>Broadcast Holiday Shift</span>
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    
-                    <!-- Cluster A -->
-                    <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
-                        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                            <div>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-brand-50 text-brand-700 border border-brand-200 uppercase">Cluster A</span>
-                                <h4 class="text-sm font-bold text-slate-900 mt-1">Urban Commercial & Poblacion Core</h4>
-                                <p class="text-[11px] text-slate-500">Poblacion, Bagontaas, Lumbo, Catumbalon</p>
-                            </div>
-                            <span class="text-xs font-bold text-brand-700">Compactors 01 & 02</span>
-                        </div>
-                        <div class="space-y-2 text-xs">
-                            <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between items-center">
-                                <span class="font-semibold text-slate-800">Mon & Thu</span>
-                                <span class="text-emerald-700 font-bold text-[11px]">Biodegradable (Malata)</span>
-                            </div>
-                            <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between items-center">
-                                <span class="font-semibold text-slate-800">Tue & Fri</span>
-                                <span class="text-blue-700 font-bold text-[11px]">Recyclables (Mabaligya)</span>
-                            </div>
-                            <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between items-center">
-                                <span class="font-semibold text-slate-800">Wed & Sat</span>
-                                <span class="text-amber-700 font-bold text-[11px]">Residual Waste</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Cluster B -->
-                    <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
-                        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                            <div>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 uppercase">Cluster B</span>
-                                <h4 class="text-sm font-bold text-slate-900 mt-1">Southern Agricultural Corridor</h4>
-                                <p class="text-[11px] text-slate-500">Batangan, San Carlos, Kahaponan, Sugod, Pinatilan</p>
-                            </div>
-                            <span class="text-xs font-bold text-blue-700">Compactor 03</span>
-                        </div>
-                        <div class="space-y-2 text-xs">
-                            <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between items-center">
-                                <span class="font-semibold text-slate-800">Tue & Fri</span>
-                                <span class="text-emerald-700 font-bold text-[11px]">Biodegradable (Malata)</span>
-                            </div>
-                            <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between items-center">
-                                <span class="font-semibold text-slate-800">Wednesday</span>
-                                <span class="text-blue-700 font-bold text-[11px]">Recyclables (Mabaligya)</span>
-                            </div>
-                            <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between items-center">
-                                <span class="font-semibold text-slate-800">Saturday</span>
-                                <span class="text-amber-700 font-bold text-[11px]">Residual Waste</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Cluster C -->
-                    <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
-                        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                            <div>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 uppercase">Cluster C</span>
-                                <h4 class="text-sm font-bold text-slate-900 mt-1">Northern Agro-Industrial Highway</h4>
-                                <p class="text-[11px] text-slate-500">Mailag, Colonia, Banlag, Barobo, Sinayawan</p>
-                            </div>
-                            <span class="text-xs font-bold text-amber-700">Compactors 04 & 05</span>
-                        </div>
-                        <div class="space-y-2 text-xs">
-                            <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between items-center">
-                                <span class="font-semibold text-slate-800">Mon & Wed</span>
-                                <span class="text-emerald-700 font-bold text-[11px]">Biodegradable (Malata)</span>
-                            </div>
-                            <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between items-center">
-                                <span class="font-semibold text-slate-800">Thursday</span>
-                                <span class="text-blue-700 font-bold text-[11px]">Recyclables (Mabaligya)</span>
-                            </div>
-                            <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between items-center">
-                                <span class="font-semibold text-slate-800">Friday</span>
-                                <span class="text-amber-700 font-bold text-[11px]">Residual Waste</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Cluster D -->
-                    <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
-                        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                            <div>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 uppercase">Cluster D</span>
-                                <h4 class="text-sm font-bold text-slate-900 mt-1">Western Watershed & Highland Barangays</h4>
-                                <p class="text-[11px] text-slate-500">Guinoyoran, Lilingayon, Lurugan, Mount Nebo</p>
-                            </div>
-                            <span class="text-xs font-bold text-purple-700">Compactor 06</span>
-                        </div>
-                        <div class="space-y-2 text-xs">
-                            <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between items-center">
-                                <span class="font-semibold text-slate-800">Tuesday</span>
-                                <span class="text-emerald-700 font-bold text-[11px]">Biodegradable (Malata)</span>
-                            </div>
-                            <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between items-center">
-                                <span class="font-semibold text-slate-800">Thursday</span>
-                                <span class="text-blue-700 font-bold text-[11px]">Recyclables to MRF</span>
-                            </div>
-                            <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between items-center">
-                                <span class="font-semibold text-slate-800">Saturday</span>
-                                <span class="text-amber-700 font-bold text-[11px]">Residual Transfer</span>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-
-            </div>
-
-            <!-- ==================================================== -->
-            <!-- TAB 6: STAFF USER ACCOUNTS & RA 9003 VIOLATIONS      -->
+            <!-- TAB 5: STAFF USER ACCOUNTS & RA 9003 VIOLATIONS      -->
             <!-- ==================================================== -->
             <div x-show="activeTab === 'users'" x-cloak class="panel-morph-enter space-y-5">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-                    <!-- Left: Create & Manage Role-Based Staff Accounts -->
+                    <!-- Left: Create & Manage All 65+ Role-Based Accounts -->
                     <div class="lg:col-span-7 space-y-4">
                         <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-4">
                             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                                 <div>
-                                    <h3 class="text-sm font-bold text-slate-900">Create Role-Based Portal Account</h3>
-                                    <p class="text-[11px] text-slate-500">Provision login credentials for CENRO Admins, Barangay LGU Officers, or Compactor Drivers.</p>
+                                    <h3 class="text-sm font-bold text-slate-900">Create Portal Account</h3>
+                                    <p class="text-[11px] text-slate-500">Create credentials for CENRO Admins, Barangay LGU Officers, or Barangay Truck Drivers.</p>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-bold" x-text="staffUsers.length + ' Active Accounts'"></span>
+                                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-bold" x-text="staffUsers.length + ' Total Accounts'"></span>
                             </div>
 
                             <form @submit.prevent="createStaffUser()" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -1149,14 +1010,18 @@
                                     <input type="email" x-model="newUserForm.email" required placeholder="lumbo@valencia.gov.ph" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
                                 </div>
                                 <div>
+                                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Contact Number</label>
+                                    <input type="text" x-model="newUserForm.phone" placeholder="0917-xxx-xxxx" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                                </div>
+                                <div>
                                     <label class="text-[11px] font-semibold text-slate-700 block mb-1">Password *</label>
                                     <input type="password" x-model="newUserForm.password" required minlength="6" placeholder="Min. 6 characters" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
                                 </div>
-                                <div>
+                                <div class="sm:col-span-2">
                                     <label class="text-[11px] font-semibold text-slate-700 block mb-1">Portal Role *</label>
                                     <select x-model="newUserForm.role" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-semibold">
                                         <option value="barangay_lgu">Barangay LGU Officer (/barangay)</option>
-                                        <option value="driver">Compactor Driver (/driver)</option>
+                                        <option value="driver">Barangay Garbage Truck Driver (/driver)</option>
                                         <option value="cenro_admin">CENRO Admin (/admin)</option>
                                     </select>
                                 </div>
@@ -1184,23 +1049,66 @@
                             </form>
                         </div>
 
+                        <!-- Searchable, Filterable Account Control Panel (Edit, Reset Pass, Block/Unblock, Remove) -->
                         <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
-                            <h3 class="text-sm font-bold text-slate-900">Registered Staff Accounts</h3>
-                            <div class="divide-y divide-slate-100">
-                                <template x-for="u in staffUsers" :key="u.id">
-                                    <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900">All Registered Accounts (CENRO, 31 Barangays &amp; Drivers)</h3>
+                                    <p class="text-[11px] text-slate-500">Edit details, reset forgotten passwords, block/unblock access immediately, or remove accounts.</p>
+                                </div>
+                                <span class="text-[11px] font-semibold text-slate-500 shrink-0" x-text="filteredStaffUsers.length + ' shown'"></span>
+                            </div>
+
+                            <!-- Search + Role Filter Pills -->
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                <div class="relative flex-1">
+                                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" x-model="userSearchQuery" placeholder="Search name, email, barangay, truck, phone..."
+                                           class="w-full pl-8 pr-3 py-1.5 rounded-xl text-xs bg-slate-50 border border-slate-200 focus:outline-hidden focus:border-brand-500">
+                                </div>
+                                <div class="flex items-center gap-1 text-[11px] font-semibold">
+                                    <button @click="userRoleFilter = 'ALL'" :class="userRoleFilter === 'ALL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-2.5 py-1.5 rounded-lg transition">All</button>
+                                    <button @click="userRoleFilter = 'cenro_admin'" :class="userRoleFilter === 'cenro_admin' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-2.5 py-1.5 rounded-lg transition">CENRO</button>
+                                    <button @click="userRoleFilter = 'barangay_lgu'" :class="userRoleFilter === 'barangay_lgu' ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-2.5 py-1.5 rounded-lg transition">Barangay</button>
+                                    <button @click="userRoleFilter = 'driver'" :class="userRoleFilter === 'driver' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-2.5 py-1.5 rounded-lg transition">Drivers</button>
+                                </div>
+                            </div>
+
+                            <div class="divide-y divide-slate-100 max-h-[480px] overflow-y-auto custom-scrollbar pr-1">
+                                <template x-for="u in filteredStaffUsers" :key="u.id">
+                                    <div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                                         :class="u.is_active === false ? 'opacity-70 bg-rose-50/40 px-2 rounded-lg' : ''">
                                         <div class="min-w-0">
-                                            <div class="font-bold text-slate-800 flex items-center gap-2">
+                                            <div class="font-bold text-slate-800 flex items-center gap-1.5 flex-wrap">
                                                 <span x-text="u.name"></span>
-                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase"
+                                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase"
                                                       :class="u.role === 'cenro_admin' ? 'bg-emerald-100 text-emerald-700' : (u.role === 'barangay_lgu' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-800')"
                                                       x-text="u.role.replace('_', ' ')"></span>
+                                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase"
+                                                      :class="u.is_active === false ? 'bg-rose-100 text-rose-700' : 'bg-emerald-50 text-emerald-700'"
+                                                      x-text="u.is_active === false ? 'Blocked' : 'Active'"></span>
                                             </div>
-                                            <div class="text-[11px] text-slate-500 font-mono" x-text="u.email + (u.barangay_slug ? ' • Brgy: ' + u.barangay_slug : '') + (u.truck_code ? ' • Unit: ' + u.truck_code : '')"></div>
+                                            <div class="text-[11px] text-slate-500 font-mono truncate" x-text="u.email + (u.phone ? ' • ' + u.phone : '') + (u.barangay_slug ? ' • Brgy: ' + u.barangay_slug : '') + (u.truck_code ? ' • Unit: ' + u.truck_code : '')"></div>
                                         </div>
-                                        <button @click="deleteStaffUser(u)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-rose-600 hover:bg-rose-50 transition shrink-0">Remove</button>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <button @click="openEditUserModal(u)"
+                                                    class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                                                Edit / Pass
+                                            </button>
+                                            <button @click="toggleUserActive(u)"
+                                                    :class="u.is_active === false ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-50 text-amber-800 hover:bg-amber-100'"
+                                                    class="px-2 py-1 rounded-lg text-[10px] font-semibold transition"
+                                                    x-text="u.is_active === false ? 'Unblock' : 'Block'"></button>
+                                            <button @click="deleteStaffUser(u)"
+                                                    class="px-2 py-1 rounded-lg text-[10px] font-semibold text-rose-600 hover:bg-rose-50 transition">
+                                                Remove
+                                            </button>
+                                        </div>
                                     </div>
                                 </template>
+                                <div x-show="filteredStaffUsers.length === 0" class="py-8 text-center text-xs text-slate-400">
+                                    No accounts match your search filter.
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1382,33 +1290,62 @@
                     <p class="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">Republic of the Philippines &bull; Province of Bukidnon</p>
                     <h2 class="text-base font-extrabold uppercase text-slate-900 tracking-tight">City Government of Valencia</h2>
                     <h3 class="text-xs font-bold text-brand-800 uppercase">City Environment & Natural Resources Office (CENRO)</h3>
-                    <p class="text-[10px] text-slate-500 mt-1">Valencia CleanTrack &bull; Daily Solid Waste Collection & Landfill Weighbridge Manifest</p>
-                    <p class="text-[11px] font-bold text-slate-700 mt-1" x-text="'Date of Operation: ' + currentDate + ' | Shift: 06:00 - 18:00 PST'"></p>
+                    <p class="text-[10px] text-slate-500 mt-1">Valencia CleanTrack &bull; Daily Solid Waste Collection &amp; Barobo Sanitary Landfill Disposal Report</p>
+                    <p class="text-[11px] font-bold text-slate-700 mt-1" x-text="'Date of Operation: ' + currentDate + ' | Site: Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)'"></p>
                 </div>
 
                 <!-- Executive Summary Table -->
                 <div class="grid grid-cols-4 gap-3 text-center">
                     <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                        <span class="text-[10px] text-slate-500 block">Total Waste Collected</span>
-                        <span class="font-bold text-sm text-slate-900" x-text="totalDailyTonnage + ' Tons'">42.8 Tons</span>
+                        <span class="text-[10px] text-slate-500 block">Barobo SLF Volume</span>
+                        <span class="font-bold text-sm text-slate-900" x-text="totalDailyTonnage + ' Tons'">0.0 Tons</span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                        <span class="text-[10px] text-slate-500 block">Compactor Fleet</span>
-                        <span class="font-bold text-sm text-emerald-700">6/6 Operational</span>
+                        <span class="text-[10px] text-slate-500 block">Barangay Fleet</span>
+                        <span class="font-bold text-sm text-emerald-700" x-text="activeTrucksCount + ' / ' + trucks.length + ' Active'">31 / 31 Active</span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                         <span class="text-[10px] text-slate-500 block">Complaints Resolved</span>
                         <span class="font-bold text-sm text-slate-900" x-text="resolvedTicketsCount + ' of ' + tickets.length"></span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                        <span class="text-[10px] text-slate-500 block">Diversion Compliance</span>
-                        <span class="font-bold text-sm text-brand-700">38.5% (RA 9003)</span>
+                        <span class="text-[10px] text-slate-500 block">Today's Purok Progress</span>
+                        <span class="font-bold text-sm text-brand-700" x-text="todayCollectedCount + ' / ' + todayScheduledCount + ' (' + todayCompletionPercent + '%)'"></span>
                     </div>
+                </div>
+
+                <!-- Barobo SLF Disposal Trips Manifest -->
+                <div>
+                    <h4 class="font-bold text-[11px] text-slate-800 uppercase mb-2">I. Barobo Sanitary Landfill Disposal Trips (Purok 4, Brgy. Barobo)</h4>
+                    <table class="w-full text-left text-[11px] border border-slate-200">
+                        <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                            <tr>
+                                <th class="p-2">Trip Code</th>
+                                <th class="p-2">Barangay</th>
+                                <th class="p-2">Truck &amp; Plate</th>
+                                <th class="p-2">Driver</th>
+                                <th class="p-2">Est. Tons</th>
+                                <th class="p-2">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            <template x-for="trip in disposalTrips.slice(0, 20)" :key="trip.code || trip.id">
+                                <tr>
+                                    <td class="p-2 font-mono font-bold" x-text="trip.code"></td>
+                                    <td class="p-2 font-bold" x-text="'Brgy. ' + trip.barangay_name"></td>
+                                    <td class="p-2" x-text="trip.truck_name + (trip.plate ? ' (' + trip.plate + ')' : '')"></td>
+                                    <td class="p-2" x-text="trip.driver_name"></td>
+                                    <td class="p-2 font-bold" x-text="Number(trip.est_tons || 0).toFixed(1) + ' t'"></td>
+                                    <td class="p-2" x-text="trip.logged_time || trip.date || 'Today'"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
                 </div>
 
                 <!-- Compactor Dispatch Manifest Table -->
                 <div>
-                    <h4 class="font-bold text-[11px] text-slate-800 uppercase mb-2">I. Fleet Dispatch & Tonnage Manifest</h4>
+                    <h4 class="font-bold text-[11px] text-slate-800 uppercase mb-2">II. 31 Barangay Garbage Truck Fleet Manifest</h4>
                     <table class="w-full text-left text-[11px] border border-slate-200">
                         <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                             <tr>
@@ -1634,100 +1571,153 @@
         </div>
     </div>
 
-    <!-- BARANGAY MRF AUDIT SHEET & INSPECTION MODAL -->
-    <div x-show="selectedMRFBarangay" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print" x-transition.opacity>
-        <div @click.away="selectedMRFBarangay = null" class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5 border border-slate-200">
-            
+    <!-- BARANGAY PUROK SCHEDULE & TRUCK INSPECTOR MODAL -->
+    <div x-show="selectedBarangayMonitor" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print" x-transition.opacity>
+        <div @click.away="selectedBarangayMonitor = null" class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 border border-slate-200 max-h-[85vh] flex flex-col">
             <div class="flex justify-between items-start pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center font-bold">
-                        <i data-lucide="building" class="w-5 h-5"></i>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-base font-bold text-slate-900" x-text="'Brgy. ' + selectedBarangayMonitor?.name"></h3>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200" x-text="selectedBarangayMonitor?.cluster"></span>
                     </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-base font-bold text-slate-900" x-text="'Brgy. ' + selectedMRFBarangay?.name + ' MRF Center'"></h3>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold" 
-                                  :class="selectedMRFBarangay?.status === 'Operational' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'" 
-                                  x-text="selectedMRFBarangay?.status"></span>
-                        </div>
-                        <p class="text-xs text-slate-500" x-text="selectedMRFBarangay?.cluster + ' &bull; ' + selectedMRFBarangay?.puroks + ' Puroks Covered'"></p>
-                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5" x-text="selectedBarangayMonitor?.truckName + ' (' + selectedBarangayMonitor?.plate + ') • Driver: ' + selectedBarangayMonitor?.driverName + ' (' + selectedBarangayMonitor?.driverPhone + ')'"></p>
                 </div>
-                <button @click="selectedMRFBarangay = null" class="text-slate-400 hover:text-slate-600 p-1">
+                <button @click="selectedBarangayMonitor = null" class="text-slate-400 hover:text-slate-600 p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <!-- Metric Cards -->
-            <div class="grid grid-cols-3 gap-3 text-center text-xs">
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span class="text-[10px] text-slate-400 block font-semibold">Segregation</span>
-                    <span class="text-base font-bold text-slate-900" x-text="selectedMRFBarangay?.complianceScore + '%'"></span>
-                    <span class="text-[10px] text-emerald-700 block font-medium" x-text="'Grade ' + selectedMRFBarangay?.grade"></span>
-                </div>
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span class="text-[10px] text-slate-400 block font-semibold">Organic Compost</span>
-                    <span class="text-base font-bold text-brand-700" x-text="selectedMRFBarangay?.compostTons + ' t/mo'"></span>
-                    <span class="text-[10px] text-slate-500 block truncate" x-text="selectedMRFBarangay?.compostTech"></span>
-                </div>
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span class="text-[10px] text-slate-400 block font-semibold">Assigned Route</span>
-                    <span class="text-base font-bold text-slate-900 font-mono" x-text="selectedMRFBarangay?.truck"></span>
-                    <span class="text-[10px] text-slate-500 block" x-text="selectedMRFBarangay?.scheduleDays"></span>
-                </div>
+            <div class="overflow-y-auto custom-scrollbar flex-1 space-y-2 pr-1">
+                <template x-for="day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']" :key="day">
+                    <div class="p-3 rounded-xl border"
+                         :class="day === todayDay ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50/60 border-slate-200/80'">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-slate-900" x-text="day"></span>
+                                <span x-show="day === todayDay" class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold uppercase">Today</span>
+                            </div>
+                            <span class="text-[10px] font-semibold text-slate-500" x-text="(selectedBarangayMonitor?.puroksByDay?.[day] || []).length + ' Puroks'"></span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <template x-for="p in (selectedBarangayMonitor?.puroksByDay?.[day] || [])" :key="p.id">
+                                <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border"
+                                      :class="p.collected ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'">
+                                    <span x-text="p.collected ? '✓ ' : ''"></span>
+                                    <span x-text="p.purok_name"></span>
+                                    <span class="opacity-75 text-[10px]" x-text="'(' + p.waste_type + ')'"></span>
+                                </span>
+                            </template>
+                            <span x-show="(selectedBarangayMonitor?.puroksByDay?.[day] || []).length === 0" class="text-[11px] text-slate-400 italic">No puroks assigned</span>
+                        </div>
+                    </div>
+                </template>
             </div>
 
-            <!-- Waste Characterization & Equipment -->
-            <div class="space-y-3 text-xs">
-                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
-                    <div class="flex justify-between items-center text-[11px] font-bold text-slate-700">
-                        <span>Waste Stream Characterization (RA 9003 Audit)</span>
-                        <span class="text-brand-700">100% Accounted</span>
-                    </div>
-                    <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
-                        <div class="bg-white p-2 rounded-lg border border-slate-200">
-                            <span class="text-[10px] text-emerald-700 font-bold block">Biodegradable</span>
-                            <span class="font-bold text-slate-800">54% (Malata)</span>
-                        </div>
-                        <div class="bg-white p-2 rounded-lg border border-slate-200">
-                            <span class="text-[10px] text-blue-700 font-bold block">Recyclables</span>
-                            <span class="font-bold text-slate-800">28% (Mabaligya)</span>
-                        </div>
-                        <div class="bg-white p-2 rounded-lg border border-slate-200">
-                            <span class="text-[10px] text-amber-700 font-bold block">Residuals</span>
-                            <span class="font-bold text-slate-800">18% (Landfill)</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3 text-xs">
-                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                        <span class="text-[10px] text-slate-400 block uppercase font-bold">Barangay MRF Officer</span>
-                        <span class="font-bold text-slate-800" x-text="selectedMRFBarangay?.officer"></span>
-                        <span class="text-[10px] text-slate-500 block mt-0.5">Comm. on Solid Waste Management</span>
-                    </div>
-                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                        <span class="text-[10px] text-slate-400 block uppercase font-bold">Facility Equipment</span>
-                        <span class="font-semibold text-slate-800 block">Waste Shredder &bull; Sifter</span>
-                        <span class="text-[10px] text-slate-500 block mt-0.5">Eco-Brick Compactor on Standby</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Modal Action Footer -->
             <div class="flex items-center justify-between pt-3 border-t border-slate-100">
-                <button @click="showToast('Issued CENRO Commendation Certificate to Brgy. ' + selectedMRFBarangay?.name); selectedMRFBarangay = null" 
-                        class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-colors flex items-center gap-1.5">
-                    <i data-lucide="award" class="w-3.5 h-3.5 text-emerald-600"></i>
-                    <span>Issue Commendation</span>
-                </button>
-                <div class="flex gap-2">
-                    <button @click="selectedMRFBarangay = null" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">
-                        Close
-                    </button>
+                <span class="text-[11px] text-slate-500">Direct hauling to <strong>Barobo Sanitary Landfill (Purok 4)</strong></span>
+                <button @click="selectedBarangayMonitor = null" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT ACCOUNT & RESET PASSWORD MODAL -->
+    <div x-show="editingUserModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print" x-transition.opacity>
+        <div @click.away="editingUserModal = null" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-slate-200">
+            <div class="flex justify-between items-start pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Edit Account &amp; Reset Password</h3>
+                    <p class="text-[11px] text-slate-500">Changes sync immediately to login &amp; live fleet profiles.</p>
                 </div>
+                <button @click="editingUserModal = null" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
             </div>
 
+            <form @submit.prevent="saveEditedUser()" class="space-y-3 text-xs" x-if="editingUserModal">
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Full Name *</label>
+                    <input type="text" x-model="editingUserModal.name" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                </div>
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Email *</label>
+                    <input type="email" x-model="editingUserModal.email" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                </div>
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Contact Number</label>
+                    <input type="text" x-model="editingUserModal.phone" placeholder="0917-xxx-xxxx" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                </div>
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Role</label>
+                    <select x-model="editingUserModal.role" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-semibold">
+                        <option value="cenro_admin">CENRO Admin</option>
+                        <option value="barangay_lgu">Barangay LGU Officer</option>
+                        <option value="driver">Barangay Truck Driver</option>
+                    </select>
+                </div>
+                <div x-show="editingUserModal.role === 'barangay_lgu'">
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Assigned Barangay</label>
+                    <select x-model="editingUserModal.barangay_slug" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                        <template x-for="b in valenciaBarangays" :key="b">
+                            <option :value="b.toLowerCase().replace(/\s+/g, '-')" x-text="'Brgy. ' + b"></option>
+                        </template>
+                    </select>
+                </div>
+                <div x-show="editingUserModal.role === 'driver'">
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Assigned Barangay Truck</label>
+                    <select x-model="editingUserModal.truck_code" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                        <template x-for="t in trucks" :key="t.id">
+                            <option :value="t.code" x-text="t.name + ' (' + t.plate + ')'"></option>
+                        </template>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">New Password (leave blank to keep current)</label>
+                    <input type="password" x-model="editingUserModal.password" minlength="6" placeholder="Optional — min. 6 characters" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" x-model="editingUserModal.is_active" class="rounded border-slate-300 text-emerald-600">
+                        <span>Account Active (uncheck to block login)</span>
+                    </label>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="editingUserModal = null" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-600 font-semibold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CHANGE OWN PASSWORD MODAL -->
+    <div x-show="openPasswordModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print" x-transition.opacity>
+        <div @click.away="openPasswordModal = false" class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 border border-slate-200">
+            <div class="flex justify-between items-start pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Change My Password</h3>
+                    <p class="text-[11px] text-slate-500">Update your CENRO Admin login password.</p>
+                </div>
+                <button @click="openPasswordModal = false" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form @submit.prevent="submitOwnPassword()" class="space-y-3 text-xs">
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Current Password *</label>
+                    <input type="password" x-model="passwordForm.current_password" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                </div>
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">New Password *</label>
+                    <input type="password" x-model="passwordForm.new_password" required minlength="6" placeholder="Min. 6 characters" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                </div>
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Confirm New Password *</label>
+                    <input type="password" x-model="passwordForm.new_password_confirmation" required minlength="6" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" @click="openPasswordModal = false" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-600 font-semibold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold">Update Password</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -1778,35 +1768,49 @@
                 tabTitles: {
                     'dispatch': 'Live Fleet Dispatch',
                     'triage': 'Citizen Incident Desk',
-                    'weighbridge': 'Lurugan Landfill Scale Inflow',
-                    'mrf': '31 Barangay MRF Network',
-                    'schedule': 'RA 9003 Collection Schedule',
+                    'weighbridge': 'Barobo Sanitary Landfill Disposal Log',
+                    'mrf': '31 Barangays Live Daily Monitor',
                     'users': 'Staff Accounts & RA 9003 Citations'
                 },
 
                 tabSubtitles: {
-                    'dispatch': 'Real-Time Compactor GPS Tracking & Dual-Layer GIS',
+                    'dispatch': 'Real-Time 31 Barangay Truck GPS Tracking & Dual-Layer GIS',
                     'triage': 'Live Public Complaints Intake & Truck Routing',
-                    'weighbridge': 'Electronic Landfill Weighbridge Scale Records',
-                    'mrf': 'Decentralized Materials Recovery & Organic Composting',
-                    'schedule': '4-Cluster Segregation Schedule Matrix',
-                    'users': 'Role-Based Portal Accounts & Barangay Enforcement Logs'
+                    'weighbridge': 'Direct Dumping Records — Purok 4, Brgy. Barobo SLF',
+                    'mrf': 'Daily Purok Collection Progress, Assigned Trucks & Drivers',
+                    'users': 'CENRO, Barangay & Driver Account Controls + RA 9003 Citations'
                 },
 
-                // Live Advisories, Radio Chat, Violations & Staff Accounts (Batches 2 & 3)
+                // Live Advisories, Radio Chat, Violations, Accounts, Barobo Trips & Purok Schedules
                 activeAdvisories: [],
                 allRadioMessages: [],
                 lastRadioMsgId: 0,
                 barangayViolations: [],
                 staffUsers: [],
+                userSearchQuery: '',
+                userRoleFilter: 'ALL',
+                editingUserModal: null,
+                openPasswordModal: false,
+                passwordForm: {
+                    current_password: '',
+                    new_password: '',
+                    new_password_confirmation: ''
+                },
                 newUserForm: {
                     name: '',
                     email: '',
+                    phone: '',
                     password: '',
                     role: 'barangay_lgu',
                     barangay_slug: 'poblacion',
                     truck_code: 'truck-poblacion'
                 },
+                disposalTrips: @json($disposalTrips ?? []),
+                disposalSearchQuery: '',
+                barangayList: @json($barangayList ?? []),
+                purokSchedules: @json($purokSchedules ?? []),
+                todayDay: @json($todayDay ?? 'Mon'),
+                selectedBarangayMonitor: null,
 
                 // Form states
                 dispatchForm: {
@@ -1878,19 +1882,6 @@
                 // 31 Dedicated Barangay Trucks loaded live from Database
                 trucks: @json($fleetTrucks ?? []),
 
-                // Lurugan Landfill Digital Weighbridge Scale Inflow Logs
-                weighbridgeLogs: [
-                    { ticket: 'WB-2026-1048', time: '10:45 AM', truck: 'Compactor-06', plate: 'SAB-1029', driver: 'Arnel Mendoza', sector: 'Landfill Transfer', gross: 14.20, tare: 8.00, net: 6.20, cell: 'Cell 2 Dump Face' },
-                    { ticket: 'WB-2026-1045', time: '09:30 AM', truck: 'Compactor-02', plate: 'SAB-1025', driver: 'Danilo Ramos', sector: 'Cluster A (Commercial)', gross: 13.80, tare: 8.20, net: 5.60, cell: 'Cell 2 Dump Face' },
-                    { ticket: 'WB-2026-1041', time: '08:50 AM', truck: 'Compactor-01', plate: 'SAB-1024', driver: 'Edgar Montemayor', sector: 'Cluster A (Urban)', gross: 12.90, tare: 8.10, net: 4.80, cell: 'Central Composting' },
-                    { ticket: 'WB-2026-1038', time: '08:10 AM', truck: 'Compactor-04', plate: 'SAB-1027', driver: 'Rolando Quizon', sector: 'Cluster C (North Valley)', gross: 12.20, tare: 8.10, net: 4.10, cell: 'Cell 2 Dump Face' },
-                    { ticket: 'WB-2026-1032', time: '07:25 AM', truck: 'Compactor-03', plate: 'SAB-1026', driver: 'Jerry Villanueva', sector: 'Cluster B (South Agri)', gross: 11.60, tare: 8.10, net: 3.50, cell: 'Cell 2 Dump Face' },
-                    { ticket: 'WB-2026-1029', time: '06:40 AM', truck: 'Compactor-05', plate: 'SAB-1028', driver: 'Crisanto Bual', sector: 'Cluster D (West)', gross: 10.90, tare: 8.10, net: 2.80, cell: 'Central Composting' }
-                ],
-
-                // 31 Barangay MRF Status List
-                barangayMRFList: [],
-
                 // Citizen Incident Tickets (Populated live from Laravel Database API)
                 tickets: [],
 
@@ -1901,6 +1892,7 @@
                 truckMarkers: {},
                 truckPolylines: {},
                 barangayMarkers: {},
+                baroboLandfillMarker: null,
 
                 get filteredAdminTrucks() {
                     const q = (this.fleetSearchQuery || '').trim().toLowerCase();
@@ -1914,8 +1906,108 @@
                     );
                 },
 
+                get activeTrucksCount() {
+                    return this.trucks.filter(t => (t.status || '') !== 'Offline').length;
+                },
+
                 get totalDailyTonnage() {
-                    return this.trucks.reduce((sum, t) => sum + t.tonnage, 15.8).toFixed(1);
+                    return this.disposalTrips.reduce((sum, trip) => sum + Number(trip.est_tons || 0), 0).toFixed(1);
+                },
+
+                get uniqueDisposalBarangaysCount() {
+                    return new Set(this.disposalTrips.map(t => t.barangay_slug || t.barangay_name)).size;
+                },
+
+                get filteredDisposalTrips() {
+                    const q = (this.disposalSearchQuery || '').trim().toLowerCase();
+                    if (!q) return this.disposalTrips;
+                    return this.disposalTrips.filter(t =>
+                        (t.code || '').toLowerCase().includes(q) ||
+                        (t.barangay_name || '').toLowerCase().includes(q) ||
+                        (t.truck_name || '').toLowerCase().includes(q) ||
+                        (t.driver_name || '').toLowerCase().includes(q) ||
+                        (t.puroks_collected || '').toLowerCase().includes(q)
+                    );
+                },
+
+                get todayScheduledCount() {
+                    return this.purokSchedules.filter(p => p.collection_day === this.todayDay).length;
+                },
+
+                get todayCollectedCount() {
+                    return this.purokSchedules.filter(p => p.collection_day === this.todayDay && p.collected).length;
+                },
+
+                get todayCompletionPercent() {
+                    if (!this.todayScheduledCount) return 0;
+                    return Math.round((this.todayCollectedCount / this.todayScheduledCount) * 100);
+                },
+
+                get monitoredBarangays() {
+                    return this.barangayList.map(b => {
+                        const truck = this.trucks.find(t => t.barangay_slug === b.slug || t.code === b.truck_code);
+                        const myPuroks = this.purokSchedules.filter(p => p.barangay_slug === b.slug);
+                        const todayPuroks = myPuroks.filter(p => p.collection_day === this.todayDay);
+                        const todayDone = todayPuroks.filter(p => p.collected).length;
+                        const todayTotal = todayPuroks.length;
+                        const todayPct = todayTotal > 0 ? Math.round((todayDone / todayTotal) * 100) : 0;
+                        const openComplaints = this.tickets.filter(t =>
+                            (t.barangay || '').toLowerCase() === (b.name || '').toLowerCase() && t.status !== 'Resolved'
+                        ).length;
+
+                        const puroksByDay = { Mon: [], Tue: [], Wed: [], Thu: [], Fri: [], Sat: [] };
+                        myPuroks.forEach(p => {
+                            if (puroksByDay[p.collection_day]) puroksByDay[p.collection_day].push(p);
+                        });
+
+                        return {
+                            slug: b.slug,
+                            name: b.name,
+                            cluster: b.cluster || 'Cluster A',
+                            clusterCode: (b.cluster || 'Cluster A').split(' ')[0] + ' ' + ((b.cluster || 'Cluster A').split(' ')[1] || 'A'),
+                            truckName: truck?.name || b.truck_name || ('Brgy. ' + b.name + ' Truck'),
+                            plate: truck?.plate || '',
+                            truckStatus: truck?.status || 'En Route',
+                            fill: truck ? Number(truck.fill || 0) : 0,
+                            driverName: truck?.driver || b.driver_name || 'Assigned Driver',
+                            driverPhone: truck?.phone || b.driver_phone || '0917-000-0000',
+                            totalPuroks: myPuroks.length,
+                            todayDone,
+                            todayTotal,
+                            todayPct,
+                            todayPurokNames: todayPuroks.map(p => p.purok_name).join(', '),
+                            openComplaints,
+                            puroksByDay
+                        };
+                    });
+                },
+
+                get filteredMonitoredBarangays() {
+                    const q = (this.mrfSearchQuery || '').trim().toLowerCase();
+                    return this.monitoredBarangays.filter(b => {
+                        const matchesCluster = this.mrfClusterFilter === 'ALL' || (b.cluster || '').startsWith(this.mrfClusterFilter);
+                        const matchesSearch = !q ||
+                            b.name.toLowerCase().includes(q) ||
+                            b.truckName.toLowerCase().includes(q) ||
+                            b.driverName.toLowerCase().includes(q) ||
+                            b.todayPurokNames.toLowerCase().includes(q) ||
+                            b.cluster.toLowerCase().includes(q);
+                        return matchesCluster && matchesSearch;
+                    });
+                },
+
+                get filteredStaffUsers() {
+                    const q = (this.userSearchQuery || '').trim().toLowerCase();
+                    return this.staffUsers.filter(u => {
+                        const matchesRole = this.userRoleFilter === 'ALL' || u.role === this.userRoleFilter;
+                        const matchesSearch = !q ||
+                            (u.name || '').toLowerCase().includes(q) ||
+                            (u.email || '').toLowerCase().includes(q) ||
+                            (u.phone || '').toLowerCase().includes(q) ||
+                            (u.barangay_slug || '').toLowerCase().includes(q) ||
+                            (u.truck_code || '').toLowerCase().includes(q);
+                        return matchesRole && matchesSearch;
+                    });
                 },
 
                 get pendingTicketsCount() {
@@ -1943,37 +2035,9 @@
                     });
                 },
 
-                get filteredMRFList() {
-                    return this.barangayMRFList.filter(b => {
-                        const matchesCluster = this.mrfClusterFilter === 'ALL' || b.clusterCode === this.mrfClusterFilter;
-                        const matchesStatus = this.mrfStatusFilter === 'ALL' || b.status === this.mrfStatusFilter;
-                        const matchesSearch = this.mrfSearchQuery === '' || 
-                            b.name.toLowerCase().includes(this.mrfSearchQuery.toLowerCase()) ||
-                            b.cluster.toLowerCase().includes(this.mrfSearchQuery.toLowerCase()) ||
-                            b.truck.toLowerCase().includes(this.mrfSearchQuery.toLowerCase()) ||
-                            b.officer.toLowerCase().includes(this.mrfSearchQuery.toLowerCase());
-                        return matchesCluster && matchesStatus && matchesSearch;
-                    });
-                },
-
-                get mrfAverageCompliance() {
-                    if (!this.barangayMRFList.length) return '91.8%';
-                    const total = this.barangayMRFList.reduce((acc, b) => acc + b.complianceScore, 0);
-                    return (total / this.barangayMRFList.length).toFixed(1) + '%';
-                },
-
-                get mrfTotalCompostMonthly() {
-                    if (!this.barangayMRFList.length) return '48.6 t/mo';
-                    const total = this.barangayMRFList.reduce((acc, b) => acc + b.compostTons, 0);
-                    return total.toFixed(1) + ' t/mo';
-                },
-
                 initAdmin() {
                     this.updateClock();
                     setInterval(() => this.updateClock(), 1000);
-
-                    // Initialize 31 Barangay MRFs
-                    this.initBarangayMRFList();
 
                     // Sync live cross-portal streams from Laravel DB API + localStorage
                     this.syncCitizenTickets();
@@ -2090,8 +2154,11 @@
                                         truck.lat = Number(srv.lat);
                                         truck.lng = Number(srv.lng);
                                         if (typeof srv.speed === 'number') truck.speed = srv.speed;
-                                        if (typeof srv.fill_percent === 'number' && srv.fill_percent > 0) truck.fill = srv.fill_percent;
-                                        if (srv.next_barangay) truck.location = 'En route: Brgy. ' + srv.next_barangay;
+                                        if (typeof srv.fill_percent === 'number') truck.fill = srv.fill_percent;
+                                        if (srv.status) truck.status = srv.status;
+                                        if (srv.current_location) truck.location = srv.current_location;
+                                        else if (srv.next_barangay) truck.location = 'En route: Brgy. ' + srv.next_barangay;
+                                        if (srv.driver_name) truck.driver = srv.driver_name;
                                         if (srv.driver_phone) truck.phone = srv.driver_phone;
                                         if (this.truckMarkers[truck.id]) {
                                             this.truckMarkers[truck.id].setLatLng([truck.lat, truck.lng]);
@@ -2180,9 +2247,18 @@
                                 this.barangayHaulRequests = mappedReq;
                             }
 
-                            // 5. Live Weighbridge Logs from Database
-                            if (Array.isArray(data.weighbridge_logs) && data.weighbridge_logs.length > 0) {
-                                this.weighbridgeLogs = data.weighbridge_logs;
+                            // 5. Live Barobo Sanitary Landfill Disposal Trips from Database
+                            if (Array.isArray(data.disposal_trips)) {
+                                if (notify && data.disposal_trips.length > this.disposalTrips.length && data.disposal_trips[0]) {
+                                    const newest = data.disposal_trips[0];
+                                    this.showToast(`🗑️ Barobo SLF Dump Logged: ${newest.truck_name} (${newest.est_tons}t)`);
+                                }
+                                this.disposalTrips = data.disposal_trips;
+                            }
+
+                            // 5b. Live Purok Collection Schedules across all 31 Barangays
+                            if (Array.isArray(data.purok_schedules)) {
+                                this.purokSchedules = data.purok_schedules;
                             }
 
                             // 6. Live Public Advisories from Database
@@ -2241,11 +2317,137 @@
                         this.staffUsers.push(data.user);
                         this.newUserForm.name = '';
                         this.newUserForm.email = '';
+                        this.newUserForm.phone = '';
                         this.newUserForm.password = '';
                         this.showToast(`Account created for ${data.user.name} (${data.user.email}).`);
                     } catch (e) {
                         this.showToast('Network error while creating account.');
                     }
+                },
+
+                openEditUserModal(u) {
+                    this.editingUserModal = {
+                        id: u.id,
+                        name: u.name,
+                        email: u.email,
+                        phone: u.phone || '',
+                        role: u.role,
+                        barangay_slug: u.barangay_slug || 'poblacion',
+                        truck_code: u.truck_code || 'truck-poblacion',
+                        is_active: u.is_active !== false,
+                        password: ''
+                    };
+                    this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+                },
+
+                async saveEditedUser() {
+                    if (!this.editingUserModal) return;
+                    const payload = {
+                        name: this.editingUserModal.name,
+                        email: this.editingUserModal.email,
+                        phone: this.editingUserModal.phone,
+                        role: this.editingUserModal.role,
+                        barangay_slug: this.editingUserModal.role === 'barangay_lgu' ? this.editingUserModal.barangay_slug : null,
+                        truck_code: this.editingUserModal.role === 'driver' ? this.editingUserModal.truck_code : null,
+                        is_active: !!this.editingUserModal.is_active
+                    };
+                    if ((this.editingUserModal.password || '').trim().length > 0) {
+                        payload.password = this.editingUserModal.password.trim();
+                    }
+                    try {
+                        const res = await fetch('/api/users/' + this.editingUserModal.id, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            this.showToast(data.message || 'Could not update account.');
+                            return;
+                        }
+                        const idx = this.staffUsers.findIndex(u => u.id === data.user.id);
+                        if (idx >= 0) this.staffUsers.splice(idx, 1, data.user);
+                        this.editingUserModal = null;
+                        this.syncServerState(false);
+                        this.showToast(`Updated account ${data.user.name}${payload.password ? ' & reset password' : ''}.`);
+                    } catch (e) {
+                        this.showToast('Network error while saving account.');
+                    }
+                },
+
+                async toggleUserActive(u) {
+                    const nextState = !(u.is_active !== false);
+                    try {
+                        const res = await fetch('/api/users/' + u.id, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            body: JSON.stringify({ is_active: nextState })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            this.showToast(data.message || 'Could not change account status.');
+                            return;
+                        }
+                        u.is_active = data.user.is_active;
+                        this.showToast(nextState ? `Unblocked ${u.email}. Login restored.` : `Blocked ${u.email}. Login & active session revoked.`);
+                    } catch (e) {
+                        this.showToast('Network error while updating account status.');
+                    }
+                },
+
+                async submitOwnPassword() {
+                    if (this.passwordForm.new_password !== this.passwordForm.new_password_confirmation) {
+                        this.showToast('New password and confirmation do not match.');
+                        return;
+                    }
+                    try {
+                        const res = await fetch('/api/account/password', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            body: JSON.stringify(this.passwordForm)
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            this.showToast(data.message || 'Could not update password.');
+                            return;
+                        }
+                        this.passwordForm = { current_password: '', new_password: '', new_password_confirmation: '' };
+                        this.openPasswordModal = false;
+                        this.showToast('Password updated successfully.');
+                    } catch (e) {
+                        this.showToast('Network error while updating password.');
+                    }
+                },
+
+                openBarangayMonitorDetail(b) {
+                    this.selectedBarangayMonitor = b;
+                    this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+                },
+
+                exportBaroboCsv() {
+                    const headers = ['Trip Code', 'Time Logged', 'Barangay', 'Truck', 'Plate', 'Driver', 'Puroks Collected', 'Est. Tons', 'Disposal Site'];
+                    const rows = this.filteredDisposalTrips.map(t => [
+                        t.code || '',
+                        t.logged_time || t.date || '',
+                        'Brgy. ' + (t.barangay_name || ''),
+                        t.truck_name || '',
+                        t.plate || '',
+                        t.driver_name || '',
+                        t.puroks_collected || '',
+                        Number(t.est_tons || 0).toFixed(1),
+                        t.disposal_site || 'Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)'
+                    ]);
+                    const csv = [headers, ...rows]
+                        .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+                        .join('\n');
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `barobo-slf-disposal-log-${new Date().toISOString().slice(0, 10)}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    this.showToast('Exported Barobo Sanitary Landfill disposal log (CSV).');
                 },
 
                 async deleteStaffUser(user) {
@@ -2382,78 +2584,6 @@
                     }
                 },
 
-                initBarangayMRFList() {
-                    const clusterMeta = {
-                        // Cluster A: Urban Core
-                        'Poblacion': { cluster: 'Cluster A (Urban)', code: 'Cluster A', puroks: 14, score: 96, grade: 'A+', tons: 3.2, tech: 'Vermiculture & Shredder', truck: 'Compactor-01', truckId: 1, schedule: 'Mon & Thu • 06:00', status: 'Operational', officer: 'Kag. Ramon Tan' },
-                        'Bagontaas': { cluster: 'Cluster A (Urban)', code: 'Cluster A', puroks: 9, score: 94, grade: 'A', tons: 2.6, tech: 'Rotary Biocomposter', truck: 'Compactor-02', truckId: 2, schedule: 'Mon & Thu • 06:00', status: 'Operational', officer: 'Kag. Danilo Lopez' },
-                        'Lumbo': { cluster: 'Cluster A (Urban)', code: 'Cluster A', puroks: 8, score: 92, grade: 'A', tons: 2.1, tech: 'Windrow Composting', truck: 'Compactor-01', truckId: 1, schedule: 'Tue & Fri • 06:00', status: 'Operational', officer: 'Kag. Sergio Alcantara' },
-                        'Catumbalon': { cluster: 'Cluster A (Urban)', code: 'Cluster A', puroks: 7, score: 91, grade: 'A', tons: 1.8, tech: 'Vermicomposting Beds', truck: 'Compactor-01', truckId: 1, schedule: 'Wed & Sat • 06:00', status: 'Operational', officer: 'Kag. Felix Cruz' },
-
-                        // Cluster B: South Agricultural Corridor
-                        'Batangan': { cluster: 'Cluster B (South)', code: 'Cluster B', puroks: 11, score: 95, grade: 'A+', tons: 2.9, tech: 'Agro-Waste Bioreactor', truck: 'Compactor-03', truckId: 3, schedule: 'Tue & Fri • 06:00', status: 'Operational', officer: 'Kag. Jerry Villanueva' },
-                        'San Carlos': { cluster: 'Cluster B (South)', code: 'Cluster B', puroks: 7, score: 93, grade: 'A', tons: 1.9, tech: 'Windrow Composting', truck: 'Compactor-03', truckId: 3, schedule: 'Tue & Fri • 08:30', status: 'Operational', officer: 'Kag. Oscar Mercado' },
-                        'Kahaponan': { cluster: 'Cluster B (South)', code: 'Cluster B', puroks: 8, score: 90, grade: 'A', tons: 2.0, tech: 'Vermicomposting Beds', truck: 'Compactor-03', truckId: 3, schedule: 'Wed & Sat • 06:00', status: 'Operational', officer: 'Kag. Belinda Ramos' },
-                        'Sugod': { cluster: 'Cluster B (South)', code: 'Cluster B', puroks: 8, score: 92, grade: 'A', tons: 2.2, tech: 'Agro-Waste Shredding', truck: 'Compactor-03', truckId: 3, schedule: 'Wed & Sat • 08:30', status: 'Operational', officer: 'Kag. Alberto Neri' },
-                        'Pinatilan': { cluster: 'Cluster B (South)', code: 'Cluster B', puroks: 6, score: 89, grade: 'B+', tons: 1.5, tech: 'Compost Pit System', truck: 'Compactor-03', truckId: 3, schedule: 'Mon & Thu • 08:30', status: 'Operational', officer: 'Kag. Rolando Yap' },
-                        'Maapag': { cluster: 'Cluster B (South)', code: 'Cluster B', puroks: 5, score: 88, grade: 'B+', tons: 1.3, tech: 'Vermiculture Nursery', truck: 'Compactor-03', truckId: 3, schedule: 'Mon & Thu • 10:30', status: 'Operational', officer: 'Kag. Evelyn Bual' },
-                        'Concepcion': { cluster: 'Cluster B (South)', code: 'Cluster B', puroks: 6, score: 91, grade: 'A', tons: 1.6, tech: 'Windrow Composting', truck: 'Compactor-03', truckId: 3, schedule: 'Tue & Fri • 10:30', status: 'Operational', officer: 'Kag. Nestor Gomez' },
-                        'Dagat-Kidavao': { cluster: 'Cluster B (South)', code: 'Cluster B', puroks: 7, score: 85, grade: 'B', tons: 1.2, tech: 'Organic Pit System', truck: 'Compactor-03', truckId: 3, schedule: 'Wed & Sat • 10:30', status: 'Needs Audit', officer: 'Kag. Jimmy Dizon' },
-                        'Lumbayao': { cluster: 'Cluster B (South)', code: 'Cluster B', puroks: 6, score: 89, grade: 'B+', tons: 1.4, tech: 'Vermiculture Nursery', truck: 'Compactor-03', truckId: 3, schedule: 'Mon & Thu • 13:00', status: 'Operational', officer: 'Kag. Mario Salcedo' },
-                        'Sinabuagan': { cluster: 'Cluster B (South)', code: 'Cluster B', puroks: 5, score: 92, grade: 'A', tons: 1.5, tech: 'Agro Shredder Units', truck: 'Compactor-03', truckId: 3, schedule: 'Tue & Fri • 13:00', status: 'Operational', officer: 'Kag. Dante Magno' },
-
-                        // Cluster C: North Agro-Industrial Highway
-                        'Mailag': { cluster: 'Cluster C (North)', code: 'Cluster C', puroks: 9, score: 95, grade: 'A+', tons: 2.7, tech: 'Rotary Biocomposter', truck: 'Compactor-04', truckId: 4, schedule: 'Mon & Thu • 06:00', status: 'Operational', officer: 'Kag. Elena Carreon' },
-                        'Colonia': { cluster: 'Cluster C (North)', code: 'Cluster C', puroks: 7, score: 92, grade: 'A', tons: 1.8, tech: 'Windrow Composting', truck: 'Compactor-04', truckId: 4, schedule: 'Mon & Thu • 08:30', status: 'Operational', officer: 'Kag. Vicente Reyes' },
-                        'Banlag': { cluster: 'Cluster C (North)', code: 'Cluster C', puroks: 8, score: 93, grade: 'A', tons: 2.1, tech: 'Vermiculture & Pit', truck: 'Compactor-04', truckId: 4, schedule: 'Tue & Fri • 06:00', status: 'Operational', officer: 'Kag. Rodrigo Lim' },
-                        'Barobo': { cluster: 'Cluster C (North)', code: 'Cluster C', puroks: 6, score: 90, grade: 'A', tons: 1.6, tech: 'Organic Composter', truck: 'Compactor-04', truckId: 4, schedule: 'Tue & Fri • 08:30', status: 'Operational', officer: 'Kag. Corazon Te' },
-                        'Sinayawan': { cluster: 'Cluster C (North)', code: 'Cluster C', puroks: 8, score: 94, grade: 'A', tons: 2.3, tech: 'Bioreactor Chamber', truck: 'Compactor-04', truckId: 4, schedule: 'Wed & Sat • 06:00', status: 'Operational', officer: 'Kag. Antonio Uy' },
-                        'Laligan': { cluster: 'Cluster C (North)', code: 'Cluster C', puroks: 7, score: 91, grade: 'A', tons: 1.7, tech: 'Windrow System', truck: 'Compactor-04', truckId: 4, schedule: 'Wed & Sat • 08:30', status: 'Operational', officer: 'Kag. Francisca Go' },
-                        'Mabuhay': { cluster: 'Cluster C (North)', code: 'Cluster C', puroks: 6, score: 88, grade: 'B+', tons: 1.4, tech: 'Vermicomposting Beds', truck: 'Compactor-04', truckId: 4, schedule: 'Mon & Thu • 11:00', status: 'Operational', officer: 'Kag. Carlos Yu' },
-                        'Nabago': { cluster: 'Cluster C (North)', code: 'Cluster C', puroks: 6, score: 90, grade: 'A', tons: 1.5, tech: 'Composting Pits', truck: 'Compactor-04', truckId: 4, schedule: 'Tue & Fri • 11:00', status: 'Operational', officer: 'Kag. Leticia Sy' },
-                        'Tugaya': { cluster: 'Cluster D (West)', code: 'Cluster D', puroks: 6, score: 89, grade: 'B+', tons: 1.3, tech: 'Organic Pit System', truck: 'Compactor-05', truckId: 5, schedule: 'Wed & Sat • 11:00', status: 'Operational', officer: 'Kag. Sarah Diaz' },
-
-                        // Cluster D: Western Highland & Watershed
-                        'Guinoyoran': { cluster: 'Cluster D (West)', code: 'Cluster D', puroks: 10, score: 93, grade: 'A', tons: 2.5, tech: 'Eco-Shed & Shredder', truck: 'Compactor-05', truckId: 5, schedule: 'Mon & Thu • 06:00', status: 'Operational', officer: 'Kag. Grace Navarro' },
-                        'Lilingayon': { cluster: 'Cluster D (West)', code: 'Cluster D', puroks: 8, score: 89, grade: 'B+', tons: 1.7, tech: 'Highland Compost Unit', truck: 'Compactor-05', truckId: 5, schedule: 'Mon & Thu • 09:00', status: 'Operational', officer: 'Kag. Arthur Silva' },
-                        'Lurugan': { cluster: 'Cluster D (West)', code: 'Cluster D', puroks: 9, score: 97, grade: 'A+', tons: 3.4, tech: 'Central Facility & Vermi', truck: 'Compactor-06', truckId: 6, schedule: 'Daily Transfer • 06:00', status: 'Operational', officer: 'Kag. Roberto Tan' },
-                        'Mount Nebo': { cluster: 'Cluster D (West)', code: 'Cluster D', puroks: 6, score: 84, grade: 'B', tons: 1.1, tech: 'Highland Compost Pits', truck: 'Compactor-05', truckId: 5, schedule: 'Tue & Fri • 09:00', status: 'Needs Audit', officer: 'Kag. Bernardo Olaso' },
-                        'Tongantongan': { cluster: 'Cluster D (West)', code: 'Cluster D', puroks: 7, score: 91, grade: 'A', tons: 1.6, tech: 'Windrow Composting', truck: 'Compactor-05', truckId: 5, schedule: 'Wed & Sat • 06:00', status: 'Operational', officer: 'Kag. Remedios Paul' },
-                        'Vintar': { cluster: 'Cluster D (West)', code: 'Cluster D', puroks: 6, score: 90, grade: 'A', tons: 1.4, tech: 'Vermicomposting Beds', truck: 'Compactor-05', truckId: 5, schedule: 'Wed & Sat • 09:00', status: 'Operational', officer: 'Kag. Felipe Dizon' },
-                        'Lourdes': { cluster: 'Cluster D (West)', code: 'Cluster D', puroks: 6, score: 88, grade: 'B+', tons: 1.3, tech: 'Compost Pit System', truck: 'Compactor-05', truckId: 5, schedule: 'Mon & Thu • 12:00', status: 'Operational', officer: 'Kag. Gloria Santos' },
-                        'San Isidro': { cluster: 'Cluster D (West)', code: 'Cluster D', puroks: 7, score: 92, grade: 'A', tons: 1.7, tech: 'Rotary Biocomposter', truck: 'Compactor-05', truckId: 5, schedule: 'Tue & Fri • 12:00', status: 'Operational', officer: 'Kag. Pedro Castro' }
-                    };
-
-                    this.barangayMRFList = this.valenciaBarangays.map(name => {
-                        const meta = clusterMeta[name] || {
-                            cluster: 'Cluster A (Urban)', code: 'Cluster A', puroks: 7, score: 90, grade: 'A', tons: 1.5, tech: 'Vermicomposting', truck: 'Compactor-01', truckId: 1, schedule: 'Mon & Thu • 06:00', status: 'Operational', officer: 'Kag. Brgy. Official'
-                        };
-
-                        return {
-                            name: name,
-                            cluster: meta.cluster,
-                            clusterCode: meta.code,
-                            puroks: meta.puroks,
-                            complianceScore: meta.score,
-                            grade: meta.grade,
-                            compostTons: meta.tons,
-                            compostTech: meta.tech,
-                            truck: meta.truck,
-                            truckId: meta.truckId,
-                            scheduleDays: meta.schedule,
-                            status: meta.status,
-                            officer: meta.officer
-                        };
-                    });
-                },
-
-                openMRFDetail(barangay) {
-                    this.selectedMRFBarangay = barangay;
-                    this.$nextTick(() => {
-                        if (window.lucide) lucide.createIcons();
-                    });
-                },
-
                 updateClock() {
                     const now = new Date();
                     this.currentTime = now.toLocaleTimeString('en-US', { timeZone: 'Asia/Manila' });
@@ -2501,21 +2631,21 @@
                         attribution: '&copy; Esri, Maxar, Earthstar Geographics | Valencia City GIS'
                     });
 
-                    // Lurugan Landfill Special Marker
+                    // Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo) Marker
                     const landfillIcon = L.divIcon({
                         className: 'custom-landfill-icon',
-                        html: `<div style="background-color: #e11d48; width: 28px; height: 28px; border-radius: 8px; border: 2px solid white; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.25);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg></div>`,
-                        iconSize: [28, 28],
-                        iconAnchor: [14, 14]
+                        html: `<div style="background-color: #e11d48; width: 30px; height: 30px; border-radius: 9px; border: 2.5px solid white; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(225,29,72,0.4);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg></div>`,
+                        iconSize: [30, 30],
+                        iconAnchor: [15, 15]
                     });
 
-                    L.marker([7.9405, 125.0350], { icon: landfillIcon })
+                    this.baroboLandfillMarker = L.marker([7.9061, 125.0325], { icon: landfillIcon })
                         .addTo(this.map)
                         .bindPopup(`
                             <div style="font-family: inherit; font-size: 12px; color: #0f172a;">
-                                <strong style="color: #e11d48; font-size: 13px;">Lurugan Sanitary Landfill (SLF)</strong><br>
-                                <span style="font-size: 11px; color: #64748b;">Cell 2 Operational &bull; 74% Fill Level</span><br>
-                                <span style="font-size: 11px;">Weighbridge Scale & Flare Active</span>
+                                <strong style="color: #e11d48; font-size: 13px;">Valencia City Sanitary Landfill (SLF)</strong><br>
+                                <span style="font-size: 11px; color: #475569; font-weight: 600;">Purok 4, Barangay Barobo, Valencia City</span><br>
+                                <span style="font-size: 11px; color: #64748b;">Final Disposal Destination for all 31 Barangay Trucks</span>
                             </div>
                         `);
 
@@ -2533,7 +2663,7 @@
                             <div style="font-family: inherit; font-size: 12px; color: #0f172a;">
                                 <strong>Brgy. ${name}</strong><br>
                                 <span style="font-size: 11px; color: #64748b;">Valencia City, Bukidnon</span><br>
-                                <span style="font-size: 10px; color: #16a34a; font-weight: bold;">Status: Active Route & MRF</span>
+                                <span style="font-size: 10px; color: #16a34a; font-weight: bold;">Dedicated Barangay Truck &bull; Mon&ndash;Sat Purok Split</span>
                             </div>
                         `);
                         this.barangayMarkers[name] = marker;
@@ -2588,7 +2718,19 @@
                 },
 
                 quickFlyTo(val) {
-                    if (!val || !this.map) return;
+                    if (!val) return;
+                    if (val === 'barobo-slf') {
+                        this.switchTab('dispatch');
+                        setTimeout(() => {
+                            if (this.map) {
+                                this.map.flyTo([7.9061, 125.0325], 15, { duration: 1.2 });
+                                if (this.baroboLandfillMarker) setTimeout(() => this.baroboLandfillMarker.openPopup(), 1200);
+                                this.showToast('Centered map on Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)');
+                            }
+                        }, 180);
+                        return;
+                    }
+                    if (!this.map) return;
                     if (val.startsWith('truck:')) {
                         const id = parseInt(val.split(':')[1]);
                         const truck = this.trucks.find(t => t.id === id);
@@ -2602,6 +2744,10 @@
                             if (marker) setTimeout(() => marker.openPopup(), 1200);
                             this.showToast(`Centered map on Brgy. ${name}`);
                         }
+                    } else if (this.barangayCoords[val]) {
+                        this.map.flyTo(this.barangayCoords[val], 15, { duration: 1.2 });
+                        const marker = this.barangayMarkers[val];
+                        if (marker) setTimeout(() => marker.openPopup(), 1200);
                     }
                 },
 
@@ -2623,7 +2769,7 @@
                 toggleSimulation() {
                     this.isSimulating = !this.isSimulating;
                     if (this.isSimulating) {
-                        this.showToast('Simulating live GPS movement for all 6 compactors...');
+                        this.showToast('Simulating live GPS movement for all 31 Barangay trucks...');
                         this.simInterval = setInterval(() => {
                             this.simulateStep();
                         }, 2500);
@@ -2647,7 +2793,6 @@
                                 marker.setLatLng([t.lat, t.lng]);
                             }
 
-                            // Update breadcrumbs (Feature 2)
                             t.trail.push([t.lat, t.lng]);
                             if (t.trail.length > 25) t.trail.shift();
                             if (this.truckPolylines[t.id]) {
@@ -2655,66 +2800,6 @@
                             }
                         }
                     });
-
-                    // Trigger occasional Geofence Alert (Feature 4)
-                    if (Math.random() > 0.75) {
-                        const randomTruck = this.trucks[Math.floor(Math.random() * 5)];
-                        this.showToast(`📍 Geofence Alert: ${randomTruck.name} reached ${randomTruck.location} &bull; Purok Collection Active`);
-                    }
-                },
-
-                simulateTruckWeighing() {
-                    const candidateTrucks = this.trucks.filter(t => t.id !== 6);
-                    const selected = candidateTrucks[Math.floor(Math.random() * candidateTrucks.length)];
-                    const netGain = parseFloat((3.8 + Math.random() * 2.5).toFixed(2));
-                    const gross = parseFloat((8.2 + netGain).toFixed(2));
-                    const tare = 8.20;
-
-                    this.scaleDisplayReading = `${gross.toFixed(2)} TONS`;
-                    this.showToast(`⚡ Truck ${selected.name} entered Lurugan Landfill Scale!`);
-
-                    setTimeout(() => {
-                        const newTicketNum = `WB-2026-${Math.floor(1050 + Math.random() * 90)}`;
-                        const nowTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-
-                        this.weighbridgeLogs.unshift({
-                            ticket: newTicketNum,
-                            time: nowTime,
-                            truck: selected.name,
-                            plate: selected.plate,
-                            driver: selected.driver,
-                            sector: selected.sector,
-                            gross: gross,
-                            tare: tare,
-                            net: netGain,
-                            cell: 'Cell 2 Dump Face'
-                        });
-
-                        fetch('/api/weighbridge', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                            body: JSON.stringify({
-                                ticket: newTicketNum,
-                                truck_name: selected.name,
-                                plate: selected.plate,
-                                driver_name: selected.driver,
-                                sector: selected.sector,
-                                gross_tons: gross,
-                                tare_tons: tare,
-                                net_tons: netGain,
-                                cell: 'Cell 2 Dump Face',
-                                logged_time: nowTime
-                            })
-                        }).catch(() => {});
-
-                        selected.tonnage = parseFloat((selected.tonnage + netGain).toFixed(1));
-                        selected.fill = 98;
-                        selected.status = 'At Landfill';
-
-                        this.scaleDisplayReading = '00.00 TONS';
-                        this.showToast(`⚖️ Scale Logged: ${newTicketNum} &bull; +${netGain} Tons Net Waste Recorded!`);
-                        this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
-                    }, 1800);
                 },
 
                 copyTruckDriverPhone(truck) {
