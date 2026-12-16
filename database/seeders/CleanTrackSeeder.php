@@ -120,5 +120,8 @@ class CleanTrackSeeder extends Seeder
         foreach ($logs as $l) {
             WeighbridgeLog::updateOrCreate(['ticket' => $l['ticket']], $l);
         }
+
+        // Upgrade to 31 Dedicated Barangay Trucks & Purok-by-Day Schedules
+        $this->call(BarangayFleetAndPurokSeeder::class);
     }
 }

@@ -32,10 +32,22 @@ if [ "${MIGRATED}" = "1" ]; then
     " 2>/dev/null || echo "0")
 
     if [ "${BARANGAY_COUNT}" = "0" ]; then
-        echo "Empty database detected — seeding 31 Valencia Barangays, 6 Compactors & role accounts..."
+        echo "Empty database detected — seeding 31 Valencia Barangays, 31 Barangay Trucks & role accounts..."
         php artisan db:seed --force
     else
-        echo "Database already initialized (${BARANGAY_COUNT} barangays found) — skipping seed."
+        echo "Database already initialized (${BARANGAY_COUNT} barangays found)."
+        # Upgrade existing DB automatically to 31 dedicated barangay trucks & purok schedules if needed
+        NEEDS_FLEET_UPGRADE=$(php -r "
+        require 'vendor/autoload.php';
+        \$app = require 'bootstrap/app.php';
+        \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+        echo (App\Models\PurokSchedule::count() === 0 || App\Models\Truck::count() < 31) ? '1' : '0';
+        " 2>/dev/null || echo "0")
+
+        if [ "${NEEDS_FLEET_UPGRADE}" = "1" ]; then
+            echo "Upgrading existing database to 31 Barangay Trucks & Purok-by-Day Schedules..."
+            php artisan db:seed --class=BarangayFleetAndPurokSeeder --force
+        fi
     fi
 else
     echo "WARNING: Database migrations did not succeed — check DB_URL in Render Environment!"

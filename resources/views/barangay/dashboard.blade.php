@@ -516,7 +516,11 @@
                         <h2 class="text-sm font-bold text-slate-900">Purok Waste Collection Checklist & Segregation Audit</h2>
                         <p class="text-xs text-slate-500 mt-0.5">Republic Act 9003 Mandate: <strong class="text-slate-700">"No Segregation, No Collection"</strong>. Log daily status per Purok.</p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button @click="showAddPurokBar = !showAddPurokBar" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition flex items-center gap-1.5">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Add Purok / Sitio</span>
+                        </button>
                         <button @click="markAllPuroksCollected()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition">
                             Mark All Collected
                         </button>
@@ -527,6 +531,52 @@
                     </div>
                 </div>
 
+                <!-- Add New Purok / Sitio Form (Synced Live to Resident & Driver Portals) -->
+                <div x-show="showAddPurokBar" x-cloak class="bg-emerald-50/70 rounded-xl border border-emerald-200 p-4">
+                    <form @submit.prevent="addNewPurok()" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end text-xs">
+                        <div class="sm:col-span-4">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Purok / Sitio Name *</label>
+                            <input type="text" x-model="newPurokForm.name" required placeholder="e.g. Purok 14 (Sitio Malabuaya)"
+                                   class="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Collection Day *</label>
+                            <select x-model="newPurokForm.day" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold">
+                                <template x-for="d in weekDays" :key="d">
+                                    <option :value="d" x-text="d"></option>
+                                </template>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Time Window</label>
+                            <input type="text" x-model="newPurokForm.time_window" placeholder="06:00 AM – 10:00 AM"
+                                   class="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs">
+                        </div>
+                        <div class="sm:col-span-2 flex gap-1.5">
+                            <button type="submit" class="flex-1 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">Save</button>
+                            <button type="button" @click="showAddPurokBar = false" class="py-2 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-600 font-semibold text-xs">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Day Filter Pills (Mon–Sat Split) -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button @click="purokDayFilter = 'ALL'"
+                            :class="purokDayFilter === 'ALL' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                        All Days (<span x-text="purokList.length"></span>)
+                    </button>
+                    <template x-for="d in weekDays" :key="d">
+                        <button @click="purokDayFilter = d"
+                                :class="purokDayFilter === d ? 'bg-emerald-600 text-white' : (d === todayDay ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50')"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1">
+                            <span x-text="d.slice(0,3)"></span>
+                            <span x-show="d === todayDay" class="text-[9px] uppercase opacity-80">(Today)</span>
+                            <span class="opacity-75" x-text="'(' + purokList.filter(p => p.collection_day === d).length + ')'"></span>
+                        </button>
+                    </template>
+                </div>
+
                 <!-- Table of Puroks -->
                 <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
                     <div class="overflow-x-auto">
@@ -534,21 +584,32 @@
                             <thead class="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
                                 <tr>
                                     <th class="py-3 px-4">Purok / Sitio</th>
-                                    <th class="py-3 px-3">Biodegradable (Malata)</th>
-                                    <th class="py-3 px-3">Recyclables (Mabaligya)</th>
-                                    <th class="py-3 px-3">Segregation Compliance</th>
-                                    <th class="py-3 px-3">Status Today</th>
-                                    <th class="py-3 px-3">Collection Time</th>
+                                    <th class="py-3 px-3">Scheduled Day</th>
+                                    <th class="py-3 px-3">Biodegradable</th>
+                                    <th class="py-3 px-3">Recyclables</th>
+                                    <th class="py-3 px-3">Status</th>
+                                    <th class="py-3 px-3">Time</th>
                                     <th class="py-3 px-4 text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
-                                <template x-for="purok in purokList" :key="purok.id">
+                                <template x-for="purok in filteredPurokList" :key="purok.id">
                                     <tr class="hover:bg-slate-50/80 transition-colors">
-                                        <!-- Purok Name & Kagawad Assigned -->
+                                        <!-- Purok Name -->
                                         <td class="py-3 px-4">
                                             <div class="font-bold text-slate-900" x-text="purok.name">Purok 1</div>
-                                            <div class="text-[10px] text-slate-400" x-text="'Leader: ' + purok.leader"></div>
+                                            <div class="text-[10px] text-slate-400" x-text="purok.time_window || '06:00 AM – 10:00 AM'"></div>
+                                        </td>
+
+                                        <!-- Editable Collection Day -->
+                                        <td class="py-3 px-3">
+                                            <select x-model="purok.collection_day" @change="updatePurokDay(purok)"
+                                                    class="text-[11px] font-bold rounded-lg border px-2 py-1 focus:outline-none focus:border-emerald-500"
+                                                    :class="purok.collection_day === todayDay ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700'">
+                                                <template x-for="d in weekDays" :key="d">
+                                                    <option :value="d" x-text="d"></option>
+                                                </template>
+                                            </select>
                                         </td>
 
                                         <!-- Biodegradable Checkbox -->
@@ -565,20 +626,8 @@
                                             <label class="inline-flex items-center gap-1.5 cursor-pointer">
                                                 <input type="checkbox" x-model="purok.recyclable" @change="recalcPurokCompliance(purok)" 
                                                        class="rounded border-slate-300 text-amber-600 focus:ring-amber-500">
-                                                <span class="text-[11px]" :class="purok.recyclable ? 'text-amber-700 font-semibold' : 'text-slate-400'">Stored in MRF</span>
+                                                <span class="text-[11px]" :class="purok.recyclable ? 'text-amber-700 font-semibold' : 'text-slate-400'">In MRF</span>
                                             </label>
-                                        </td>
-
-                                        <!-- Segregation Rate Meter -->
-                                        <td class="py-3 px-3">
-                                            <div class="flex items-center gap-2">
-                                                <div class="w-16 bg-slate-100 rounded-full h-1.5">
-                                                    <div class="h-1.5 rounded-full" 
-                                                         :class="purok.compliance >= 90 ? 'bg-emerald-500' : (purok.compliance >= 75 ? 'bg-amber-500' : 'bg-rose-500')" 
-                                                         :style="'width: ' + purok.compliance + '%'"></div>
-                                                </div>
-                                                <span class="font-bold text-slate-800 text-[11px]" x-text="purok.compliance + '%'"></span>
-                                            </div>
                                         </td>
 
                                         <!-- Status Today -->
@@ -587,20 +636,24 @@
                                                 <i data-lucide="check" class="w-3 h-3"></i> Collected
                                             </span>
                                             <span x-show="!purok.collected" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                                <i data-lucide="clock" class="w-3 h-3"></i> In Progress
+                                                <i data-lucide="clock" class="w-3 h-3"></i> Pending
                                             </span>
                                         </td>
 
                                         <!-- Collection Time -->
-                                        <td class="py-3 px-3 text-slate-500 font-mono text-[11px]" x-text="purok.collectedTime || 'Pending'">
+                                        <td class="py-3 px-3 text-slate-500 font-mono text-[11px]" x-text="purok.collectedTime || '—'">
                                         </td>
 
-                                        <!-- Action -->
-                                        <td class="py-3 px-4 text-right">
+                                        <!-- Actions -->
+                                        <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
                                             <button @click="togglePurokCollected(purok)" 
                                                     class="px-2.5 py-1 rounded-md text-xs font-semibold transition"
                                                     :class="purok.collected ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white'">
                                                 <span x-text="purok.collected ? 'Undo' : 'Mark Done'"></span>
+                                            </button>
+                                            <button @click="deletePurokItem(purok)" title="Remove Purok"
+                                                    class="px-2 py-1 rounded-md text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+                                                &times;
                                             </button>
                                         </td>
                                     </tr>
@@ -1292,8 +1345,18 @@ function barangayPortal() {
             'team': 'Barangay Eco-Aides & Waste Crew Directory'
         },
 
-        // Official 31 Barangays list from server
+        // Official 31 Barangays & DB Purok Schedules from server
         barangaysList: @json($barangays),
+        allPurokSchedules: @json($purokSchedules ?? []),
+        todayDay: @json($todayDay ?? 'Monday'),
+        weekDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        purokDayFilter: 'ALL',
+        showAddPurokBar: false,
+        newPurokForm: {
+            name: '',
+            day: 'Monday',
+            time_window: '06:00 AM – 10:00 AM'
+        },
 
         // Default Assigned Compactor Truck for this Barangay
         assignedTruck: {
@@ -1433,31 +1496,102 @@ function barangayPortal() {
             });
         },
 
+        get filteredPurokList() {
+            if (this.purokDayFilter === 'ALL') return this.purokList;
+            return this.purokList.filter(p => p.collection_day === this.purokDayFilter);
+        },
+
         generatePuroks() {
-            const storageKey = 'cleanTrack_puroks_' + this.currentBarangay.id;
-            try {
-                const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
-                if (Array.isArray(saved) && saved.length > 0) {
-                    this.purokList = saved;
-                    return;
-                }
-            } catch (e) {}
+            const dbRows = (this.allPurokSchedules || []).filter(p => p.barangay_slug === this.currentBarangay.id);
+            if (dbRows.length > 0) {
+                this.purokList = dbRows.map((p, idx) => ({
+                    id: p.id,
+                    dbId: p.id,
+                    name: p.purok_name,
+                    collection_day: p.collection_day,
+                    time_window: p.time_window,
+                    lat: p.lat,
+                    lng: p.lng,
+                    leader: 'Purok Leader',
+                    biodegradable: !!p.collected,
+                    recyclable: !!p.collected,
+                    collected: !!p.collected,
+                    compliance: p.collected ? 94 : (84 + (idx * 3 % 11)),
+                    collectedTime: p.collected_at || null
+                }));
+                return;
+            }
 
             const count = this.currentBarangay.puroks || 7;
-            const leaders = ['Kag. Tan', 'Purok Pres. Gomez', 'Kag. Santos', 'Tanod Chief Reyes', 'Purok Leader Cruz', 'Mrs. Bautista', 'Mr. Dizon', 'Kag. Flores', 'Mr. Morales'];
             this.purokList = [];
             for (let i = 1; i <= count; i++) {
                 this.purokList.push({
                     id: 'purok-' + i,
+                    dbId: null,
                     name: 'Purok ' + i,
-                    leader: leaders[(i - 1) % leaders.length],
-                    biodegradable: i <= 3,
-                    recyclable: i <= 2,
-                    collected: i <= 3,
-                    compliance: 85 + (i * 2 % 13),
-                    collectedTime: i <= 3 ? `0${7 + i}:30 AM` : null
+                    collection_day: this.weekDays[(i - 1) % 6],
+                    time_window: '06:00 AM – 10:00 AM',
+                    leader: 'Purok Leader',
+                    biodegradable: false,
+                    recyclable: false,
+                    collected: false,
+                    compliance: 88,
+                    collectedTime: null
                 });
             }
+        },
+
+        async addNewPurok() {
+            const name = (this.newPurokForm.name || '').trim();
+            if (!name) return;
+            try {
+                const res = await fetch('/api/puroks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        barangay_slug: this.currentBarangay.id,
+                        purok_name: name,
+                        collection_day: this.newPurokForm.day,
+                        time_window: this.newPurokForm.time_window || '06:00 AM – 10:00 AM'
+                    })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.purok) {
+                        this.allPurokSchedules.push(data.purok);
+                        this.generatePuroks();
+                        this.currentBarangay.puroks = this.purokList.length;
+                        if (this.radarMap) this.plotPurokMarkers(this.currentBarangay.lat || 7.9073, this.currentBarangay.lng || 125.0920);
+                        this.showToast(`Added "${data.purok.purok_name}" (${data.purok.collection_day}) — live on Resident & Driver portals!`);
+                    }
+                }
+            } catch (e) {}
+            this.newPurokForm.name = '';
+            this.showAddPurokBar = false;
+        },
+
+        updatePurokDay(purok) {
+            if (!purok.dbId) return;
+            fetch('/api/puroks/' + purok.dbId, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ collection_day: purok.collection_day })
+            }).catch(() => {});
+            const cached = this.allPurokSchedules.find(p => p.id === purok.dbId);
+            if (cached) cached.collection_day = purok.collection_day;
+            this.showToast(`${purok.name} moved to ${purok.collection_day} — synced live!`);
+        },
+
+        deletePurokItem(purok) {
+            if (!purok.dbId) return;
+            fetch('/api/puroks/' + purok.dbId, {
+                method: 'DELETE',
+                headers: { 'Accept': 'application/json' }
+            }).catch(() => {});
+            this.allPurokSchedules = this.allPurokSchedules.filter(p => p.id !== purok.dbId);
+            this.generatePuroks();
+            this.currentBarangay.puroks = this.purokList.length;
+            this.showToast(`Removed ${purok.name} from schedule.`);
         },
 
         savePuroks() {
@@ -1583,6 +1717,12 @@ function barangayPortal() {
                         const unitName = (this.assignedTruck.name || '').toLowerCase();
                         this.driverRadioThread = data.radio_messages.filter(m => (m.truck_name || '').toLowerCase() === unitName);
                     }
+
+                    // 5. Live Purok Collection Progress from Database (syncs Driver checkoffs!)
+                    if (Array.isArray(data.purok_schedules) && data.purok_schedules.length > 0) {
+                        this.allPurokSchedules = data.purok_schedules;
+                        this.generatePuroks();
+                    }
                 })
                 .catch(() => {});
         },
@@ -1697,6 +1837,16 @@ function barangayPortal() {
                 purok.collectedTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             } else {
                 purok.collectedTime = null;
+            }
+            if (purok.dbId) {
+                fetch('/api/puroks/' + purok.dbId, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        collected: !!purok.collected,
+                        collected_at: purok.collectedTime
+                    })
+                }).catch(() => {});
             }
             this.savePuroks();
             if (this.radarMap) this.plotPurokMarkers(this.currentBarangay.lat || 7.9073, this.currentBarangay.lng || 125.0920);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barangay;
+use App\Models\PurokSchedule;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -34,10 +35,30 @@ class BarangayController extends Controller
             ];
         })->values()->all();
 
+        $purokSchedules = PurokSchedule::orderBy('barangay_slug')
+            ->orderBy('sort_order')
+            ->get()
+            ->map(fn (PurokSchedule $p) => [
+                'id' => $p->id,
+                'barangay_slug' => $p->barangay_slug,
+                'barangay_name' => $p->barangay_name,
+                'purok_name' => $p->purok_name,
+                'collection_day' => $p->collection_day,
+                'time_window' => $p->time_window,
+                'waste_type' => $p->waste_type,
+                'lat' => (float) $p->lat,
+                'lng' => (float) $p->lng,
+                'collected' => (bool) $p->collected,
+                'collected_at' => $p->collected_at,
+                'sort_order' => (int) $p->sort_order,
+            ])->values()->all();
+
+        $todayDay = now('Asia/Manila')->format('l');
+
         // Preselect the authenticated officer's barangay if assigned, otherwise Poblacion
         $preferredSlug = $request->query('barangay') ?? $request->user()?->barangay_slug;
         $defaultBarangay = collect($barangays)->firstWhere('id', $preferredSlug) ?? ($barangays[0] ?? []);
 
-        return view('barangay.dashboard', compact('barangays', 'defaultBarangay'));
+        return view('barangay.dashboard', compact('barangays', 'defaultBarangay', 'purokSchedules', 'todayDay'));
     }
 }

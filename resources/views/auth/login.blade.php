@@ -157,8 +157,8 @@
                                 <i data-lucide="truck" class="w-4 h-4"></i>
                             </span>
                             <div>
-                                <div class="text-xs font-bold text-slate-800">Compactor Driver Console</div>
-                                <div class="text-[11px] text-slate-500">driver@valencia.gov.ph · /driver only</div>
+                                <div class="text-xs font-bold text-slate-800">Barangay Garbage Truck Driver</div>
+                                <div class="text-[11px] text-slate-500">driver@valencia.gov.ph · Brgy. Poblacion Truck-01</div>
                             </div>
                         </div>
                         <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-amber-600 transition"></i>

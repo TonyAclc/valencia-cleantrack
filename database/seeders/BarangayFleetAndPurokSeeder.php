@@ -1,0 +1,200 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Barangay;
+use App\Models\PurokSchedule;
+use App\Models\Truck;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+
+class BarangayFleetAndPurokSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // Updated Valencia City realistic Purok counts + 1 dedicated Garbage Truck, Driver & Contact per Barangay
+        $fleetMap = [
+            'poblacion'     => ['num' => '01', 'puroks' => 21, 'plate' => 'SAB-1001', 'driver' => 'Edgar Montemayor',    'phone' => '0917-882-4001', 'stream' => 'Biodegradable & Residual'],
+            'bagontaas'     => ['num' => '02', 'puroks' => 15, 'plate' => 'SAB-1002', 'driver' => 'Danilo Ramos',        'phone' => '0917-882-4002', 'stream' => 'Biodegradable & Residual'],
+            'lumbo'         => ['num' => '03', 'puroks' => 12, 'plate' => 'SAB-1003', 'driver' => 'Ramonito Salcedo',    'phone' => '0917-882-4003', 'stream' => 'Biodegradable & Residual'],
+            'batangan'      => ['num' => '04', 'puroks' => 14, 'plate' => 'SAB-1004', 'driver' => 'Noel Cabanilla',      'phone' => '0917-882-4004', 'stream' => 'Biodegradable & Residual'],
+            'pinatilan'     => ['num' => '05', 'puroks' => 9,  'plate' => 'SAB-1005', 'driver' => 'Jerry Villanueva',    'phone' => '0917-882-4005', 'stream' => 'Segregated Mixed'],
+            'maapag'        => ['num' => '06', 'puroks' => 8,  'plate' => 'SAB-1006', 'driver' => 'Efren Baldoza',       'phone' => '0917-882-4006', 'stream' => 'Segregated Mixed'],
+            'catumbalon'    => ['num' => '07', 'puroks' => 9,  'plate' => 'SAB-1007', 'driver' => 'Reynaldo Ocampo',     'phone' => '0917-882-4007', 'stream' => 'Segregated Mixed'],
+            'sinayawan'     => ['num' => '08', 'puroks' => 10, 'plate' => 'SAB-1008', 'driver' => 'Alvin Magsaysay',     'phone' => '0917-882-4008', 'stream' => 'Biodegradable & Residual'],
+            'mabuhay'       => ['num' => '09', 'puroks' => 7,  'plate' => 'SAB-1009', 'driver' => 'Nestor Baculio',      'phone' => '0917-882-4009', 'stream' => 'Segregated Mixed'],
+            'dagat-kidavao' => ['num' => '10', 'puroks' => 7,  'plate' => 'SAB-1010', 'driver' => 'Celso Padillo',       'phone' => '0917-882-4010', 'stream' => 'Segregated Mixed'],
+            'banlag'        => ['num' => '11', 'puroks' => 9,  'plate' => 'SAB-1011', 'driver' => 'Rodrigo Alcontin',    'phone' => '0917-882-4011', 'stream' => 'Biodegradable & Residual'],
+            'tongantongan'  => ['num' => '12', 'puroks' => 10, 'plate' => 'SAB-1012', 'driver' => 'Rolando Quizon',      'phone' => '0917-882-4012', 'stream' => 'Biodegradable & Residual'],
+            'laligan'       => ['num' => '13', 'puroks' => 8,  'plate' => 'SAB-1013', 'driver' => 'Dante Lumapay',       'phone' => '0917-882-4013', 'stream' => 'Segregated Mixed'],
+            'concepcion'    => ['num' => '14', 'puroks' => 7,  'plate' => 'SAB-1014', 'driver' => 'Mario Gupit',         'phone' => '0917-882-4014', 'stream' => 'Segregated Mixed'],
+            'kahaponan'     => ['num' => '15', 'puroks' => 10, 'plate' => 'SAB-1015', 'driver' => 'Erwin Saceda',        'phone' => '0917-882-4015', 'stream' => 'Biodegradable & Residual'],
+            'vintar'        => ['num' => '16', 'puroks' => 7,  'plate' => 'SAB-1016', 'driver' => 'Gerry Pamaong',       'phone' => '0917-882-4016', 'stream' => 'Segregated Mixed'],
+            'san-isidro'    => ['num' => '17', 'puroks' => 7,  'plate' => 'SAB-1017', 'driver' => 'Wilfredo Tandingan',  'phone' => '0917-882-4017', 'stream' => 'Segregated Mixed'],
+            'sinabuagan'    => ['num' => '18', 'puroks' => 7,  'plate' => 'SAB-1018', 'driver' => 'Ruben Macabenta',     'phone' => '0917-882-4018', 'stream' => 'Segregated Mixed'],
+            'lumbayao'      => ['num' => '19', 'puroks' => 7,  'plate' => 'SAB-1019', 'driver' => 'Lito Baguio',         'phone' => '0917-882-4019', 'stream' => 'Segregated Mixed'],
+            'sugod'         => ['num' => '20', 'puroks' => 8,  'plate' => 'SAB-1020', 'driver' => 'Rogelio Neri',        'phone' => '0917-882-4020', 'stream' => 'Biodegradable & Residual'],
+            'mailag'        => ['num' => '21', 'puroks' => 12, 'plate' => 'SAB-1021', 'driver' => 'Victoriano Dizon',    'phone' => '0917-882-4021', 'stream' => 'Biodegradable & Residual'],
+            'colonia'       => ['num' => '22', 'puroks' => 9,  'plate' => 'SAB-1022', 'driver' => 'Bongbong Ledesma',    'phone' => '0917-882-4022', 'stream' => 'Segregated Mixed'],
+            'nabag-o'       => ['num' => '23', 'puroks' => 8,  'plate' => 'SAB-1023', 'driver' => 'Arturo Gumapac',      'phone' => '0917-882-4023', 'stream' => 'Segregated Mixed'],
+            'san-carlos'    => ['num' => '24', 'puroks' => 8,  'plate' => 'SAB-1024', 'driver' => 'Jovenal Pineda',      'phone' => '0917-882-4024', 'stream' => 'Biodegradable & Residual'],
+            'lurugan'       => ['num' => '25', 'puroks' => 12, 'plate' => 'SAB-1025', 'driver' => 'Arnel Mendoza',       'phone' => '0917-882-4025', 'stream' => 'Biodegradable & Landfill'],
+            'barobo'        => ['num' => '26', 'puroks' => 8,  'plate' => 'SAB-1026', 'driver' => 'Crisanto Bual',       'phone' => '0917-882-4026', 'stream' => 'Segregated Mixed'],
+            'tugaya'        => ['num' => '27', 'puroks' => 7,  'plate' => 'SAB-1027', 'driver' => 'Junrey Alforque',     'phone' => '0917-882-4027', 'stream' => 'Segregated Mixed'],
+            'guinoyoran'    => ['num' => '28', 'puroks' => 12, 'plate' => 'SAB-1028', 'driver' => 'Ferdinand Tagupa',    'phone' => '0917-882-4028', 'stream' => 'Biodegradable & Residual'],
+            'lourdes'       => ['num' => '29', 'puroks' => 7,  'plate' => 'SAB-1029', 'driver' => 'Armando Dalagan',     'phone' => '0917-882-4029', 'stream' => 'Segregated Mixed'],
+            'mt-nebo'       => ['num' => '30', 'puroks' => 7,  'plate' => 'SAB-1030', 'driver' => 'Rico Sumalinog',      'phone' => '0917-882-4030', 'stream' => 'Segregated Mixed'],
+            'lilingayon'    => ['num' => '31', 'puroks' => 9,  'plate' => 'SAB-1031', 'driver' => 'Marlon Cagampang',    'phone' => '0917-882-4031', 'stream' => 'Segregated Mixed'],
+        ];
+
+        // Notable local Valencia purok/sitio labels for authenticity
+        $specialPurokLabels = [
+            'poblacion' => [
+                1 => 'Purok 1 (City Proper)',
+                4 => 'Purok 4 (Public Market)',
+                15 => 'Purok 15 (Hagkol Side)',
+                20 => 'Purok 20-A (Subdivision)',
+                21 => 'Purok 21 (Outer Proper)',
+            ],
+            'batangan' => [
+                1 => 'Purok 1 / 1A (Highway)',
+                4 => 'Purok 4 (Sitio Guan)',
+                14 => 'Purok 14 (Sitio Malabuaya)',
+            ],
+            'lumbo' => [
+                2 => 'Purok 2A (Bypass Rd.)',
+                6 => 'Purok 6 (Sugarland Area)',
+                10 => 'Purok 10 (Cabanuangan)',
+            ],
+            'bagontaas' => [
+                2 => 'Purok 2 (Highway Proper)',
+                7 => 'Purok 7 (Malingon)',
+                15 => 'Purok 15 (Upper Bagontaas)',
+            ],
+        ];
+
+        $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        $dayWasteTypes = [
+            'Monday'    => 'Biodegradable (Malata) & Residual',
+            'Tuesday'   => 'Biodegradable (Malata) & Residual',
+            'Wednesday' => 'Segregated (Biodegradable / Recyclable)',
+            'Thursday'  => 'Biodegradable (Malata) & Residual',
+            'Friday'    => 'Segregated (Biodegradable / Residual)',
+            'Saturday'  => 'Residual & Recyclables (MRF Sweep)',
+        ];
+
+        // Remove legacy 6-compactor rows if switching to the 31-barangay dedicated fleet
+        Truck::whereIn('code', ['compactor-01', 'compactor-02', 'compactor-03', 'compactor-04', 'compactor-05', 'compactor-06'])->delete();
+
+        $barangays = Barangay::orderBy('id')->get();
+        $todayName = now('Asia/Manila')->format('l');
+        if (!in_array($todayName, $days, true)) {
+            $todayName = 'Monday';
+        }
+
+        foreach ($barangays as $idx => $b) {
+            $cfg = $fleetMap[$b->slug] ?? [
+                'num' => str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT),
+                'puroks' => max(7, (int) $b->purok_count),
+                'plate' => 'SAB-' . (1001 + $idx),
+                'driver' => $b->driver_name ?: 'CENRO Driver',
+                'phone' => $b->driver_phone ?: '0917-882-4001',
+                'stream' => 'Biodegradable & Residual',
+            ];
+
+            $truckCode = 'truck-' . $b->slug;
+            $truckName = 'Brgy. ' . $b->name . ' Truck-' . $cfg['num'];
+
+            // 1. Update Barangay record with its dedicated truck, driver, phone & updated purok count
+            $b->update([
+                'purok_count' => $cfg['puroks'],
+                'truck_unit' => $truckName,
+                'truck_plate' => $cfg['plate'],
+                'driver_name' => $cfg['driver'],
+                'driver_phone' => $cfg['phone'],
+            ]);
+
+            // 2. Seed Purok-by-Day split schedule (only if this barangay has no purok schedules yet)
+            if (PurokSchedule::where('barangay_slug', $b->slug)->count() === 0) {
+                $totalPuroks = $cfg['puroks'];
+                $basePerDay = intdiv($totalPuroks, 6);
+                $remainder = $totalPuroks % 6;
+
+                $purokNum = 1;
+                foreach ($days as $dayIdx => $dayName) {
+                    $countForDay = $basePerDay + ($dayIdx < $remainder ? 1 : 0);
+                    for ($j = 0; $j < $countForDay; $j++) {
+                        $label = $specialPurokLabels[$b->slug][$purokNum] ?? ('Purok ' . $purokNum);
+                        // Spread purok pins realistically around the barangay's verified coordinates
+                        $angle = ($purokNum / max(1, $totalPuroks)) * 2 * M_PI;
+                        $radius = 0.0022 + (($purokNum % 3) * 0.0014);
+                        $pLat = round((float) $b->lat + cos($angle) * $radius, 6);
+                        $pLng = round((float) $b->lng + sin($angle) * $radius, 6);
+
+                        $isFirstToday = ($dayName === $todayName && $j === 0);
+
+                        PurokSchedule::create([
+                            'barangay_slug' => $b->slug,
+                            'barangay_name' => $b->name,
+                            'purok_name' => $label,
+                            'collection_day' => $dayName,
+                            'time_window' => ($j % 2 === 0) ? '06:00 AM – 09:00 AM' : '09:00 AM – 11:30 AM',
+                            'waste_type' => $dayWasteTypes[$dayName],
+                            'lat' => $pLat,
+                            'lng' => $pLng,
+                            'collected' => $isFirstToday,
+                            'collected_at' => $isFirstToday ? '07:15 AM' : null,
+                            'sort_order' => $purokNum,
+                        ]);
+
+                        $purokNum++;
+                    }
+                }
+            }
+
+            // Pick a live purok inside this barangay for the truck's current GPS position
+            $todayPuroks = PurokSchedule::where('barangay_slug', $b->slug)
+                ->where('collection_day', $todayName)
+                ->orderBy('sort_order')
+                ->get();
+            $activePurok = $todayPuroks->firstWhere('collected', false) ?? $todayPuroks->first();
+            $truckLat = $activePurok ? (float) $activePurok->lat : (float) $b->lat;
+            $truckLng = $activePurok ? (float) $activePurok->lng : (float) $b->lng;
+            $locationLabel = $activePurok
+                ? ($activePurok->purok_name . ', Brgy. ' . $b->name)
+                : ('Brgy. ' . $b->name . ' Proper');
+
+            // 3. Create / Update the Barangay's Dedicated Garbage Truck
+            Truck::updateOrCreate(
+                ['code' => $truckCode],
+                [
+                    'barangay_slug' => $b->slug,
+                    'barangay_name' => $b->name,
+                    'name' => $truckName,
+                    'plate' => $cfg['plate'],
+                    'driver_name' => $cfg['driver'],
+                    'driver_phone' => $cfg['phone'],
+                    'cluster' => $b->cluster,
+                    'waste_stream' => $cfg['stream'],
+                    'capacity_tons' => 5.0,
+                    'current_tonnage' => round(1.4 + (($idx * 7) % 28) / 10, 1),
+                    'fill_percent' => 35 + (($idx * 13) % 52),
+                    'speed' => 16 + (($idx * 5) % 18),
+                    'fuel' => 68 + (($idx * 7) % 28),
+                    'status' => ($idx % 7 === 6) ? 'At MRF' : 'En Route',
+                    'current_location' => $locationLabel,
+                    'lat' => $truckLat,
+                    'lng' => $truckLng,
+                    'next_barangay' => $activePurok ? $activePurok->purok_name : $b->name,
+                    'gps_updated_at' => now(),
+                ]
+            );
+        }
+
+        // Update default demo Driver account to Brgy. Poblacion's dedicated truck
+        User::where('email', 'driver@valencia.gov.ph')->update([
+            'name' => 'Edgar Montemayor (Brgy. Poblacion Truck-01)',
+            'truck_code' => 'truck-poblacion',
+        ]);
+    }
+}

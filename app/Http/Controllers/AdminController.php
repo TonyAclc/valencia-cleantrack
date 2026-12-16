@@ -10,12 +10,13 @@ use Illuminate\View\View;
 class AdminController extends Controller
 {
     /**
-     * Display the CENRO Admin Command Center dashboard with live database stats.
+     * Display the CENRO Admin Command Center dashboard with all 31 Barangay Trucks & live stats.
      */
     public function index(): View
     {
-        $totalTrucks = Truck::count() ?: 6;
-        $activeTrucks = Truck::where('status', '!=', 'Offline')->count() ?: $totalTrucks;
+        $truckModels = Truck::orderBy('id')->get();
+        $totalTrucks = $truckModels->count() ?: 31;
+        $activeTrucks = $truckModels->where('status', '!=', 'Offline')->count() ?: $totalTrucks;
         $dailyTonnage = (float) WeighbridgeLog::sum('net_tons');
         if ($dailyTonnage <= 0) {
             $dailyTonnage = 42.8;
@@ -36,6 +37,27 @@ class AdminController extends Controller
             'diversion_rate' => 38.5,
         ];
 
-        return view('admin.dashboard', compact('stats'));
+        $fleetTrucks = $truckModels->map(fn (Truck $t, int $idx) => [
+            'id' => $idx + 1,
+            'code' => $t->code,
+            'barangay_slug' => $t->barangay_slug,
+            'barangay_name' => $t->barangay_name,
+            'name' => $t->name,
+            'plate' => $t->plate,
+            'driver' => $t->driver_name,
+            'phone' => $t->driver_phone,
+            'sector' => 'Brgy. ' . ($t->barangay_name ?: 'Poblacion') . ' (' . $t->cluster . ')',
+            'location' => $t->current_location ?: ('Brgy. ' . ($t->barangay_name ?: 'Poblacion')),
+            'fill' => (int) $t->fill_percent,
+            'tonnage' => (float) $t->current_tonnage,
+            'speed' => (int) $t->speed,
+            'fuel' => (int) $t->fuel,
+            'status' => $t->status ?: 'En Route',
+            'lat' => (float) $t->lat,
+            'lng' => (float) $t->lng,
+            'trail' => [],
+        ])->values()->all();
+
+        return view('admin.dashboard', compact('stats', 'fleetTrucks'));
     }
 }

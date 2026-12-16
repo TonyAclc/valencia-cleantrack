@@ -1026,8 +1026,17 @@ function driverConsole() {
                 stop.done_at = null;
             }
 
-            // Persist standard route stop completion to Laravel Database
-            if (!stop.is_dispatch && stop.id) {
+            // Persist Purok collection progress to Laravel DB (syncs live to Resident & Barangay maps!)
+            if (stop.purok_id) {
+                fetch('/api/puroks/' + encodeURIComponent(stop.purok_id), {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        collected: !!stop.done,
+                        collected_at: stop.done_at
+                    })
+                }).catch(() => {});
+            } else if (!stop.is_dispatch && stop.id) {
                 fetch('/api/route-stops/' + encodeURIComponent(this.activeUnit.id) + '/' + encodeURIComponent(stop.id), {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -1052,10 +1061,12 @@ function driverConsole() {
                     s.done_at = null;
                 }
             });
-            fetch('/api/route-stops/' + encodeURIComponent(this.activeUnit.id) + '/reset', {
-                method: 'POST',
-                headers: { 'Accept': 'application/json' }
-            }).catch(() => {});
+            if (this.activeUnit.barangay_slug) {
+                fetch('/api/puroks/' + encodeURIComponent(this.activeUnit.barangay_slug) + '/reset-today', {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json' }
+                }).catch(() => {});
+            }
             if (this.driverMap) this.renderMapObjects();
             this.showToast(`Shift route reset for ${this.activeUnit.name}.`);
         },

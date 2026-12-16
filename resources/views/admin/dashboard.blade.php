@@ -371,7 +371,7 @@
                 <div class="p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
                     <div class="flex items-center gap-2 text-xs">
                         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                        <span class="font-semibold text-slate-800">6 Compactors Active</span>
+                        <span class="font-semibold text-slate-800" x-text="trucks.length + ' Barangay Trucks Active'">31 Barangay Trucks Active</span>
                         <span class="text-slate-300">&bull;</span>
                         <span class="text-slate-400 text-[11px]">Valencia City GIS</span>
                     </div>
@@ -448,14 +448,20 @@
                         <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
                             <div>
                                 <h3 class="text-xs font-bold text-slate-900">Compactor Fleet</h3>
-                                <p class="text-[10px] text-slate-400">6 Vehicles with Palero Crew</p>
+                                <p class="text-[10px] text-slate-400" x-text="trucks.length + ' Barangay Trucks with Crew'">31 Barangay Trucks with Crew</p>
                             </div>
                             <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">All Online</span>
                         </div>
 
+                        <!-- Fleet Search Filter -->
+                        <div class="pt-2">
+                            <input type="text" x-model="fleetSearchQuery" placeholder="Search barangay truck, driver, plate..."
+                                   class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-brand-500">
+                        </div>
+
                         <!-- Minimal Truck Cards -->
                         <div class="overflow-y-auto space-y-2 pt-2.5 pr-1 custom-scrollbar flex-1">
-                            <template x-for="truck in trucks" :key="truck.id">
+                            <template x-for="truck in filteredAdminTrucks" :key="truck.id">
                                 <div @click="focusTruck(truck)" 
                                      class="p-3 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-slate-300 hover:shadow-2xs cursor-pointer transition-all space-y-2">
                                     
@@ -1163,10 +1169,10 @@
                                     </select>
                                 </div>
                                 <div x-show="newUserForm.role === 'driver'" class="sm:col-span-2">
-                                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Assigned Compactor Unit</label>
+                                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Assigned Barangay Garbage Truck</label>
                                     <select x-model="newUserForm.truck_code" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
                                         <template x-for="t in trucks" :key="t.id">
-                                            <option :value="t.name.toLowerCase()" x-text="t.name + ' (' + t.plate + ')'"></option>
+                                            <option :value="t.code || t.name.toLowerCase()" x-text="t.name + ' (' + t.plate + ')'"></option>
                                         </template>
                                     </select>
                                 </div>
@@ -1799,13 +1805,13 @@
                     password: '',
                     role: 'barangay_lgu',
                     barangay_slug: 'poblacion',
-                    truck_code: 'compactor-01'
+                    truck_code: 'truck-poblacion'
                 },
 
                 // Form states
                 dispatchForm: {
                     barangay: 'Poblacion',
-                    truck: 'Compactor-01',
+                    truck: 'Brgy. Poblacion Truck-01',
                     instructions: ''
                 },
                 broadcastForm: {
@@ -1814,6 +1820,7 @@
                 },
 
                 // Filters
+                fleetSearchQuery: '',
                 triageStatusFilter: 'ALL',
                 triageBarangayFilter: 'ALL',
                 triageSearchQuery: '',
@@ -1868,15 +1875,8 @@
                     'Vintar': [7.9463, 125.1747]
                 },
 
-                // 6 Active Trucks with Fuel and Trail breadcrumbs
-                trucks: [
-                    { id: 1, name: 'Compactor-01', plate: 'SAB-1024', driver: 'Edgar Montemayor', sector: 'Cluster A (Urban Core)', location: 'Poblacion Proper', fill: 72, tonnage: 4.8, speed: 22, fuel: 84, status: 'En Route', lat: 7.9080, lng: 125.0930, trail: [] },
-                    { id: 2, name: 'Compactor-02', plate: 'SAB-1025', driver: 'Danilo Ramos', sector: 'Cluster A (Commercial)', location: 'Sayre Highway, Bagontaas', fill: 88, tonnage: 5.6, speed: 18, fuel: 76, status: 'En Route', lat: 7.9240, lng: 125.1150, trail: [] },
-                    { id: 3, name: 'Compactor-03', plate: 'SAB-1026', driver: 'Jerry Villanueva', sector: 'Cluster B (South Agri)', location: 'Brgy. Batangan Market', fill: 54, tonnage: 3.5, speed: 32, fuel: 91, status: 'En Route', lat: 7.8750, lng: 125.0720, trail: [] },
-                    { id: 4, name: 'Compactor-04', plate: 'SAB-1027', driver: 'Rolando Quizon', sector: 'Cluster C (North Valley)', location: 'Brgy. Mailag Junction', fill: 65, tonnage: 4.1, speed: 28, fuel: 68, status: 'En Route', lat: 7.9810, lng: 125.0990, trail: [] },
-                    { id: 5, name: 'Compactor-05', plate: 'SAB-1028', driver: 'Crisanto Bual', sector: 'Cluster D (West Highlands)', location: 'Brgy. Guinoyoran Proper', fill: 42, tonnage: 2.8, speed: 24, fuel: 82, status: 'En Route', lat: 7.8960, lng: 125.0010, trail: [] },
-                    { id: 6, name: 'Compactor-06', plate: 'SAB-1029', driver: 'Arnel Mendoza', sector: 'Landfill Transfer Cell 2', location: 'Lurugan Sanitary Landfill', fill: 96, tonnage: 6.2, speed: 0, fuel: 59, status: 'At Landfill', lat: 7.9405, lng: 125.0350, trail: [] }
-                ],
+                // 31 Dedicated Barangay Trucks loaded live from Database
+                trucks: @json($fleetTrucks ?? []),
 
                 // Lurugan Landfill Digital Weighbridge Scale Inflow Logs
                 weighbridgeLogs: [
@@ -1901,6 +1901,18 @@
                 truckMarkers: {},
                 truckPolylines: {},
                 barangayMarkers: {},
+
+                get filteredAdminTrucks() {
+                    const q = (this.fleetSearchQuery || '').trim().toLowerCase();
+                    if (!q) return this.trucks;
+                    return this.trucks.filter(t =>
+                        (t.name || '').toLowerCase().includes(q) ||
+                        (t.driver || '').toLowerCase().includes(q) ||
+                        (t.plate || '').toLowerCase().includes(q) ||
+                        (t.location || '').toLowerCase().includes(q) ||
+                        (t.barangay_name || '').toLowerCase().includes(q)
+                    );
+                },
 
                 get totalDailyTonnage() {
                     return this.trucks.reduce((sum, t) => sum + t.tonnage, 15.8).toFixed(1);
@@ -2294,7 +2306,7 @@
 
                 updateHaulRequestStatus(req, newStatus) {
                     req.status = newStatus;
-                    const unit = req.assignedUnit || 'Compactor-01';
+                    const unit = req.assignedUnit || 'Brgy. Poblacion Truck-01';
                     req.assignedUnit = unit;
 
                     try {

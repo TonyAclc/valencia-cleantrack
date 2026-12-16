@@ -79,6 +79,16 @@ Route::prefix('api')->group(function () {
     Route::post('/route-stops/{truckCode}/reset', [CleanTrackApiController::class, 'resetRouteStops'])
         ->middleware('role:driver,cenro_admin');
 
+    // Barangay Purok-by-Day Schedule Management
+    Route::post('/puroks', [CleanTrackApiController::class, 'storePurok'])
+        ->middleware('role:barangay_lgu,cenro_admin');
+    Route::patch('/puroks/{id}', [CleanTrackApiController::class, 'updatePurok'])
+        ->middleware('role:barangay_lgu,cenro_admin,driver');
+    Route::delete('/puroks/{id}', [CleanTrackApiController::class, 'destroyPurok'])
+        ->middleware('role:barangay_lgu,cenro_admin');
+    Route::post('/puroks/{barangaySlug}/reset-today', [CleanTrackApiController::class, 'resetBarangayPuroks'])
+        ->middleware('role:driver,barangay_lgu,cenro_admin');
+
     // Staff User Account Management (Batch 3 - CENRO Admin only)
     Route::get('/users', [CleanTrackApiController::class, 'listUsers'])
         ->middleware('role:cenro_admin');

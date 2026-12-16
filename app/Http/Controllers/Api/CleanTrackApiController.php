@@ -8,6 +8,7 @@ use App\Models\Barangay;
 use App\Models\Complaint;
 use App\Models\DriverHazard;
 use App\Models\HaulRequest;
+use App\Models\PurokSchedule;
 use App\Models\RadioMessage;
 use App\Models\RouteStop;
 use App\Models\Truck;
@@ -37,10 +38,13 @@ class CleanTrackApiController extends Controller
         $advisories = Advisory::where('is_active', true)->orderByDesc('created_at')->limit(5)->get();
         $radioMessages = RadioMessage::orderByDesc('created_at')->limit(80)->get();
         $violations = Violation::orderByDesc('created_at')->limit(50)->get();
+        $puroks = PurokSchedule::orderBy('barangay_slug')->orderBy('sort_order')->get();
 
         return response()->json([
             'server_time' => now()->toIso8601String(),
+            'today_day' => now('Asia/Manila')->format('l'),
             'trucks' => $trucks->map(fn (Truck $t) => $this->formatTruck($t))->values(),
+            'purok_schedules' => $puroks->map(fn (PurokSchedule $p) => $this->formatPurok($p))->values(),
             'complaints' => $complaints->map(fn (Complaint $c) => $this->formatComplaint($c))->values(),
             'haul_requests' => $haulRequests->map(fn (HaulRequest $h) => $this->formatHaulRequest($h))->values(),
             'hazards' => $hazards->map(fn (DriverHazard $z) => $this->formatHazard($z))->values(),
@@ -710,6 +714,145 @@ class CleanTrackApiController extends Controller
     }
 
     /**
+     * List Purok collection schedules (optionally filtered by barangay slug or name).
+     */
+    public function listPuroks(Request $request): JsonResponse
+    {
+        $query = PurokSchedule::orderBy('barangay_slug')->orderBy('sort_order');
+        if ($barangay = trim((string) $request->query('barangay', ''))) {
+            $lower = strtolower($barangay);
+            $query->where(function ($q) use ($lower) {
+                $q->whereRaw('LOWER(barangay_slug) = ?', [$lower])
+                  ->orWhereRaw('LOWER(barangay_name) = ?', [$lower]);
+            });
+        }
+
+        return response()->json([
+            'today_day' => now('Asia/Manila')->format('l'),
+            'puroks' => $query->get()->map(fn (PurokSchedule $p) => $this->formatPurok($p))->values(),
+        ]);
+    }
+
+    /**
+     * Add a new Purok/Sitio schedule to a Barangay (Barangay LGU or CENRO Admin).
+     */
+    public function storePurok(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'barangay_slug' => ['required', 'string', 'max:64'],
+            'purok_name' => ['required', 'string', 'max:120'],
+            'collection_day' => ['required', 'string', Rule::in(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])],
+            'time_window' => ['nullable', 'string', 'max:64'],
+            'waste_type' => ['nullable', 'string', 'max:80'],
+            'lat' => ['nullable', 'numeric'],
+            'lng' => ['nullable', 'numeric'],
+        ]);
+
+        $brgy = Barangay::where('slug', strtolower($validated['barangay_slug']))->first();
+        if (!$brgy) {
+            return response()->json(['message' => 'Barangay not found.'], 404);
+        }
+
+        $nextOrder = (int) PurokSchedule::where('barangay_slug', $brgy->slug)->max('sort_order') + 1;
+        $angle = ($nextOrder * 0.9) % (2 * M_PI);
+        $radius = 0.0025 + (($nextOrder % 3) * 0.0012);
+
+        $purok = PurokSchedule::create([
+            'barangay_slug' => $brgy->slug,
+            'barangay_name' => $brgy->name,
+            'purok_name' => trim($validated['purok_name']),
+            'collection_day' => $validated['collection_day'],
+            'time_window' => ($validated['time_window'] ?? null) ?: '06:00 AM – 10:00 AM',
+            'waste_type' => ($validated['waste_type'] ?? null) ?: 'Biodegradable (Malata) & Residual',
+            'lat' => $validated['lat'] ?? round((float) $brgy->lat + cos($angle) * $radius, 6),
+            'lng' => $validated['lng'] ?? round((float) $brgy->lng + sin($angle) * $radius, 6),
+            'collected' => false,
+            'collected_at' => null,
+            'sort_order' => $nextOrder,
+        ]);
+
+        $brgy->purok_count = PurokSchedule::where('barangay_slug', $brgy->slug)->count();
+        $brgy->save();
+
+        return response()->json([
+            'message' => 'Purok added to schedule.',
+            'purok' => $this->formatPurok($purok),
+        ], 201);
+    }
+
+    /**
+     * Update a Purok's collection day, label, time window, or collected status.
+     */
+    public function updatePurok(Request $request, int $id): JsonResponse
+    {
+        $purok = PurokSchedule::find($id);
+        if (!$purok) {
+            return response()->json(['message' => 'Purok schedule not found.'], 404);
+        }
+
+        $validated = $request->validate([
+            'purok_name' => ['nullable', 'string', 'max:120'],
+            'collection_day' => ['nullable', 'string', Rule::in(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])],
+            'time_window' => ['nullable', 'string', 'max:64'],
+            'waste_type' => ['nullable', 'string', 'max:80'],
+            'collected' => ['nullable', 'boolean'],
+            'collected_at' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        if (isset($validated['purok_name'])) $purok->purok_name = trim($validated['purok_name']);
+        if (isset($validated['collection_day'])) $purok->collection_day = $validated['collection_day'];
+        if (isset($validated['time_window'])) $purok->time_window = $validated['time_window'];
+        if (isset($validated['waste_type'])) $purok->waste_type = $validated['waste_type'];
+        if (array_key_exists('collected', $validated)) {
+            $purok->collected = (bool) $validated['collected'];
+            $purok->collected_at = $purok->collected
+                ? (($validated['collected_at'] ?? null) ?: now('Asia/Manila')->format('h:i A'))
+                : null;
+        }
+        $purok->save();
+
+        return response()->json([
+            'message' => 'Purok updated.',
+            'purok' => $this->formatPurok($purok),
+        ]);
+    }
+
+    /**
+     * Remove a Purok from a Barangay schedule.
+     */
+    public function destroyPurok(int $id): JsonResponse
+    {
+        $purok = PurokSchedule::find($id);
+        if (!$purok) {
+            return response()->json(['message' => 'Purok schedule not found.'], 404);
+        }
+
+        $slug = $purok->barangay_slug;
+        $purok->delete();
+
+        $brgy = Barangay::where('slug', $slug)->first();
+        if ($brgy) {
+            $brgy->purok_count = PurokSchedule::where('barangay_slug', $slug)->count();
+            $brgy->save();
+        }
+
+        return response()->json(['message' => 'Purok removed.']);
+    }
+
+    /**
+     * Reset collected flags for a Barangay's puroks (new collection shift).
+     */
+    public function resetBarangayPuroks(string $barangaySlug): JsonResponse
+    {
+        PurokSchedule::where('barangay_slug', strtolower($barangaySlug))->update([
+            'collected' => false,
+            'collected_at' => null,
+        ]);
+
+        return response()->json(['message' => 'Barangay purok checkpoints reset for new shift.']);
+    }
+
+    /**
      * Delete a staff account (CENRO Admin only; prevents self-deletion).
      */
     public function destroyUser(Request $request, int $id): JsonResponse
@@ -750,11 +893,31 @@ class CleanTrackApiController extends Controller
         return $value;
     }
 
+    private function formatPurok(PurokSchedule $p): array
+    {
+        return [
+            'id' => $p->id,
+            'barangay_slug' => $p->barangay_slug,
+            'barangay_name' => $p->barangay_name,
+            'purok_name' => $p->purok_name,
+            'collection_day' => $p->collection_day,
+            'time_window' => $p->time_window,
+            'waste_type' => $p->waste_type,
+            'lat' => (float) $p->lat,
+            'lng' => (float) $p->lng,
+            'collected' => (bool) $p->collected,
+            'collected_at' => $p->collected_at,
+            'sort_order' => (int) $p->sort_order,
+        ];
+    }
+
     private function formatTruck(Truck $t): array
     {
         return [
             'id' => $t->code,
             'code' => $t->code,
+            'barangay_slug' => $t->barangay_slug,
+            'barangay_name' => $t->barangay_name,
             'name' => $t->name,
             'plate' => $t->plate,
             'driver' => $t->driver_name,

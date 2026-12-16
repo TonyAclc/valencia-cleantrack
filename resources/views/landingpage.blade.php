@@ -293,18 +293,29 @@
                                 <span class="px-2 py-0.5 bg-green-100 text-green-800 font-semibold rounded text-[11px]" x-text="'🌱 ' + activeHeroTruck.wasteType"></span>
                             </div>
                             <div class="flex justify-between items-center text-xs">
-                                <span class="text-slate-500">Estimated Arrival (ETA):</span>
-                                <span class="font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded">~ 8 Minutes</span>
+                                <span class="text-slate-500">Assigned Driver:</span>
+                                <span class="font-bold text-slate-800" x-text="activeHeroTruck ? activeHeroTruck.driver : 'CENRO Crew'"></span>
+                            </div>
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="text-slate-500">Driver Contact:</span>
+                                <a :href="'tel:' + (activeHeroTruck ? activeHeroTruck.driver_phone : '0917-882-4001')"
+                                   class="font-mono font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded hover:underline"
+                                   x-text="activeHeroTruck ? activeHeroTruck.driver_phone : '0917-882-4001'"></a>
+                            </div>
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="text-slate-500" x-text="effectiveTodayDay + ' Puroks:'"></span>
+                                <span class="font-semibold text-slate-800 text-right truncate max-w-[180px]"
+                                      x-text="todayPuroksForSelected.map(p => p.purok_name.split(' (')[0]).join(', ') || 'No scheduled puroks'"></span>
                             </div>
                             
                             <!-- Progress Bar -->
                             <div class="pt-2">
                                 <div class="flex justify-between text-[11px] font-semibold text-slate-500 mb-1">
-                                    <span>Route Progress</span>
-                                    <span>65% Completed</span>
+                                    <span>Today's Purok Progress</span>
+                                    <span x-text="selectedTodayProgressPercent + '% Completed'"></span>
                                 </div>
                                 <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                                    <div class="h-full bg-gradient-to-r from-brand-500 to-emerald-500 rounded-full" style="width: 65%"></div>
+                                    <div class="h-full bg-gradient-to-r from-brand-500 to-emerald-500 rounded-full transition-all duration-500" :style="'width: ' + selectedTodayProgressPercent + '%'"></div>
                                 </div>
                             </div>
                         </div>
@@ -315,8 +326,8 @@
                                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Quick Barangay Lookup</label>
                                 <div class="relative">
                                     <select x-model="selectedBarangay" @change="updateBarangaySchedule()" class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none shadow-xs">
-                                        <template x-for="b in barangayList" :key="b.name">
-                                            <option :value="b.name" x-text="b.name"></option>
+                                        <template x-for="b in barangayList" :key="b.slug">
+                                            <option :value="b.name" x-text="'Brgy. ' + b.name + ' (' + b.purok_count + ' Puroks)'"></option>
                                         </template>
                                     </select>
                                 </div>
@@ -360,74 +371,191 @@
                     </p>
                 </div>
 
-                <!-- Controls & Simulator Toggles -->
-                <div class="flex flex-wrap items-center gap-3">
-                    <button @click="toggleSimulation()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-sm"
+                <!-- Controls & Barangay Map Filter -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="relative">
+                        <select x-model="mapFilterBarangay" @change="applyMapBarangayFilter(true)"
+                                class="bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none shadow-xs cursor-pointer">
+                            <option value="ALL">All 31 Barangays (Citywide View)</option>
+                            <template x-for="b in barangayList" :key="b.slug">
+                                <option :value="b.slug" x-text="'Brgy. ' + b.name + ' (' + b.purok_count + ' Puroks)'"></option>
+                            </template>
+                        </select>
+                    </div>
+
+                    <button x-show="mapFilterBarangay !== 'ALL'" @click="showAllBarangaysOnMap()"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition">
+                        <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                        <span>All 31 Barangays</span>
+                    </button>
+
+                    <button @click="toggleSimulation()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-sm"
                         :class="isSimulating ? 'bg-amber-500 text-white shadow-amber-500/30' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'">
                         <i data-lucide="play" class="w-3.5 h-3.5" x-show="!isSimulating"></i>
                         <i data-lucide="pause" class="w-3.5 h-3.5" x-show="isSimulating"></i>
-                        <span x-text="isSimulating ? 'Simulation Running...' : 'Start GPS Simulation'"></span>
+                        <span x-text="isSimulating ? 'Sim Running' : 'Simulate GPS'"></span>
                     </button>
 
                     <button @click="resetMapView()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-xs">
                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                        <span>Center Valencia</span>
+                        <span>Reset</span>
                     </button>
                 </div>
             </div>
 
-            <!-- Map Container & Active Fleet List -->
+            <!-- Map Container & Active Fleet / Focused Barangay Truck Card -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 
                 <!-- Map Left: The Leaflet Canvas -->
                 <div data-morph="depth" data-morph-once class="lg:col-span-8 rounded-3xl overflow-hidden border border-slate-200 shadow-xl relative bg-slate-100">
-                    <div id="valenciaMap" class="w-full h-[520px] z-10"></div>
+                    <div id="valenciaMap" class="w-full h-[540px] z-10"></div>
                     
                     <!-- Map Floating Legend -->
-                    <div class="absolute bottom-4 left-4 z-20 bg-white/95 backdrop-blur-md px-3.5 py-2.5 rounded-xl shadow-lg border border-slate-200 text-xs flex flex-wrap gap-4 items-center">
+                    <div class="absolute bottom-4 left-4 z-20 bg-white/95 backdrop-blur-md px-3.5 py-2.5 rounded-xl shadow-lg border border-slate-200 text-xs flex flex-wrap gap-3.5 items-center">
                         <div class="flex items-center gap-1.5">
-                            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
-                            <span class="font-semibold text-slate-700">Active Truck (In Route)</span>
+                            <span class="w-3 h-3 rounded-full bg-emerald-600"></span>
+                            <span class="font-semibold text-slate-700">Barangay Truck</span>
                         </div>
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-1.5" x-show="mapFilterBarangay === 'ALL'">
                             <span class="w-3 h-3 rounded-full bg-sky-500"></span>
                             <span class="font-semibold text-slate-700">Barangay Center</span>
+                        </div>
+                        <div class="flex items-center gap-1.5" x-show="mapFilterBarangay !== 'ALL'">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                            <span class="font-semibold text-slate-700">Purok Collected</span>
+                        </div>
+                        <div class="flex items-center gap-1.5" x-show="mapFilterBarangay !== 'ALL'">
+                            <span class="w-3 h-3 rounded-full bg-sky-500"></span>
+                            <span class="font-semibold text-slate-700">Today's Purok Stop</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Map Right: Active Trucks & Quick Focus Cards -->
+                <!-- Map Right: Focused Barangay Driver Card OR All 31 Trucks List -->
                 <div data-morph="right" data-morph-delay="100" class="lg:col-span-4 space-y-4">
-                    <div class="bg-slate-50 rounded-3xl p-5 border border-slate-200 shadow-sm">
-                        <div class="flex items-center justify-between mb-4">
-                            <h3 class="font-heading font-bold text-slate-900 text-sm">Active Fleet (<span x-text="trucks.length"></span> Trucks)</h3>
-                            <span class="text-xs text-brand-600 font-semibold">Live Feed</span>
+
+                    <!-- FOCUSED VIEW: When Resident Selects a Barangay -->
+                    <div x-show="mapFilterBarangay !== 'ALL' && focusedBarangayTruck" x-cloak
+                         class="bg-white rounded-3xl p-5 border-2 border-emerald-200 shadow-lg space-y-4">
+                        <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                            <div>
+                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold uppercase">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    <span>Dedicated Barangay Truck</span>
+                                </span>
+                                <h3 class="font-heading font-extrabold text-slate-900 text-base mt-1" x-text="'Brgy. ' + (focusedBarangayObj?.name || '')"></h3>
+                                <p class="text-[11px] text-slate-500" x-text="(focusedBarangayObj?.cluster || '') + ' • ' + (focusedBarangayObj?.purok_count || 0) + ' Total Puroks'"></p>
+                            </div>
+                            <button @click="showAllBarangaysOnMap()" class="text-[11px] font-semibold text-slate-500 hover:text-slate-900 underline shrink-0">All 31</button>
                         </div>
 
-                        <div class="space-y-3 max-h-[420px] overflow-y-auto custom-scrollbar pr-1">
-                            <template x-for="truck in trucks" :key="truck.id">
-                                <div @click="focusTruck(truck)" class="morph-card p-3.5 bg-white rounded-2xl border border-slate-200/80 hover:border-brand-500 cursor-pointer group">
-                                    <div class="flex items-start justify-between">
-                                        <div class="flex items-center gap-2.5">
-                                            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xs group-hover:bg-brand-600 group-hover:text-white transition-colors">
+                        <!-- Truck & Plate Box -->
+                        <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                                        <i data-lucide="truck" class="w-4 h-4"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-slate-900 text-xs truncate" x-text="focusedBarangayTruck?.name"></div>
+                                        <div class="text-[11px] font-mono text-slate-600" x-text="'Plate: ' + (focusedBarangayTruck?.plate || '')"></div>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0" x-text="focusedBarangayTruck?.status || 'En Route'"></span>
+                            </div>
+                            <div class="text-[11px] text-slate-600 flex items-center gap-1.5 pt-1 border-t border-emerald-200/60">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                                <span class="truncate" x-text="'Live Area: ' + (focusedBarangayTruck?.currentArea || '')"></span>
+                            </div>
+                        </div>
+
+                        <!-- Driver Name & Direct Contact No. -->
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Assigned Driver</div>
+                                    <div class="font-bold text-slate-900 text-sm mt-0.5" x-text="focusedBarangayTruck?.driver"></div>
+                                </div>
+                                <div class="w-9 h-9 rounded-full bg-slate-200/80 text-slate-700 flex items-center justify-center font-bold text-xs">
+                                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
+                                <div>
+                                    <div class="text-[10px] font-semibold text-slate-400">Driver Contact No.</div>
+                                    <div class="text-xs font-mono font-bold text-slate-900" x-text="focusedBarangayTruck?.driver_phone"></div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" @click="copyPhone(focusedBarangayTruck?.driver_phone)"
+                                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition">
+                                        Copy
+                                    </button>
+                                    <a :href="'tel:' + (focusedBarangayTruck?.driver_phone || '')"
+                                       class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1">
+                                        <i data-lucide="phone" class="w-3 h-3"></i>
+                                        <span>Call</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Today's Scheduled Puroks for Selected Barangay -->
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-900" x-text="effectiveTodayDay + ' Purok Stops'"></span>
+                                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">TODAY</span>
+                            </div>
+                            <div class="space-y-1.5 max-h-[160px] overflow-y-auto custom-scrollbar pr-1">
+                                <template x-for="p in focusedTodayPuroks" :key="p.id">
+                                    <div class="px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2"
+                                         :class="p.collected ? 'bg-emerald-50/70 border-emerald-200' : 'bg-sky-50/60 border-sky-200'">
+                                        <div class="min-w-0">
+                                            <div class="font-bold text-slate-800 truncate" x-text="p.purok_name"></div>
+                                            <div class="text-[10px] text-slate-500" x-text="p.time_window"></div>
+                                        </div>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
+                                              :class="p.collected ? 'bg-emerald-600 text-white' : 'bg-sky-600 text-white'"
+                                              x-text="p.collected ? 'Collected' : 'Scheduled'"></span>
+                                    </div>
+                                </template>
+                            </div>
+                            <a href="#schedules" class="block text-center text-xs font-bold text-brand-700 hover:underline pt-1">
+                                View Full Mon–Sat Purok Schedule &rarr;
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- CITYWIDE VIEW: All 31 Dedicated Barangay Trucks -->
+                    <div x-show="mapFilterBarangay === 'ALL'" class="bg-slate-50 rounded-3xl p-5 border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-heading font-bold text-slate-900 text-sm">31 Barangay Trucks</h3>
+                            <span class="text-[11px] text-brand-600 font-semibold">Pick Barangay to Filter</span>
+                        </div>
+
+                        <input type="text" x-model="fleetSearch" placeholder="Search barangay, driver, or plate..."
+                               class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+
+                        <div class="space-y-2.5 max-h-[415px] overflow-y-auto custom-scrollbar pr-1">
+                            <template x-for="truck in filteredFleetTrucks" :key="truck.id">
+                                <div @click="selectBarangayForMap(truck.barangay_slug)" class="morph-card p-3 bg-white rounded-2xl border border-slate-200/80 hover:border-brand-500 cursor-pointer group">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xs group-hover:bg-brand-600 group-hover:text-white transition-colors shrink-0">
                                                 <i data-lucide="truck" class="w-4 h-4"></i>
                                             </div>
-                                            <div>
-                                                <h4 class="font-bold text-slate-800 text-xs" x-text="truck.name"></h4>
-                                                <p class="text-[11px] text-slate-500" x-text="'Plate: ' + truck.plate"></p>
+                                            <div class="min-w-0">
+                                                <h4 class="font-bold text-slate-800 text-xs truncate" x-text="'Brgy. ' + truck.barangay_name"></h4>
+                                                <p class="text-[10px] text-slate-500 truncate" x-text="truck.driver + ' • ' + truck.driver_phone"></p>
                                             </div>
                                         </div>
-                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" 
-                                            :class="truck.status === 'In Route' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" 
+                                            :class="truck.status === 'En Route' || truck.status === 'In Route' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
                                             x-text="truck.status">
                                         </span>
                                     </div>
-                                    <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                                        <span class="text-slate-500 flex items-center gap-1">
-                                            <i data-lucide="map-pin" class="w-3 h-3 text-brand-500"></i>
-                                            <span x-text="truck.currentArea"></span>
-                                        </span>
-                                        <span class="font-semibold text-brand-700" x-text="truck.wasteType"></span>
+                                    <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px]">
+                                        <span class="text-slate-500 font-mono" x-text="truck.plate"></span>
+                                        <span class="font-semibold text-brand-700 truncate max-w-[165px]" x-text="truck.currentArea"></span>
                                     </div>
                                 </div>
                             </template>
@@ -463,85 +591,74 @@
                     
                     <div class="md:col-span-5 space-y-2">
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Select Your Barangay (31 Barangays)</label>
-                        <select x-model="selectedBarangay" @change="updateBarangaySchedule()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-base font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none">
-                            <template x-for="b in barangayList" :key="b.name">
-                                <option :value="b.name" x-text="b.name"></option>
+                        <select x-model="selectedBarangay" @change="updateBarangaySchedule(true)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-base font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            <template x-for="b in barangayList" :key="b.slug">
+                                <option :value="b.name" x-text="'Brgy. ' + b.name + ' (' + b.purok_count + ' Puroks)'"></option>
                             </template>
                         </select>
-                        <p class="text-xs text-slate-500">Currently showing: <span class="font-bold text-brand-600" x-text="selectedBarangay"></span></p>
+                        <p class="text-xs text-slate-500">
+                            Showing Purok-by-Day Split for <span class="font-bold text-brand-600" x-text="'Brgy. ' + selectedBarangay"></span>
+                            &bull; Today is <span class="font-bold text-emerald-700" x-text="todayDay"></span>
+                        </p>
                     </div>
 
                     <div class="md:col-span-7 bg-brand-50/70 rounded-2xl p-4 sm:p-5 border border-brand-100 flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <span class="text-xs font-semibold text-brand-800 uppercase tracking-wider">Barangay Zone</span>
+                        <div class="space-y-1">
+                            <span class="text-[11px] font-bold text-brand-800 uppercase tracking-wider" x-text="currentScheduleData.cluster + ' • ' + currentScheduleData.truck"></span>
                             <h4 class="font-heading font-extrabold text-xl text-slate-900" x-text="'Brgy. ' + currentScheduleData.name"></h4>
-                            <p class="text-xs text-slate-600" x-text="'Cluster: ' + currentScheduleData.cluster + ' • Assigned: ' + currentScheduleData.truck"></p>
+                            <p class="text-xs text-slate-700">
+                                Driver: <strong x-text="currentScheduleData.driver"></strong>
+                                &bull; Contact: <a :href="'tel:' + currentScheduleData.driver_phone" class="font-mono font-bold text-brand-700 hover:underline" x-text="currentScheduleData.driver_phone"></a>
+                            </p>
                         </div>
                         <div class="flex gap-2">
                             <button @click="locateBarangayOnMap(currentScheduleData.name)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-brand-600 to-emerald-600 hover:from-brand-700 hover:to-emerald-700 text-white shadow-md shadow-brand-600/20 hover:shadow-lg hover:scale-105 transition-all">
                                 <i data-lucide="map" class="w-4 h-4"></i>
-                                <span>Live Truck Map</span>
+                                <span>Track Barangay Truck</span>
                             </button>
                         </div>
                     </div>
 
                 </div>
 
-                <!-- Schedule Grid Days -->
-                <div data-morph="stagger" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
-                    
-                    <!-- Mon/Thu Biodegradable -->
-                    <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-emerald-800 uppercase">Mon & Thu</span>
-                            <span class="text-lg">🍏</span>
-                        </div>
-                        <h4 class="font-bold text-slate-900 text-sm">Biodegradable (Malata)</h4>
-                        <p class="text-xs text-slate-600">Kitchen waste, fruit peelings, garden leaves, leftover food.</p>
-                        <div class="pt-2 text-[11px] font-semibold text-emerald-700 flex items-center gap-1">
-                            <i data-lucide="clock" class="w-3 h-3"></i> 6:00 AM - 11:00 AM
-                        </div>
-                    </div>
+                <!-- 6-Day Mon–Sat Purok Split Schedule Grid (Auto-Highlights TODAY) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-8">
+                    <template x-for="dayName in weekDays" :key="dayName">
+                        <div class="p-4 rounded-2xl border transition-all space-y-2.5"
+                             :class="dayName === effectiveTodayDay ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20 shadow-sm' : 'border-slate-200 bg-slate-50/60'">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold uppercase tracking-wider"
+                                      :class="dayName === effectiveTodayDay ? 'text-emerald-800' : 'text-slate-700'"
+                                      x-text="dayName"></span>
+                                <div class="flex items-center gap-1.5">
+                                    <span x-show="dayName === todayDay" class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">TODAY</span>
+                                    <span class="text-[10px] font-semibold text-slate-500" x-text="puroksForSelectedByDay(dayName).length + ' Purok' + (puroksForSelectedByDay(dayName).length === 1 ? '' : 's')"></span>
+                                </div>
+                            </div>
 
-                    <!-- Tue/Fri Non-Biodegradable -->
-                    <div class="p-4 rounded-2xl border border-sky-200 bg-sky-50/50 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-sky-800 uppercase">Tue & Fri</span>
-                            <span class="text-lg">🥫</span>
-                        </div>
-                        <h4 class="font-bold text-slate-900 text-sm">Residuals (Di-Malata)</h4>
-                        <p class="text-xs text-slate-600">Non-recyclable wrappers, soiled packaging, styrofoam, rubber.</p>
-                        <div class="pt-2 text-[11px] font-semibold text-sky-700 flex items-center gap-1">
-                            <i data-lucide="clock" class="w-3 h-3"></i> 6:00 AM - 11:00 AM
-                        </div>
-                    </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                <template x-for="p in puroksForSelectedByDay(dayName)" :key="p.id">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border"
+                                          :class="p.collected && dayName === effectiveTodayDay
+                                            ? 'bg-emerald-600 text-white border-emerald-600'
+                                            : (dayName === effectiveTodayDay ? 'bg-white text-emerald-900 border-emerald-200' : 'bg-white text-slate-700 border-slate-200')">
+                                        <span x-text="p.purok_name"></span>
+                                        <span x-show="p.collected && dayName === effectiveTodayDay" class="text-[10px]">✓</span>
+                                    </span>
+                                </template>
+                                <span x-show="puroksForSelectedByDay(dayName).length === 0" class="text-[11px] text-slate-400 italic">Rest / MRF Maintenance</span>
+                            </div>
 
-                    <!-- Wednesday Recyclable -->
-                    <div class="p-4 rounded-2xl border border-amber-200 bg-amber-50/50 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-amber-800 uppercase">Wednesday</span>
-                            <span class="text-lg">📦</span>
+                            <div class="pt-1.5 border-t border-slate-200/70 text-[11px] text-slate-500 flex items-center justify-between gap-2">
+                                <span class="flex items-center gap-1">
+                                    <i data-lucide="clock" class="w-3 h-3 text-emerald-600"></i>
+                                    <span x-text="puroksForSelectedByDay(dayName)[0]?.time_window || '06:00 AM – 11:00 AM'"></span>
+                                </span>
+                                <span class="text-[10px] font-semibold text-slate-600 truncate max-w-[140px]"
+                                      x-text="puroksForSelectedByDay(dayName)[0]?.waste_type || 'Segregated'"></span>
+                            </div>
                         </div>
-                        <h4 class="font-bold text-slate-900 text-sm">Recyclables (Mabaligya)</h4>
-                        <p class="text-xs text-slate-600">Cardboard boxes, PET plastic bottles, tin cans, glass containers.</p>
-                        <div class="pt-2 text-[11px] font-semibold text-amber-700 flex items-center gap-1">
-                            <i data-lucide="clock" class="w-3 h-3"></i> 8:00 AM - 3:00 PM
-                        </div>
-                    </div>
-
-                    <!-- Saturday Special/Commercial -->
-                    <div class="p-4 rounded-2xl border border-rose-200 bg-rose-50/50 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-rose-800 uppercase">Saturday</span>
-                            <span class="text-lg">⚠️</span>
-                        </div>
-                        <h4 class="font-bold text-slate-900 text-sm">Special & Bulky Waste</h4>
-                        <p class="text-xs text-slate-600">Electronic waste, broken appliances, light bulbs, commercial bins.</p>
-                        <div class="pt-2 text-[11px] font-semibold text-rose-700 flex items-center gap-1">
-                            <i data-lucide="clock" class="w-3 h-3"></i> 7:00 AM - 12:00 PM
-                        </div>
-                    </div>
-
+                    </template>
                 </div>
 
             </div>
@@ -828,15 +945,15 @@
 
             <!-- 31 Barangays Grid -->
             <div data-morph="scale" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                <template x-for="b in filteredBarangays" :key="b.name">
+                <template x-for="b in filteredBarangays" :key="b.slug">
                     <button @click="selectBarangayFromDirectory(b.name)" class="morph-card p-3 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 border border-slate-200/80 rounded-2xl text-left group flex flex-col justify-between">
                         <div>
-                            <span class="text-[10px] font-bold text-slate-400 group-hover:text-brand-600" x-text="b.cluster"></span>
-                            <h4 class="font-bold text-slate-900 text-xs group-hover:text-brand-800 truncate" x-text="b.name"></h4>
+                            <span class="text-[10px] font-bold text-slate-400 group-hover:text-brand-600" x-text="b.purok_count + ' Puroks'"></span>
+                            <h4 class="font-bold text-slate-900 text-xs group-hover:text-brand-800 truncate" x-text="'Brgy. ' + b.name"></h4>
                         </div>
-                        <div class="mt-2 text-[10px] text-slate-500 flex items-center gap-1">
-                            <i data-lucide="truck" class="w-3 h-3 text-emerald-600"></i>
-                            <span x-text="b.truck"></span>
+                        <div class="mt-2 text-[10px] text-slate-500 flex items-center gap-1 min-w-0">
+                            <i data-lucide="truck" class="w-3 h-3 text-emerald-600 shrink-0"></i>
+                            <span class="truncate" x-text="b.driver_name"></span>
                         </div>
                     </button>
                 </template>
@@ -1158,6 +1275,10 @@
                 isSimulating: false,
                 simInterval: null,
                 selectedBarangay: 'Poblacion',
+                mapFilterBarangay: 'ALL',
+                fleetSearch: '',
+                todayDay: @json($todayDay ?? 'Monday'),
+                weekDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
                 directorySearch: '',
                 ticketSearchQuery: '',
                 ticketError: '',
@@ -1179,70 +1300,87 @@
                     photoError: '',
                 },
 
-                // All official 31 Barangays of Valencia City, Bukidnon with exact OpenStreetMap coordinates
-                barangayList: [
-                    { name: 'Bagontaas', lat: 7.94937, lng: 125.10761, cluster: 'North Cluster', truck: 'Truck 02' },
-                    { name: 'Banlag', lat: 7.83301, lng: 125.16981, cluster: 'South Cluster', truck: 'Truck 04' },
-                    { name: 'Barobo', lat: 7.90477, lng: 125.03364, cluster: 'West Cluster', truck: 'Truck 06' },
-                    { name: 'Batangan', lat: 7.90455, lng: 125.11988, cluster: 'South-Central', truck: 'Truck 03' },
-                    { name: 'Catumbalon', lat: 7.84838, lng: 125.10247, cluster: 'South Cluster', truck: 'Truck 04' },
-                    { name: 'Colonia', lat: 7.98529, lng: 125.13627, cluster: 'North Cluster', truck: 'Truck 02' },
-                    { name: 'Concepcion', lat: 7.88262, lng: 125.22158, cluster: 'East Cluster', truck: 'Truck 05' },
-                    { name: 'Dagat-Kidavao', lat: 7.82581, lng: 125.13209, cluster: 'South Cluster', truck: 'Truck 04' },
-                    { name: 'Guinoyoran', lat: 7.89540, lng: 124.99964, cluster: 'West Highland', truck: 'Truck 06' },
-                    { name: 'Kahaponan', lat: 7.93945, lng: 125.15908, cluster: 'East Cluster', truck: 'Truck 05' },
-                    { name: 'Laligan', lat: 7.88326, lng: 125.18457, cluster: 'East Cluster', truck: 'Truck 05' },
-                    { name: 'Lilingayon', lat: 7.99284, lng: 124.97141, cluster: 'North-West Highland', truck: 'Truck 06' },
-                    { name: 'Lourdes', lat: 7.89568, lng: 124.95150, cluster: 'West Highland', truck: 'Truck 06' },
-                    { name: 'Lumbayao', lat: 7.94638, lng: 125.24503, cluster: 'East Cluster', truck: 'Truck 05' },
-                    { name: 'Lumbo', lat: 7.89378, lng: 125.07525, cluster: 'Central-South', truck: 'Truck 01' },
-                    { name: 'Lurogan', lat: 7.96679, lng: 125.04710, cluster: 'North-West', truck: 'Truck 06' },
-                    { name: 'Maapag', lat: 7.86230, lng: 125.11005, cluster: 'South Sector', truck: 'Truck 04' },
-                    { name: 'Mabuhay', lat: 7.84282, lng: 125.13683, cluster: 'South Sector', truck: 'Truck 04' },
-                    { name: 'Mailag', lat: 7.97148, lng: 125.13817, cluster: 'North Cluster', truck: 'Truck 02' },
-                    { name: 'Mt. Nebo', lat: 7.97186, lng: 124.98750, cluster: 'Highland Ridge', truck: 'Truck 06' },
-                    { name: 'Nabag-o', lat: 7.96326, lng: 125.15771, cluster: 'North-East', truck: 'Truck 05' },
-                    { name: 'Pinatilan', lat: 7.88362, lng: 125.11140, cluster: 'South-Central', truck: 'Truck 03' },
-                    { name: 'Poblacion', lat: 7.91112, lng: 125.09337, cluster: 'Urban Core', truck: 'Truck 01' },
-                    { name: 'San Carlos', lat: 7.96035, lng: 125.07347, cluster: 'North Cluster', truck: 'Truck 02' },
-                    { name: 'San Isidro', lat: 7.96528, lng: 125.19158, cluster: 'East Cluster', truck: 'Truck 05' },
-                    { name: 'Sinabuagan', lat: 7.94339, lng: 125.21759, cluster: 'East Cluster', truck: 'Truck 05' },
-                    { name: 'Sinayawan', lat: 7.87019, lng: 125.14372, cluster: 'South Sector', truck: 'Truck 04' },
-                    { name: 'Sugod', lat: 7.94170, lng: 125.12081, cluster: 'North-Central', truck: 'Truck 02' },
-                    { name: 'Tongantongan', lat: 7.90892, lng: 125.16536, cluster: 'East Cluster', truck: 'Truck 03' },
-                    { name: 'Tugaya', lat: 7.91458, lng: 125.01741, cluster: 'West-Central', truck: 'Truck 03' },
-                    { name: 'Vintar', lat: 7.94426, lng: 125.17598, cluster: 'North-East', truck: 'Truck 05' },
-                ],
-
-                // Active CENRO Trucks
-                trucks: [
-                    { id: 1, name: 'Truck 01 (Poblacion / Central)', plate: 'VAL-701', status: 'In Route', currentArea: 'Poblacion Purok 4', wasteType: 'Biodegradable', lat: 7.91112, lng: 125.09337, angle: 0 },
-                    { id: 2, name: 'Truck 02 (North Loop)', plate: 'VAL-702', status: 'In Route', currentArea: 'Bagontaas Highway', wasteType: 'Biodegradable', lat: 7.94937, lng: 125.10761, angle: 45 },
-                    { id: 3, name: 'Truck 03 (South-Central)', plate: 'VAL-703', status: 'In Route', currentArea: 'Batangan Main', wasteType: 'Residuals', lat: 7.90455, lng: 125.11988, angle: 90 },
-                    { id: 4, name: 'Truck 04 (South Sector)', plate: 'VAL-704', status: 'Standby MRF', currentArea: 'Dagat-Kidavao', wasteType: 'Recyclables', lat: 7.82581, lng: 125.13209, angle: 180 },
-                    { id: 5, name: 'Truck 05 (East Agro Loop)', plate: 'VAL-705', status: 'In Route', currentArea: 'Kahaponan Junction', wasteType: 'Residuals', lat: 7.93945, lng: 125.15908, angle: 270 },
-                    { id: 6, name: 'Truck 06 (Highland Ridge)', plate: 'VAL-706', status: 'Standby Landfill', currentArea: 'Lurogan MRF', wasteType: 'Biodegradable', lat: 7.96679, lng: 125.04710, angle: 120 },
-                ],
+                // Live 31 Official Barangays, 31 Dedicated Barangay Trucks & Purok-by-Day Schedules from Database
+                barangayList: @json($barangays ?? []),
+                trucks: (@json($trucks ?? [])).map((t, i) => ({ ...t, angle: (i * 37) % 360 })),
+                purokSchedules: @json($purokSchedules ?? []),
 
                 currentScheduleData: {
+                    slug: 'poblacion',
                     name: 'Poblacion',
-                    cluster: 'Urban Core',
-                    truck: 'Truck 01',
+                    cluster: 'Cluster A (Urban)',
+                    truck: 'Brgy. Poblacion Truck-01',
+                    driver: 'Edgar Montemayor',
+                    driver_phone: '0917-882-4001',
                 },
 
                 map: null,
                 truckMarkers: {},
                 barangayMarkers: {},
+                purokMarkers: [],
+
+                get effectiveTodayDay() {
+                    return this.weekDays.includes(this.todayDay) ? this.todayDay : 'Monday';
+                },
 
                 get activeHeroBarangay() {
-                    return this.barangayList.find(b => b.name === this.selectedBarangay) || this.barangayList[0];
+                    return this.barangayList.find(b => b.name === this.selectedBarangay) || this.barangayList[0] || { slug: 'poblacion', name: 'Poblacion', cluster: 'Cluster A (Urban)', purok_count: 21 };
                 },
 
                 get activeHeroTruck() {
                     const b = this.activeHeroBarangay;
-                    const match = b && b.truck ? b.truck.match(/\d+/) : null;
-                    const tId = match ? parseInt(match[0]) : 1;
-                    return this.trucks.find(t => t.id === tId) || this.trucks[0];
+                    return this.trucks.find(t => t.barangay_slug === b.slug) || this.trucks[0] || null;
+                },
+
+                get focusedBarangayObj() {
+                    if (this.mapFilterBarangay === 'ALL') return null;
+                    return this.barangayList.find(b => b.slug === this.mapFilterBarangay) || null;
+                },
+
+                get focusedBarangayTruck() {
+                    if (this.mapFilterBarangay === 'ALL') return null;
+                    return this.trucks.find(t => t.barangay_slug === this.mapFilterBarangay) || null;
+                },
+
+                get focusedTodayPuroks() {
+                    if (this.mapFilterBarangay === 'ALL') return [];
+                    return this.purokSchedules.filter(p =>
+                        p.barangay_slug === this.mapFilterBarangay &&
+                        p.collection_day === this.effectiveTodayDay
+                    );
+                },
+
+                get todayPuroksForSelected() {
+                    const slug = this.activeHeroBarangay?.slug;
+                    if (!slug) return [];
+                    return this.purokSchedules.filter(p =>
+                        p.barangay_slug === slug &&
+                        p.collection_day === this.effectiveTodayDay
+                    );
+                },
+
+                get selectedTodayProgressPercent() {
+                    const list = this.todayPuroksForSelected;
+                    if (!list.length) return 0;
+                    const done = list.filter(p => p.collected).length;
+                    return Math.round((done / list.length) * 100);
+                },
+
+                puroksForSelectedByDay(dayName) {
+                    const slug = this.activeHeroBarangay?.slug;
+                    if (!slug) return [];
+                    return this.purokSchedules.filter(p => p.barangay_slug === slug && p.collection_day === dayName);
+                },
+
+                get filteredFleetTrucks() {
+                    const q = (this.fleetSearch || '').trim().toLowerCase();
+                    if (!q) return this.trucks;
+                    return this.trucks.filter(t =>
+                        (t.barangay_name || '').toLowerCase().includes(q) ||
+                        (t.name || '').toLowerCase().includes(q) ||
+                        (t.driver || '').toLowerCase().includes(q) ||
+                        (t.plate || '').toLowerCase().includes(q)
+                    );
                 },
 
                 get filteredBarangays() {
@@ -1251,11 +1389,11 @@
                 },
 
                 init() {
-                    this.updateBarangaySchedule();
+                    this.updateBarangaySchedule(false);
                     this.syncLiveStorage();
 
                     window.addEventListener('storage', () => this.syncLiveStorage());
-                    setInterval(() => this.syncLiveStorage(), 3000);
+                    setInterval(() => this.syncLiveStorage(), 3500);
 
                     this.$nextTick(() => {
                         this.initMap();
@@ -1264,12 +1402,21 @@
                     });
                 },
 
+                copyPhone(phone) {
+                    if (!phone) return;
+                    if (navigator.clipboard) navigator.clipboard.writeText(phone).catch(() => {});
+                    this.copiedToast = true;
+                    setTimeout(() => { this.copiedToast = false; }, 2000);
+                },
+
                 syncLiveStorage() {
                     // Fetch live database state (works across separate phones & computers)
                     fetch('/api/state', { headers: { 'Accept': 'application/json' } })
                         .then(r => r.ok ? r.json() : null)
                         .then(data => {
                             if (!data) return;
+
+                            if (data.today_day) this.todayDay = data.today_day;
 
                             if (Array.isArray(data.advisories)) {
                                 const prevId = this.activeAdvisories[0]?.id;
@@ -1307,63 +1454,69 @@
                                 }
                             }
 
+                            if (Array.isArray(data.purok_schedules) && data.purok_schedules.length > 0) {
+                                this.purokSchedules = data.purok_schedules;
+                                if (this.map && this.mapFilterBarangay !== 'ALL') {
+                                    this.renderFocusedPurokPins();
+                                }
+                            }
+
                             if (Array.isArray(data.trucks)) {
                                 data.trucks.forEach(srvTruck => {
-                                    const matchNum = (srvTruck.name || srvTruck.code || '').match(/\d+/);
-                                    const tId = matchNum ? parseInt(matchNum[0], 10) : null;
-                                    const localTruck = tId ? this.trucks.find(t => t.id === tId) : null;
+                                    const localTruck = this.trucks.find(t =>
+                                        t.code === srvTruck.code ||
+                                        t.id === srvTruck.code ||
+                                        (t.barangay_slug && t.barangay_slug === srvTruck.barangay_slug)
+                                    );
                                     if (localTruck && srvTruck.lat && srvTruck.lng) {
                                         localTruck.lat = Number(srvTruck.lat);
                                         localTruck.lng = Number(srvTruck.lng);
                                         if (srvTruck.status) localTruck.status = srvTruck.status;
-                                        if (srvTruck.next_barangay) localTruck.currentArea = 'Brgy. ' + srvTruck.next_barangay;
+                                        if (srvTruck.driver) localTruck.driver = srvTruck.driver;
+                                        if (srvTruck.driver_phone) localTruck.driver_phone = srvTruck.driver_phone;
+                                        if (srvTruck.current_location) localTruck.currentArea = srvTruck.current_location;
+                                        else if (srvTruck.next_barangay) localTruck.currentArea = srvTruck.next_barangay;
+
                                         if (this.truckMarkers && this.truckMarkers[localTruck.id]) {
                                             this.truckMarkers[localTruck.id].setLatLng([localTruck.lat, localTruck.lng]);
+                                            this.truckMarkers[localTruck.id].setPopupContent(this.buildTruckPopupHtml(localTruck));
                                         }
                                     }
                                 });
                             }
                         })
-                        .catch(() => {
-                            // Offline / localStorage fallback
-                            try {
-                                const stored = JSON.parse(localStorage.getItem('valencia_citizen_tickets') || '[]');
-                                if (Array.isArray(stored) && stored.length > 0) {
-                                    this.submittedTickets = stored;
-                                    if (this.ticketResult) {
-                                        const updated = stored.find(t => (t.id || t.code) === (this.ticketResult.id || this.ticketResult.code));
-                                        if (updated) this.ticketResult = updated;
-                                    }
-                                }
-                                const rawTel = localStorage.getItem('cleanTrack_driverTelemetry');
-                                if (rawTel) {
-                                    const tel = JSON.parse(rawTel);
-                                    const matchNum = (tel.unitName || '').match(/\d+/);
-                                    const tId = matchNum ? parseInt(matchNum[0], 10) : null;
-                                    const truck = tId ? this.trucks.find(t => t.id === tId) : null;
-                                    if (truck && tel.lat && tel.lng) {
-                                        truck.lat = Number(tel.lat);
-                                        truck.lng = Number(tel.lng);
-                                        truck.status = 'In Route';
-                                        if (tel.nextBarangay) truck.currentArea = 'Brgy. ' + tel.nextBarangay;
-                                        if (this.truckMarkers && this.truckMarkers[truck.id]) {
-                                            this.truckMarkers[truck.id].setLatLng([truck.lat, truck.lng]);
-                                        }
-                                    }
-                                }
-                            } catch (e) {}
-                        });
+                        .catch(() => {});
+                },
+
+                buildTruckPopupHtml(t) {
+                    const todayList = this.purokSchedules
+                        .filter(p => p.barangay_slug === t.barangay_slug && p.collection_day === this.effectiveTodayDay)
+                        .map(p => p.purok_name.split(' (')[0])
+                        .join(', ');
+                    return `
+                        <div class="text-xs p-1 font-sans min-w-[205px]">
+                            <span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-full">${t.status}</span>
+                            <h4 class="font-bold text-slate-900 text-sm mt-1">${t.name}</h4>
+                            <p class="text-slate-500">Plate: <span class="font-mono font-bold text-slate-800">${t.plate}</span></p>
+                            <p class="text-slate-600 mt-1">Driver: <strong class="text-slate-900">${t.driver}</strong></p>
+                            <p class="text-slate-600">Contact: <a href="tel:${t.driver_phone}" class="font-mono font-bold text-emerald-700 underline">${t.driver_phone}</a></p>
+                            <p class="text-slate-500 mt-1">Live Area: <span class="font-semibold text-slate-800">${t.currentArea}</span></p>
+                            <div class="mt-2 pt-1.5 border-t border-slate-100 text-[10px]">
+                                <span class="text-emerald-700 font-bold">${this.effectiveTodayDay}:</span>
+                                <span class="text-slate-600">${todayList || 'Regular Route'}</span>
+                            </div>
+                        </div>
+                    `;
                 },
 
                 initMap() {
-                    // Center on Valencia City Hall / Poblacion (7.9111, 125.0934)
+                    // Center on Valencia City (All 31 Barangays visible initially)
                     this.map = L.map('valenciaMap', {
                         center: [7.9111, 125.0934],
-                        zoom: 13,
+                        zoom: 12,
                         zoomControl: true,
                     });
 
-                    // Base Tile Layers (100% Free - No API Key Required)
                     const streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Valencia City CENRO',
                         maxZoom: 19
@@ -1379,15 +1532,13 @@
                         maxZoom: 17
                     });
 
-                    // Layer Control
-                    const baseMaps = {
+                    L.control.layers({
                         "🗺️ Street Map": streetLayer,
                         "🛰️ Satellite Imagery": satelliteLayer,
                         "⛰️ Terrain / Topo": topoLayer
-                    };
-                    L.control.layers(baseMaps, null, { position: 'topright' }).addTo(this.map);
+                    }, null, { position: 'topright' }).addTo(this.map);
 
-                    // Add Barangay Centers
+                    // Add all 31 Barangay Centers
                     this.barangayList.forEach(b => {
                         const circle = L.circleMarker([b.lat, b.lng], {
                             radius: 6,
@@ -1395,67 +1546,140 @@
                             color: '#ffffff',
                             weight: 2,
                             opacity: 1,
-                            fillOpacity: 0.8
+                            fillOpacity: 0.85
                         }).addTo(this.map);
 
-                        circle.bindPopup(`
-                            <div class="text-xs p-1 font-sans">
-                                <span class="text-[10px] font-bold text-sky-600 uppercase">${b.cluster}</span>
-                                <h4 class="font-bold text-slate-900 text-sm">Brgy. ${b.name}</h4>
-                                <p class="text-slate-500 mt-1">Assigned Vehicle: <span class="font-semibold text-slate-800">${b.truck}</span></p>
-                                <div class="mt-2 pt-1 border-t border-slate-200">
-                                    <span class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded">Schedule: Mon/Thu/Wed/Fri</span>
-                                </div>
-                            </div>
-                        `);
+                        circle.on('click', () => {
+                            this.selectBarangayForMap(b.slug);
+                        });
 
-                        this.barangayMarkers[b.name] = circle;
+                        circle.bindTooltip('Brgy. ' + b.name, { direction: 'top', offset: [0, -6] });
+                        this.barangayMarkers[b.slug] = circle;
                     });
 
-                    // Add Trucks with Custom Pulse HTML Markers
+                    // Add all 31 Dedicated Barangay Trucks
                     this.trucks.forEach(t => {
                         const truckIcon = L.divIcon({
                             className: 'custom-truck-marker',
                             html: `
                                 <div class="relative flex items-center justify-center">
                                     <div class="pulse-ring bg-emerald-500"></div>
-                                    <div class="w-9 h-9 rounded-2xl bg-emerald-600 border-2 border-white shadow-xl flex items-center justify-center text-white text-xs font-bold">
+                                    <div class="w-8 h-8 rounded-xl bg-emerald-600 border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold">
                                         🚛
                                     </div>
                                 </div>
                             `,
-                            iconSize: [36, 36],
-                            iconAnchor: [18, 18],
+                            iconSize: [32, 32],
+                            iconAnchor: [16, 16],
                         });
 
                         const marker = L.marker([t.lat, t.lng], { icon: truckIcon }).addTo(this.map);
-
-                        marker.bindPopup(`
-                            <div class="text-xs p-1 font-sans">
-                                <span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-full">${t.status}</span>
-                                <h4 class="font-bold text-slate-900 text-sm mt-1">${t.name}</h4>
-                                <p class="text-slate-500">Plate: <span class="font-mono font-bold">${t.plate}</span></p>
-                                <p class="text-slate-500">Current Area: <span class="font-semibold text-slate-800">${t.currentArea}</span></p>
-                                <div class="mt-2 pt-1 border-t border-slate-100 flex justify-between items-center text-[10px]">
-                                    <span class="text-emerald-700 font-bold">Waste: ${t.wasteType}</span>
-                                    <span class="text-slate-400">ETA: ~8 mins</span>
-                                </div>
-                            </div>
-                        `);
-
+                        marker.bindPopup(this.buildTruckPopupHtml(t));
                         this.truckMarkers[t.id] = marker;
                     });
                 },
 
+                clearPurokPins() {
+                    this.purokMarkers.forEach(m => { try { this.map.removeLayer(m); } catch (e) {} });
+                    this.purokMarkers = [];
+                },
+
+                renderFocusedPurokPins() {
+                    if (!this.map) return;
+                    this.clearPurokPins();
+                    if (this.mapFilterBarangay === 'ALL') return;
+
+                    this.focusedTodayPuroks.forEach((p, i) => {
+                        const bg = p.collected ? '#059669' : '#0284c7';
+                        const label = p.collected ? '✓' : (i + 1);
+                        const pin = L.divIcon({
+                            className: 'purok-stop-pin',
+                            html: `<div style="background:${bg};color:white;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${label}</div>`,
+                            iconSize: [24, 24],
+                            iconAnchor: [12, 12]
+                        });
+                        const m = L.marker([p.lat, p.lng], { icon: pin }).addTo(this.map)
+                            .bindPopup(`<div class="text-xs font-sans"><strong>${p.purok_name}</strong><br><span class="text-slate-500">${this.effectiveTodayDay} • ${p.time_window}</span><br><strong style="color:${bg};">${p.collected ? 'Collected (' + (p.collected_at || 'Done') + ')' : 'Scheduled Today'}</strong></div>`);
+                        this.purokMarkers.push(m);
+                    });
+                },
+
+                applyMapBarangayFilter(fly = true) {
+                    if (!this.map) return;
+
+                    const slug = this.mapFilterBarangay;
+
+                    // Keep selectedBarangay & schedule synced when filtering map
+                    if (slug !== 'ALL') {
+                        const bObj = this.barangayList.find(b => b.slug === slug);
+                        if (bObj) {
+                            this.selectedBarangay = bObj.name;
+                            this.updateBarangaySchedule(false);
+                        }
+                    }
+
+                    // Show/hide Barangay center dots
+                    this.barangayList.forEach(b => {
+                        const m = this.barangayMarkers[b.slug];
+                        if (!m) return;
+                        if (slug === 'ALL' || b.slug === slug) {
+                            if (!this.map.hasLayer(m)) m.addTo(this.map);
+                        } else {
+                            if (this.map.hasLayer(m)) this.map.removeLayer(m);
+                        }
+                    });
+
+                    // Show ONLY the selected barangay's garbage truck (or all 31 when ALL)
+                    this.trucks.forEach(t => {
+                        const m = this.truckMarkers[t.id];
+                        if (!m) return;
+                        if (slug === 'ALL' || t.barangay_slug === slug) {
+                            if (!this.map.hasLayer(m)) m.addTo(this.map);
+                        } else {
+                            if (this.map.hasLayer(m)) this.map.removeLayer(m);
+                        }
+                    });
+
+                    this.renderFocusedPurokPins();
+
+                    if (fly) {
+                        if (slug === 'ALL') {
+                            this.map.flyTo([7.9111, 125.0934], 12, { duration: 1.0 });
+                        } else {
+                            const truck = this.focusedBarangayTruck;
+                            const bObj = this.focusedBarangayObj;
+                            const targetLat = truck ? truck.lat : (bObj ? bObj.lat : 7.9111);
+                            const targetLng = truck ? truck.lng : (bObj ? bObj.lng : 125.0934);
+                            this.map.flyTo([targetLat, targetLng], 15, { duration: 1.1 });
+                            if (truck && this.truckMarkers[truck.id]) {
+                                setTimeout(() => {
+                                    this.truckMarkers[truck.id].setPopupContent(this.buildTruckPopupHtml(truck));
+                                    this.truckMarkers[truck.id].openPopup();
+                                }, 450);
+                            }
+                        }
+                    }
+
+                    this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+                },
+
+                selectBarangayForMap(slug) {
+                    this.mapFilterBarangay = slug;
+                    this.applyMapBarangayFilter(true);
+                },
+
+                showAllBarangaysOnMap() {
+                    this.mapFilterBarangay = 'ALL';
+                    this.applyMapBarangayFilter(true);
+                },
+
                 focusTruck(truck) {
-                    if (this.map && this.truckMarkers[truck.id]) {
-                        this.map.flyTo([truck.lat, truck.lng], 15, { duration: 1.2 });
-                        this.truckMarkers[truck.id].openPopup();
+                    if (truck && truck.barangay_slug) {
+                        this.selectBarangayForMap(truck.barangay_slug);
                     }
                 },
 
                 locateBarangayOnMap(name) {
-                    // Smoothly scroll to the Live Truck Map section
                     const trackerSection = document.getElementById('live-tracker');
                     if (trackerSection) {
                         trackerSection.scrollIntoView({ behavior: 'smooth' });
@@ -1463,24 +1687,29 @@
 
                     const b = this.barangayList.find(item => item.name === name);
                     if (b && this.map) {
+                        this.mapFilterBarangay = b.slug;
                         setTimeout(() => {
                             this.map.invalidateSize();
-                            this.map.flyTo([b.lat, b.lng], 15, { duration: 1.2 });
-                            if (this.barangayMarkers[name]) {
-                                this.barangayMarkers[name].openPopup();
-                            }
+                            this.applyMapBarangayFilter(true);
                         }, 350);
                     }
                 },
 
-                updateBarangaySchedule() {
-                    const b = this.barangayList.find(item => item.name === this.selectedBarangay);
+                updateBarangaySchedule(alsoFilterMap = false) {
+                    const b = this.barangayList.find(item => item.name === this.selectedBarangay) || this.barangayList[0];
                     if (b) {
                         this.currentScheduleData = {
+                            slug: b.slug,
                             name: b.name,
                             cluster: b.cluster,
-                            truck: b.truck,
+                            truck: b.truck_unit,
+                            driver: b.driver_name,
+                            driver_phone: b.driver_phone,
                         };
+                        if (alsoFilterMap && this.map) {
+                            this.mapFilterBarangay = b.slug;
+                            this.applyMapBarangayFilter(true);
+                        }
                     }
                     this.$nextTick(() => {
                         if (window.lucide) lucide.createIcons();
@@ -1489,14 +1718,12 @@
 
                 selectBarangayFromDirectory(name) {
                     this.selectedBarangay = name;
-                    this.updateBarangaySchedule();
-                    window.location.hash = '#schedules';
+                    this.updateBarangaySchedule(true);
+                    this.locateBarangayOnMap(name);
                 },
 
                 resetMapView() {
-                    if (this.map) {
-                        this.map.flyTo([7.9111, 125.0934], 13, { duration: 1 });
-                    }
+                    this.showAllBarangaysOnMap();
                 },
 
                 toggleSimulation() {
@@ -1530,14 +1757,10 @@
                 startGpsSimulation() {
                     this.simInterval = setInterval(() => {
                         this.trucks.forEach(t => {
-                            // Slight simulated GPS drift along circular route
-                            t.angle = (t.angle + 5) % 360;
+                            t.angle = (t.angle + 6) % 360;
                             const rad = t.angle * (Math.PI / 180);
-                            const deltaLat = Math.sin(rad) * 0.0008;
-                            const deltaLng = Math.cos(rad) * 0.0008;
-
-                            const newLat = t.lat + deltaLat;
-                            const newLng = t.lng + deltaLng;
+                            const newLat = t.lat + Math.sin(rad) * 0.0005;
+                            const newLng = t.lng + Math.cos(rad) * 0.0005;
 
                             if (this.truckMarkers[t.id]) {
                                 this.truckMarkers[t.id].setLatLng([newLat, newLng]);
