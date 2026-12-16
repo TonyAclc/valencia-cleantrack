@@ -1684,7 +1684,7 @@
             </div>
 
             <div class="overflow-y-auto custom-scrollbar flex-1 space-y-2 pr-1">
-                <template x-for="day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']" :key="day">
+                <template x-for="day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']" :key="day">
                     <div class="p-3 rounded-xl border"
                          :class="day === todayDay ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50/60 border-slate-200/80'">
                         <div class="flex items-center justify-between mb-1.5">
@@ -2095,7 +2095,7 @@
                             s.barangay_slug === b.slug && s.shift_date === this.todayDate
                         ) || null;
 
-                        const puroksByDay = { Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [], Saturday: [] };
+                        const puroksByDay = { Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [] };
                         myPuroks.forEach(p => {
                             if (puroksByDay[p.collection_day]) puroksByDay[p.collection_day].push(p);
                         });

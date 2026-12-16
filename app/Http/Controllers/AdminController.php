@@ -29,7 +29,7 @@ class AdminController extends Controller
         $resolvedToday = Complaint::where('status', 'Resolved')->count();
 
         $dayFull = now('Asia/Manila')->format('l');
-        $todayDay = in_array($dayFull, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], true) ? $dayFull : 'Monday';
+        $todayDay = in_array($dayFull, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], true) ? $dayFull : 'Monday';
 
         $stats = [
             'daily_tonnage' => round($dailyTonnage, 1),

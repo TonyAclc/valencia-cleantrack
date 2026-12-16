@@ -553,7 +553,7 @@
                                 </template>
                             </div>
                             <a href="#schedules" class="block text-center text-xs font-bold text-brand-700 hover:underline pt-1">
-                                View Full Mon–Sat Purok Schedule &rarr;
+                                View Full Mon–Fri Purok Schedule &rarr;
                             </a>
                         </div>
                     </div>
@@ -654,8 +654,8 @@
 
                 </div>
 
-                <!-- 6-Day Mon–Sat Purok Split Schedule Grid (Auto-Highlights TODAY) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-8">
+                <!-- 5-Day Mon–Fri Purok Split Schedule Grid (Auto-Highlights TODAY) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mt-8">
                     <template x-for="dayName in weekDays" :key="dayName">
                         <div class="p-4 rounded-2xl border transition-all space-y-2.5"
                              :class="dayName === effectiveTodayDay ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20 shadow-sm' : 'border-slate-200 bg-slate-50/60'">
@@ -940,7 +940,7 @@
                         </ul>
                     </div>
                     <div class="mt-6 pt-4 border-t border-slate-100 text-xs font-semibold text-rose-800">
-                        Collection: Every Saturday
+                        Collection: Every Friday
                     </div>
                 </div>
 
@@ -1311,7 +1311,7 @@
                 mapFilterBarangay: 'ALL',
                 fleetSearch: '',
                 todayDay: @json($todayDay ?? 'Monday'),
-                weekDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+                weekDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
                 directorySearch: '',
                 ticketSearchQuery: '',
                 ticketError: '',

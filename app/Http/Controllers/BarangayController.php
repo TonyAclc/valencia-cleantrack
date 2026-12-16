@@ -129,7 +129,7 @@ class BarangayController extends Controller
 
         $todayDate = now('Asia/Manila')->format('Y-m-d');
         $dayFull = now('Asia/Manila')->format('l');
-        $todayDay = in_array($dayFull, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], true)
+        $todayDay = in_array($dayFull, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], true)
             ? $dayFull
             : 'Monday';
 

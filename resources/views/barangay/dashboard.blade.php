@@ -542,7 +542,7 @@
 
                                 <div class="flex items-center justify-between p-2 rounded-lg bg-sky-50/70 border border-sky-100">
                                     <div>
-                                        <div class="font-bold text-sky-900 text-xs">Tue & Saturday</div>
+                                        <div class="font-bold text-sky-900 text-xs">Tue &amp; Thursday</div>
                                         <div class="text-[10px] text-sky-700">Residual & Non-Biodegradable</div>
                                     </div>
                                     <span class="text-[10px] text-sky-600 font-semibold">City Truck</span>
@@ -617,7 +617,7 @@
                     </form>
                 </div>
 
-                <!-- Day Filter Pills (Mon–Sat Split) -->
+                <!-- Day Filter Pills (Mon–Fri Split) -->
                 <div class="flex flex-wrap items-center gap-1.5">
                     <button @click="purokDayFilter = 'ALL'"
                             :class="purokDayFilter === 'ALL' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
@@ -1707,7 +1707,7 @@ function barangayPortal() {
         driverShifts: @json($driverShifts ?? []),
         todayDate: @json($todayDate ?? now('Asia/Manila')->format('Y-m-d')),
         todayDay: @json($todayDay ?? 'Monday'),
-        weekDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        weekDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
         driverWeekDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
         purokDayFilter: 'ALL',
         showAddPurokBar: false,

@@ -101,14 +101,13 @@ class BarangayFleetAndPurokSeeder extends Seeder
             21 => [7.9073, 125.0832], // Purok 21 (Outer Laviña Ave.)
         ];
 
-        $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
         $dayWasteTypes = [
             'Monday'    => 'Biodegradable (Malata) & Residual',
             'Tuesday'   => 'Biodegradable (Malata) & Residual',
             'Wednesday' => 'Segregated (Biodegradable / Recyclable)',
             'Thursday'  => 'Biodegradable (Malata) & Residual',
             'Friday'    => 'Segregated (Biodegradable / Residual)',
-            'Saturday'  => 'Residual & Recyclables (MRF Sweep)',
         ];
 
         // Remove legacy 6-compactor rows if switching to the 31-barangay dedicated fleet

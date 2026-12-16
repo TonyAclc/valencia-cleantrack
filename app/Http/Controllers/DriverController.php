@@ -19,7 +19,7 @@ class DriverController extends Controller
     public function index(Request $request): View
     {
         $todayDay = now('Asia/Manila')->format('l');
-        $validDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        $validDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
         $scheduleDay = in_array($todayDay, $validDays, true) ? $todayDay : 'Monday';
 
         $user = $request->user();

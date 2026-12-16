@@ -1238,7 +1238,7 @@ class CleanTrackApiController extends Controller
             // Sync active driver on Truck & Barangay if this driver is scheduled today
             if ($target->truck_code) {
                 $todayDay = now('Asia/Manila')->format('l');
-                $daysArr = explode(',', $target->duty_days ?: 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday');
+                $daysArr = explode(',', $target->duty_days ?: 'Monday,Tuesday,Wednesday,Thursday,Friday');
                 $driverCount = User::where('role', 'driver')->where('truck_code', $target->truck_code)->count();
                 if ($driverCount <= 1 || in_array($todayDay, $daysArr, true)) {
                     $cleanDriver = trim(preg_replace('/\s*\(.*\)$/', '', $target->name));
@@ -1425,7 +1425,7 @@ class CleanTrackApiController extends Controller
         $validated = $request->validate([
             'barangay_slug' => ['required', 'string', 'max:64'],
             'purok_name' => ['required', 'string', 'max:120'],
-            'collection_day' => ['required', 'string', Rule::in(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])],
+            'collection_day' => ['required', 'string', Rule::in(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'])],
             'time_window' => ['nullable', 'string', 'max:64'],
             'waste_type' => ['nullable', 'string', 'max:80'],
             'lat' => ['nullable', 'numeric'],
@@ -1486,7 +1486,7 @@ class CleanTrackApiController extends Controller
 
         $validated = $request->validate([
             'purok_name' => ['nullable', 'string', 'max:120'],
-            'collection_day' => ['nullable', 'string', Rule::in(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])],
+            'collection_day' => ['nullable', 'string', Rule::in(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'])],
             'time_window' => ['nullable', 'string', 'max:64'],
             'waste_type' => ['nullable', 'string', 'max:80'],
             'lat' => ['nullable', 'numeric', 'between:7.70,8.20'],
