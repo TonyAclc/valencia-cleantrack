@@ -777,6 +777,15 @@ class CleanTrackApiController extends Controller
                     $q->where('barangay_slug', $slug)
                       ->orWhere('truck_code', 'truck-' . $slug);
                 });
+        } elseif ($request->filled('barangay_slug')) {
+            $slug = strtolower((string) $request->query('barangay_slug'));
+            if ($request->filled('role')) {
+                $query->where('role', (string) $request->query('role'));
+            }
+            $query->where(function ($q) use ($slug) {
+                $q->where('barangay_slug', $slug)
+                  ->orWhere('truck_code', 'truck-' . $slug);
+            });
         }
 
         $users = $query->get()->map(fn (User $u) => $this->formatUser($u))->values();
@@ -1071,7 +1080,7 @@ class CleanTrackApiController extends Controller
     }
 
     /**
-     * Update a Purok's collection day, label, time window, or collected status.
+     * Update a Purok's collection day, label, time window, exact map pin (lat/lng), or collected status.
      */
     public function updatePurok(Request $request, int $id): JsonResponse
     {
@@ -1080,11 +1089,18 @@ class CleanTrackApiController extends Controller
             return response()->json(['message' => 'Purok schedule not found.'], 404);
         }
 
+        $actor = $request->user();
+        if ($actor?->role === 'barangay_lgu' && $purok->barangay_slug !== ($actor->barangay_slug ?: 'poblacion')) {
+            return response()->json(['message' => 'You can only edit Puroks in your own Barangay.'], 403);
+        }
+
         $validated = $request->validate([
             'purok_name' => ['nullable', 'string', 'max:120'],
             'collection_day' => ['nullable', 'string', Rule::in(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])],
             'time_window' => ['nullable', 'string', 'max:64'],
             'waste_type' => ['nullable', 'string', 'max:80'],
+            'lat' => ['nullable', 'numeric', 'between:7.65,8.25'],
+            'lng' => ['nullable', 'numeric', 'between:124.75,125.45'],
             'collected' => ['nullable', 'boolean'],
             'collected_at' => ['nullable', 'string', 'max:32'],
         ]);
@@ -1093,6 +1109,8 @@ class CleanTrackApiController extends Controller
         if (isset($validated['collection_day'])) $purok->collection_day = $validated['collection_day'];
         if (isset($validated['time_window'])) $purok->time_window = $validated['time_window'];
         if (isset($validated['waste_type'])) $purok->waste_type = $validated['waste_type'];
+        if (isset($validated['lat'])) $purok->lat = round((float) $validated['lat'], 6);
+        if (isset($validated['lng'])) $purok->lng = round((float) $validated['lng'], 6);
         if (array_key_exists('collected', $validated)) {
             $purok->collected = (bool) $validated['collected'];
             $purok->collected_at = $purok->collected

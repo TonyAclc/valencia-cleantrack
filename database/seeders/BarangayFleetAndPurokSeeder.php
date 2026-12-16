@@ -117,6 +117,31 @@ class BarangayFleetAndPurokSeeder extends Seeder
                 'driver_phone' => $cfg['phone'],
             ]);
 
+            // Real-world verified coordinates for Poblacion Proper streets (all WEST of Pulangi River, matching OpenStreetMap)
+            $poblacionExactCoords = [
+                1  => [7.9068, 125.0914], // City Proper / Plaza Rizal
+                2  => [7.9084, 125.0918], // Sayre Highway North
+                3  => [7.9056, 125.0911], // M.L. Quezon Commercial
+                4  => [7.9043, 125.0909], // Valencia Public Market
+                5  => [7.9032, 125.0897], // Sayre Highway South
+                6  => [7.9078, 125.0894], // Mabini St. Area
+                7  => [7.9094, 125.0898], // Lapu-Lapu St.
+                8  => [7.9108, 125.0885], // Carnation St.
+                9  => [7.9062, 125.0882], // Kanlaon St.
+                10 => [7.9049, 125.0872], // Catarata St.
+                11 => [7.9098, 125.0920], // Purok 11 (OSM Sayre Hwy North)
+                12 => [7.9024, 125.0875], // Jocel's Garden Drive
+                13 => [7.9038, 125.0852], // West Commercial
+                14 => [7.9059, 125.0844], // West Residential
+                15 => [7.9016, 125.0846], // Hagkol Side
+                16 => [7.9081, 125.0858], // North-West Proper
+                17 => [7.9099, 125.0856], // Upper Mabini
+                18 => [7.9116, 125.0906], // North Poblacion
+                19 => [7.9076, 125.0825], // West Laviña Ave.
+                20 => [7.9114, 125.0862], // Purok 20-A Subdivision
+                21 => [7.9071, 125.0796], // Purok 21 (OSM West Avenue)
+            ];
+
             // 2. Seed Purok-by-Day split schedule (only if this barangay has no purok schedules yet)
             if (PurokSchedule::where('barangay_slug', $b->slug)->count() === 0) {
                 $totalPuroks = $cfg['puroks'];
@@ -128,11 +153,15 @@ class BarangayFleetAndPurokSeeder extends Seeder
                     $countForDay = $basePerDay + ($dayIdx < $remainder ? 1 : 0);
                     for ($j = 0; $j < $countForDay; $j++) {
                         $label = $specialPurokLabels[$b->slug][$purokNum] ?? ('Purok ' . $purokNum);
-                        // Spread purok pins realistically around the barangay's verified coordinates
-                        $angle = ($purokNum / max(1, $totalPuroks)) * 2 * M_PI;
-                        $radius = 0.0022 + (($purokNum % 3) * 0.0014);
-                        $pLat = round((float) $b->lat + cos($angle) * $radius, 6);
-                        $pLng = round((float) $b->lng + sin($angle) * $radius, 6);
+                        if ($b->slug === 'poblacion' && isset($poblacionExactCoords[$purokNum])) {
+                            [$pLat, $pLng] = $poblacionExactCoords[$purokNum];
+                        } else {
+                            // Clean golden-angle spiral spread so pins NEVER stack on top of each other
+                            $angle = $purokNum * 2.39996323;
+                            $radius = 0.0028 + (sqrt($purokNum) * 0.0016);
+                            $pLat = round((float) $b->lat + cos($angle) * $radius, 6);
+                            $pLng = round((float) $b->lng + sin($angle) * $radius, 6);
+                        }
 
                         $isFirstToday = ($dayName === $todayName && $j === 0);
 

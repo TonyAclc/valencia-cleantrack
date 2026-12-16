@@ -21,6 +21,11 @@ Route::get('/admin', [AdminController::class, 'index'])
     ->middleware('role:cenro_admin')
     ->name('admin.dashboard');
 
+// CENRO Admin 1-click drill-down into any of the 31 Dedicated Barangay Dashboards
+Route::get('/admin/barangay/{slug}', [BarangayController::class, 'showForAdmin'])
+    ->middleware('role:cenro_admin')
+    ->name('admin.barangay.show');
+
 Route::get('/barangay', [BarangayController::class, 'index'])
     ->middleware('role:barangay_lgu')
     ->name('barangay.portal');

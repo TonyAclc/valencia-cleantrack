@@ -1615,15 +1615,17 @@
                     if (this.mapFilterBarangay === 'ALL') return;
 
                     this.focusedTodayPuroks.forEach((p, i) => {
-                        const bg = p.collected ? '#059669' : '#0284c7';
-                        const label = p.collected ? '✓' : (i + 1);
+                        const bg = p.collected ? '#059669' : '#d97706';
+                        const numMatch = (p.purok_name || '').match(/Purok\s+([0-9A-Za-z-]+)/i);
+                        const label = p.collected ? '✓' : (numMatch ? ('P' + numMatch[1]) : ('P' + (i + 1)));
                         const pin = L.divIcon({
                             className: 'purok-stop-pin',
-                            html: `<div style="background:${bg};color:white;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${label}</div>`,
-                            iconSize: [24, 24],
-                            iconAnchor: [12, 12]
+                            html: `<div style="background:${bg};color:white;min-width:28px;height:28px;padding:0 5px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;border:2.5px solid white;box-shadow:0 2px 8px rgba(15,23,42,0.3);">${label}</div>`,
+                            iconSize: [28, 28],
+                            iconAnchor: [14, 14]
                         });
-                        const m = L.marker([p.lat, p.lng], { icon: pin }).addTo(this.map)
+                        const m = L.marker([Number(p.lat), Number(p.lng)], { icon: pin }).addTo(this.map)
+                            .bindTooltip(`${p.purok_name} • ${p.collected ? 'Collected' : 'Today'}`, { direction: 'top', offset: [0, -14] })
                             .bindPopup(`<div class="text-xs font-sans"><strong>${p.purok_name}</strong><br><span class="text-slate-500">${this.effectiveTodayDay} • ${p.time_window}</span><br><strong style="color:${bg};">${p.collected ? 'Collected (' + (p.collected_at || 'Done') + ')' : 'Scheduled Today'}</strong></div>`);
                         this.purokMarkers.push(m);
                     });
