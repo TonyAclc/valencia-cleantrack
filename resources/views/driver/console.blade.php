@@ -70,112 +70,177 @@
      ]">
 
     <!-- ======================================================== -->
-    <!-- TOP STICKY ANDROID DRIVER HEADER                         -->
+    <!-- TOP STICKY DRIVER HEADER (ADAPTIVE PHONE / DESKTOP)      -->
     <!-- ======================================================== -->
-    <header data-scroll-header class="sticky top-0 z-30 px-4 py-3 border-b transition-colors"
-            :class="darkMode ? 'bg-slate-900/95 border-slate-800' : 'bg-white/95 border-slate-200/90'">
-        <div class="flex items-center justify-between gap-2">
-            <!-- Left: Branding & Driver Identity -->
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <i data-lucide="truck" class="w-4.5 h-4.5"></i>
-                </div>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-1.5">
-                        <h1 class="font-heading font-bold text-xs tracking-tight truncate" :class="darkMode ? 'text-white' : 'text-slate-900'">CleanTrack Driver</h1>
-                        <span class="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider"
-                              :class="isBroadcasting ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : 'bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
-                              x-text="isBroadcasting ? 'LIVE GPS' : 'STANDBY'"></span>
+    <header data-scroll-header class="sticky top-0 z-30 border-b transition-colors"
+            :class="[
+                wideMode ? 'px-5 lg:px-8 py-2.5' : 'px-4 py-3',
+                darkMode ? 'bg-slate-900/95 border-slate-800' : 'bg-white/95 border-slate-200/90'
+            ]">
+        <div :class="wideMode ? 'max-w-[1440px] mx-auto' : ''">
+            <div class="flex items-center justify-between gap-3">
+                <!-- Left: Branding, Driver Identity & Inline Truck Pill (Desktop) -->
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                        <i data-lucide="truck" class="w-4.5 h-4.5"></i>
                     </div>
-                    <p class="text-[10px] truncate" :class="darkMode ? 'text-slate-400' : 'text-slate-500'" x-text="activeUnit.driver + ' • ' + activeUnit.plate"></p>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="font-heading font-bold text-xs tracking-tight truncate" :class="darkMode ? 'text-white' : 'text-slate-900'">CleanTrack Driver</h1>
+                            <span class="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider"
+                                  :class="isBroadcasting ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : 'bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400'"
+                                  x-text="isBroadcasting ? 'LIVE GPS' : 'STANDBY'"></span>
+                        </div>
+                        <p class="text-[10px] truncate" :class="darkMode ? 'text-slate-400' : 'text-slate-500'" x-text="activeUnit.driver + ' • ' + activeUnit.plate"></p>
+                    </div>
+
+                    <!-- Desktop Inline Truck & Day Pill -->
+                    <div x-show="wideMode" class="hidden xl:flex items-center gap-2 ml-2 pl-3 border-l"
+                         :class="darkMode ? 'border-slate-700' : 'border-slate-200'">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold"
+                              :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-emerald-50/70 border-emerald-200/80 text-slate-800'">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span x-text="activeUnit.name"></span>
+                        </span>
+                        <span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-600 text-white" x-text="scheduleDay"></span>
+                    </div>
                 </div>
-            </div>
 
-            <!-- Right: Unit Selector, Theme & Width Toggles -->
-            <div class="flex items-center gap-1.5 shrink-0">
-                <!-- Day / Night Shift Toggle -->
-                <button @click="toggleDarkMode()" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
-                        :class="darkMode ? 'bg-slate-800 border-slate-700 text-amber-400 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
-                        :title="darkMode ? 'Switch to Daylight Mode' : 'Switch to Night Shift Mode'">
-                    <i data-lucide="sun" class="w-3.5 h-3.5" x-show="darkMode"></i>
-                    <i data-lucide="moon" class="w-3.5 h-3.5" x-show="!darkMode"></i>
-                </button>
-
-                <!-- Desktop Fullscreen / Phone Mode Toggle (Hidden on phones) -->
-                <button @click="toggleWideMode()" class="hidden sm:flex h-8 px-2.5 gap-1.5 rounded-lg items-center justify-center border text-[11px] font-semibold transition"
-                        :class="wideMode
-                            ? 'bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700'
-                            : (darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100')"
-                        :title="wideMode ? 'Switch to Phone Mode' : 'Switch to Desktop Fullscreen Mode'">
-                    <i data-lucide="smartphone" class="w-3.5 h-3.5" x-show="wideMode"></i>
-                    <i data-lucide="monitor" class="w-3.5 h-3.5" x-show="!wideMode"></i>
-                    <span class="hidden md:inline" x-text="wideMode ? 'Phone' : 'Desktop'"></span>
-                </button>
-
-                <!-- Change Password -->
-                <button @click="openPasswordModal = true" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
-                        :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
-                        title="Change Password">
-                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-                </button>
-
-                <!-- Exit / Portal Switcher -->
-                <a href="{{ route('landing') }}" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
-                   :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
-                   title="Back to Public Portal">
-                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
-                </a>
-
-                <!-- Sign Out -->
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
-                            :class="darkMode ? 'bg-slate-800 border-slate-700 text-rose-400 hover:bg-slate-700' : 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100'"
-                            title="Sign Out ({{ auth()->user()->name ?? 'Driver' }})">
-                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                <!-- Center: Desktop Top Tab Navigation (Replaces Bottom Phone Bar) -->
+                <div x-show="wideMode" class="hidden sm:flex items-center gap-1 p-1 rounded-xl border"
+                     :class="darkMode ? 'bg-slate-800/90 border-slate-700' : 'bg-slate-100/90 border-slate-200/80'">
+                    <button @click="switchTab('route')"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
+                            :class="activeTab === 'route'
+                                ? (darkMode ? 'bg-slate-900 text-emerald-400 shadow-2xs font-bold' : 'bg-white text-emerald-700 shadow-2xs font-bold')
+                                : (darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900')">
+                        <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                        <span>Route</span>
                     </button>
-                </form>
-            </div>
-        </div>
-
-        <!-- Locked Dedicated Barangay Truck Identity Strip -->
-        <div class="mt-2.5 flex items-center gap-2">
-            <div class="flex-1 px-3 py-1.5 rounded-lg border flex items-center justify-between gap-2 min-w-0"
-                 :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-emerald-50/70 border-emerald-200 text-slate-900'">
-                <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                    <span class="text-xs font-extrabold truncate" x-text="activeUnit.name + ' (' + (activeUnit.plate || '') + ')'"></span>
+                    <button @click="switchTab('map')"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
+                            :class="activeTab === 'map'
+                                ? (darkMode ? 'bg-slate-900 text-emerald-400 shadow-2xs font-bold' : 'bg-white text-emerald-700 shadow-2xs font-bold')
+                                : (darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900')">
+                        <i data-lucide="map" class="w-3.5 h-3.5"></i>
+                        <span>Live Map</span>
+                    </button>
+                    <button @click="switchTab('hazard')"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
+                            :class="activeTab === 'hazard'
+                                ? (darkMode ? 'bg-slate-900 text-rose-400 shadow-2xs font-bold' : 'bg-white text-rose-600 shadow-2xs font-bold')
+                                : (darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900')">
+                        <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                        <span>Hazards</span>
+                    </button>
+                    <button @click="switchTab('dispatch')"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition relative"
+                            :class="activeTab === 'dispatch'
+                                ? (darkMode ? 'bg-slate-900 text-emerald-400 shadow-2xs font-bold' : 'bg-white text-emerald-700 shadow-2xs font-bold')
+                                : (darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900')">
+                        <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                        <span>Dispatch</span>
+                        <span x-show="(openReportsCount + barangayHaulRequests.length) > 0"
+                              class="min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center"
+                              x-text="openReportsCount + barangayHaulRequests.length"></span>
+                    </button>
                 </div>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white shrink-0" x-text="scheduleDay"></span>
-            </div>
-            <div class="px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-semibold shrink-0"
-                 :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'"
-                 x-text="currentTime">--:--</div>
-        </div>
 
-        @php
-            $myDutyDays = array_values(array_filter(array_map('trim', explode(',', auth()->user()->duty_days ?: 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday'))));
-            $todayFull = now('Asia/Manila')->format('l');
-            $isOnDutyToday = in_array($todayFull, $myDutyDays, true);
-        @endphp
-        <div class="mt-1.5 flex items-center justify-between gap-2 text-[10px]">
-            <div class="flex items-center gap-1 flex-wrap">
-                <span :class="darkMode ? 'text-slate-400' : 'text-slate-500'" class="font-semibold">Driving Days:</span>
-                @foreach($myDutyDays as $d)
-                    <span class="px-1.5 py-0.5 rounded font-bold {{ $d === $todayFull ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }}">{{ substr($d, 0, 3) }}</span>
-                @endforeach
+                <!-- Right: Clock (Desktop), Theme & Mode Toggles -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <div x-show="wideMode" class="hidden lg:block px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-semibold"
+                         :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'"
+                         x-text="currentTime">--:--</div>
+
+                    <!-- Day / Night Shift Toggle -->
+                    <button @click="toggleDarkMode()" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
+                            :class="darkMode ? 'bg-slate-800 border-slate-700 text-amber-400 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
+                            :title="darkMode ? 'Switch to Daylight Mode' : 'Switch to Night Shift Mode'">
+                        <i data-lucide="sun" class="w-3.5 h-3.5" x-show="darkMode"></i>
+                        <i data-lucide="moon" class="w-3.5 h-3.5" x-show="!darkMode"></i>
+                    </button>
+
+                    <!-- Desktop Fullscreen / Phone Mode Toggle (Hidden on phones) -->
+                    <button @click="toggleWideMode()" class="hidden sm:flex h-8 px-2.5 gap-1.5 rounded-lg items-center justify-center border text-[11px] font-semibold transition"
+                            :class="wideMode
+                                ? 'bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700'
+                                : (darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100')"
+                            :title="wideMode ? 'Switch to Phone Mode' : 'Switch to Desktop Fullscreen Mode'">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5" x-show="wideMode"></i>
+                        <i data-lucide="monitor" class="w-3.5 h-3.5" x-show="!wideMode"></i>
+                        <span class="hidden md:inline" x-text="wideMode ? 'Phone' : 'Desktop'"></span>
+                    </button>
+
+                    <!-- Change Password -->
+                    <button @click="openPasswordModal = true" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
+                            :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
+                            title="Change Password">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                    </button>
+
+                    <!-- Exit / Portal Switcher -->
+                    <a href="{{ route('landing') }}" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
+                       :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
+                       title="Back to Public Portal">
+                        <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                    </a>
+
+                    <!-- Sign Out -->
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="w-8 h-8 rounded-lg flex items-center justify-center border transition"
+                                :class="darkMode ? 'bg-slate-800 border-slate-700 text-rose-400 hover:bg-slate-700' : 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100'"
+                                title="Sign Out ({{ auth()->user()->name ?? 'Driver' }})">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </form>
+                </div>
             </div>
-            <span class="font-bold shrink-0 {{ $isOnDutyToday ? 'text-emerald-600' : 'text-amber-600' }}">
-                {{ $isOnDutyToday ? '● On Duty Today' : 'Rest Day' }}
-            </span>
+
+            <!-- Phone-Mode / Compact Truck Identity Strip -->
+            <div class="mt-2.5 flex items-center gap-2" :class="wideMode ? 'xl:hidden' : ''">
+                <div class="flex-1 px-3 py-1.5 rounded-lg border flex items-center justify-between gap-2 min-w-0"
+                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-emerald-50/70 border-emerald-200 text-slate-900'">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                        <span class="text-xs font-extrabold truncate" x-text="activeUnit.name + ' (' + (activeUnit.plate || '') + ')'"></span>
+                    </div>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white shrink-0" x-text="scheduleDay"></span>
+                </div>
+                <div class="px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-semibold shrink-0"
+                     :class="darkMode ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'"
+                     x-text="currentTime">--:--</div>
+            </div>
+
+            @php
+                $myDutyDays = array_values(array_filter(array_map('trim', explode(',', auth()->user()->duty_days ?: 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday'))));
+                $todayFull = now('Asia/Manila')->format('l');
+                $isOnDutyToday = in_array($todayFull, $myDutyDays, true);
+            @endphp
+            <div class="mt-2 pt-2 border-t flex items-center justify-between gap-2 text-[10px]"
+                 :class="darkMode ? 'border-slate-800' : 'border-slate-100'">
+                <div class="flex items-center gap-1 flex-wrap">
+                    <span :class="darkMode ? 'text-slate-400' : 'text-slate-500'" class="font-semibold">Driving Days:</span>
+                    @foreach($myDutyDays as $d)
+                        <span class="px-1.5 py-0.5 rounded font-bold {{ $d === $todayFull ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }}">{{ substr($d, 0, 3) }}</span>
+                    @endforeach
+                </div>
+                <span class="font-bold shrink-0 {{ $isOnDutyToday ? 'text-emerald-600' : 'text-amber-600' }}">
+                    {{ $isOnDutyToday ? '● On Duty Today' : 'Rest Day' }}
+                </span>
+            </div>
         </div>
     </header>
 
     <!-- ======================================================== -->
-    <!-- MAIN SCROLLABLE CONTENT AREA                             -->
+    <!-- MAIN WORKSPACE (2-COL DESKTOP / 1-COL PHONE)             -->
     <!-- ======================================================== -->
-    <main data-scroll-container class="flex-1 pb-24 space-y-4 overflow-y-auto custom-scrollbar transition-all duration-300"
-          :class="wideMode ? 'px-6 lg:px-10 py-5' : 'p-4'">
+    <main data-scroll-container class="flex-1 overflow-y-auto custom-scrollbar"
+          :class="wideMode ? 'px-5 lg:px-8 py-5 pb-10' : 'p-4 pb-24'">
+        <div :class="wideMode ? 'max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start' : 'space-y-4'">
+
+        <!-- LEFT COLUMN IN DESKTOP MODE: Sticky GPS, Shift Clock & Barobo SLF Controls -->
+        <div :class="wideMode ? 'lg:col-span-4 space-y-4 lg:sticky lg:top-4' : 'space-y-4'">
 
         <!-- LIVE INCOMING REPORT ALERT BANNER (Shows whenever active citizen reports exist) -->
         <div x-show="openReportsCount > 0 && activeTab !== 'dispatch'" x-transition
@@ -321,7 +386,7 @@
         </div>
 
         <!-- DIRECT BAROBO SANITARY LANDFILL DUMPING CARD -->
-        <div x-show="activeTab === 'route'" class="rounded-2xl p-4 border shadow-2xs space-y-2.5"
+        <div x-show="wideMode || activeTab === 'route'" class="rounded-2xl p-4 border shadow-2xs space-y-2.5"
              :class="shiftDumpedAtBarobo
                 ? (darkMode ? 'bg-emerald-950/40 border-emerald-700' : 'bg-emerald-50 border-emerald-300')
                 : (darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-white border-slate-200')">
@@ -347,10 +412,15 @@
             </div>
         </div>
 
+        </div><!-- End Left Operations Column -->
+
+        <!-- RIGHT WORKSPACE COLUMN IN DESKTOP MODE -->
+        <div :class="wideMode ? 'lg:col-span-8 space-y-4 min-w-0' : 'space-y-4'">
+
         <!-- ==================================================== -->
         <!-- TAB 1: ROUTE STOP WAYPOINT CHECKLIST                 -->
         <!-- ==================================================== -->
-        <section x-show="activeTab === 'route'" class="panel-morph-enter space-y-3.5">
+        <section x-show="activeTab === 'route'" class="panel-morph-enter space-y-4">
 
             <!-- Next Stop Spotlight Card -->
             <template x-if="nextStop">
@@ -377,23 +447,23 @@
                         </p>
                     </div>
 
-                    <!-- Big Thumb-Friendly Actions -->
-                    <div class="grid grid-cols-3 gap-2 pt-1">
+                    <!-- Big Thumb-Friendly Actions (Compact Right-Aligned on Desktop) -->
+                    <div class="pt-1" :class="wideMode ? 'flex flex-wrap items-center gap-2' : 'grid grid-cols-3 gap-2'">
                         <button @click="focusStopOnMap(nextStop)"
-                                class="py-2.5 px-2 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1 transition active:scale-95"
+                                class="py-2 px-3.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 transition active:scale-95"
                                 :class="darkMode ? 'bg-slate-800 border-slate-700 text-emerald-400 hover:bg-slate-700' : 'bg-white border-slate-200 text-emerald-700 hover:bg-slate-50'">
                             <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
                             <span>Live Map</span>
                         </button>
                         <a :href="getNavigationUrl(nextStop)"
                            target="_blank" rel="noopener"
-                           class="py-2.5 px-2 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1 transition active:scale-95"
+                           class="py-2 px-3.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 transition active:scale-95"
                            :class="darkMode ? 'bg-slate-800 border-slate-700 text-sky-400 hover:bg-slate-700' : 'bg-white border-slate-200 text-sky-700 hover:bg-slate-50'">
                             <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
                             <span>Navigate</span>
                         </a>
                         <button @click="toggleStopDone(nextStop)"
-                                class="py-2.5 px-2 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center justify-center gap-1 transition active:scale-95">
+                                class="py-2 px-4 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center justify-center gap-1.5 transition active:scale-95">
                             <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
                             <span x-text="nextStop.is_dispatch ? 'Cleared' : (nextStop.is_landfill ? 'Tipped' : 'Done')"></span>
                         </button>
@@ -500,7 +570,7 @@
 
                 <!-- Leaflet Canvas -->
                 <div id="driver-route-map" class="w-full z-10"
-                     :class="wideMode ? 'h-[62vh] min-h-[460px]' : 'h-[380px]'"></div>
+                     :class="wideMode ? 'h-[68vh] min-h-[520px]' : 'h-[380px]'"></div>
 
                 <!-- Legend -->
                 <div class="p-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-[10px]"
@@ -519,7 +589,8 @@
         <!-- ==================================================== -->
         <!-- TAB 3: 1-TAP ROAD HAZARD & INCIDENT REPORTER         -->
         <!-- ==================================================== -->
-        <section x-show="activeTab === 'hazard'" class="panel-morph-enter space-y-4">
+        <section x-show="activeTab === 'hazard'" class="panel-morph-enter"
+                 :class="wideMode ? 'grid grid-cols-1 xl:grid-cols-2 gap-4 items-start' : 'space-y-4'">
             <div class="rounded-2xl p-4 border shadow-2xs space-y-3"
                  :class="darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-white border-slate-200/90'">
                 <div>
@@ -597,8 +668,10 @@
         <!-- ==================================================== -->
         <!-- TAB 4: 2-WAY CENRO DISPATCH & BARANGAY REQUESTS      -->
         <!-- ==================================================== -->
-        <section x-show="activeTab === 'dispatch'" class="panel-morph-enter space-y-4">
+        <section x-show="activeTab === 'dispatch'" class="panel-morph-enter"
+                 :class="wideMode ? 'grid grid-cols-1 xl:grid-cols-12 gap-4 items-start' : 'space-y-4'">
 
+            <div :class="wideMode ? 'xl:col-span-5 space-y-4' : 'space-y-4'">
             <!-- Direct Radio / Call Card -->
             <div class="rounded-2xl p-4 border shadow-2xs space-y-3"
                  :class="darkMode ? 'bg-slate-800/80 border-slate-700' : 'bg-white border-slate-200/90'">
@@ -636,7 +709,9 @@
                     </div>
                 </div>
             </div>
+            </div><!-- End Dispatch Left Sub-Col -->
 
+            <div :class="wideMode ? 'xl:col-span-7 space-y-4' : 'space-y-4'">
             <!-- Incoming Citizen Reports & Dispatched Jobs (Live synced from / and /admin) -->
             <div class="space-y-2.5">
                 <div class="flex items-center justify-between px-1">
@@ -781,8 +856,12 @@
                     </template>
                 </div>
             </div>
+            </div><!-- End Dispatch Right Sub-Col -->
         </section>
 
+        </div><!-- End Right Workspace Column -->
+
+        </div><!-- End Adaptive Grid Wrapper -->
     </main>
 
     <!-- ======================================================== -->
@@ -794,14 +873,11 @@
     </div>
 
     <!-- ======================================================== -->
-    <!-- BOTTOM ANDROID NAVIGATION BAR                            -->
+    <!-- BOTTOM ANDROID NAVIGATION BAR (Phone Mode Only)          -->
     <!-- ======================================================== -->
-    <nav class="fixed bottom-0 w-full z-40 border-t px-2 py-1.5 transition-all duration-300"
-         :class="[
-             wideMode ? 'left-0 max-w-none' : 'left-1/2 -translate-x-1/2 max-w-md',
-             darkMode ? 'bg-slate-900/95 border-slate-800 backdrop-blur-md' : 'bg-white/95 border-slate-200 backdrop-blur-md'
-         ]">
-        <div class="grid grid-cols-4 gap-1 mx-auto" :class="wideMode ? 'max-w-3xl' : ''">
+    <nav x-show="!wideMode" class="fixed bottom-0 left-1/2 -translate-x-1/2 max-w-md w-full z-40 border-t px-2 py-1.5 transition-all duration-300"
+         :class="darkMode ? 'bg-slate-900/95 border-slate-800 backdrop-blur-md' : 'bg-white/95 border-slate-200 backdrop-blur-md'">
+        <div class="grid grid-cols-4 gap-1">
             <button @click="switchTab('route')"
                     class="py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition"
                     :class="activeTab === 'route' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10' : (darkMode ? 'text-slate-400' : 'text-slate-500')">
