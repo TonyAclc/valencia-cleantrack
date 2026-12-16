@@ -923,8 +923,8 @@
                                         </button>
                                         <button @click="escalateToCenro(item)" 
                                                 class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-rose-600 hover:bg-rose-50 transition" 
-                                                title="Escalate to CENRO Enforcement">
-                                            Escalate
+                                                title="Forward report to City CENRO">
+                                            Forward to CENRO
                                         </button>
                                     </div>
                                 </div>
@@ -2272,7 +2272,7 @@ function barangayPortal() {
 
         escalateToCenro(item) {
             this.updateComplaintStatus(item, 'Investigating');
-            this.showToast(`Ticket ${item.ticket || item.id} escalated to Valencia CENRO Enforcement.`);
+            this.showToast(`Report ${item.ticket || item.id} forwarded to Valencia City CENRO.`);
         },
 
         togglePurokCollected(purok) {
