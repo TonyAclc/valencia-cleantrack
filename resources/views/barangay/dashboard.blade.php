@@ -1058,16 +1058,26 @@
                                         </div>
                                     </div>
                                     <div class="flex items-center gap-1 shrink-0 pl-12 sm:pl-0">
-                                        <button @click="openEditDriverModal(drv)" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] transition">Edit</button>
-                                        <button @click="toggleDriverBlock(drv)" class="px-2 py-1 rounded-md font-semibold text-[11px] transition"
-                                                :class="drv.is_active ? 'bg-amber-50 hover:bg-amber-100 text-amber-800' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'"
-                                                x-text="drv.is_active ? 'Block' : 'Unblock'"></button>
-                                        <button @click="removeBarangayDriver(drv)" class="px-2 py-1 rounded-md text-rose-600 hover:bg-rose-50 font-semibold text-[11px] transition">Remove</button>
+                                        <button x-show="!isAdminView" @click="openEditDriverModal(drv)" class="px-2.5 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 font-semibold text-[11px] transition">
+                                            Set Duty Days
+                                        </button>
+                                        <template x-if="isAdminView">
+                                            <div class="flex items-center gap-1">
+                                                <button @click="openEditDriverModal(drv)" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] transition">Edit</button>
+                                                <button @click="toggleDriverBlock(drv)" class="px-2 py-1 rounded-md font-semibold text-[11px] transition"
+                                                        :class="drv.is_active ? 'bg-amber-50 hover:bg-amber-100 text-amber-800' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'"
+                                                        x-text="drv.is_active ? 'Block' : 'Unblock'"></button>
+                                                <button @click="removeBarangayDriver(drv)" class="px-2 py-1 rounded-md text-rose-600 hover:bg-rose-50 font-semibold text-[11px] transition">Remove</button>
+                                            </div>
+                                        </template>
                                     </div>
                                 </div>
                             </template>
                             <div x-show="barangayDrivers.length === 0" class="py-8 text-center text-xs text-slate-400">No drivers registered yet.</div>
                         </div>
+                        <p x-show="!isAdminView" class="text-[10px] text-slate-400 pt-2 border-t border-slate-100">
+                            Account edits, password resets, blocking, and removal are managed strictly by Valencia CENRO Admin.
+                        </p>
                     </div>
 
                     <!-- Right (6 cols): Collection Crew & Palero Roster (Compact Rows) -->
@@ -1537,29 +1547,41 @@
     </div>
 </div>
 
-<!-- MODAL 7: EDIT BARANGAY DRIVER / RESET PASSWORD -->
+<!-- MODAL 7: SET DRIVER DUTY DAYS (BARANGAY LGU) / FULL EDIT (CENRO ADMIN ONLY) -->
 <div x-show="editingDriver" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs" x-cloak @click.self="editingDriver = null">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4" x-show="editingDriver">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
-                <h3 class="text-sm font-bold text-slate-900">Edit Barangay Driver Account</h3>
+                <h3 class="text-sm font-bold text-slate-900" x-text="isAdminView ? 'Edit Barangay Driver Account' : 'Set Driver Duty Days'"></h3>
                 <p class="text-[11px] text-slate-500" x-text="'Assigned to ' + assignedTruck.name"></p>
             </div>
             <button @click="editingDriver = null" class="text-slate-400 hover:text-slate-600 p-1">&times;</button>
         </div>
         <form @submit.prevent="saveEditedDriver()" class="space-y-3 text-xs">
-            <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Full Name</label>
-                <input type="text" x-model="editDriverForm.name" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+            <!-- Read-only Driver Info for Barangay LGU -->
+            <div x-show="!isAdminView" class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+                <div class="font-bold text-slate-900" x-text="editDriverForm.name"></div>
+                <div class="text-[11px] text-slate-500 font-mono" x-text="editDriverForm.email + (editDriverForm.phone ? ' • ' + editDriverForm.phone : '')"></div>
             </div>
-            <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Email</label>
-                <input type="email" x-model="editDriverForm.email" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
-            </div>
-            <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Mobile Contact No.</label>
-                <input type="text" x-model="editDriverForm.phone" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
-            </div>
+
+            <!-- Full Account Fields (Strictly CENRO Admin Drill-Down Only) -->
+            <template x-if="isAdminView">
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Full Name</label>
+                        <input type="text" x-model="editDriverForm.name" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Email</label>
+                        <input type="email" x-model="editDriverForm.email" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Mobile Contact No.</label>
+                        <input type="text" x-model="editDriverForm.phone" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                    </div>
+                </div>
+            </template>
+
             <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
                     <label class="text-[11px] font-semibold text-slate-700">Assigned Driving Days</label>
@@ -1577,13 +1599,14 @@
                     </template>
                 </div>
             </div>
-            <div>
+
+            <div x-show="isAdminView">
                 <label class="block text-[11px] font-semibold text-slate-700 mb-1">Reset Password (leave blank to keep current)</label>
                 <input type="password" x-model="editDriverForm.password" minlength="6" placeholder="Optional new password..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
             </div>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" @click="editingDriver = null" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 font-semibold">Cancel</button>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Save Changes</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold" x-text="isAdminView ? 'Save Changes' : 'Save Duty Days'"></button>
             </div>
         </form>
     </div>
@@ -1603,6 +1626,7 @@
 function barangayPortal() {
     return {
         activeTab: 'radar',
+        isAdminView: @json(!empty($isAdminView)),
         currentTime: '',
         selectedBarangayId: @json($defaultBarangay['id'] ?? 'poblacion'),
         currentBarangay: {},
@@ -2399,13 +2423,19 @@ function barangayPortal() {
         },
 
         async saveEditedDriver() {
-            const payload = {
-                name: this.editDriverForm.name,
-                email: this.editDriverForm.email,
-                phone: this.editDriverForm.phone,
-                duty_days: this.editDriverForm.duty_days
-            };
-            if (this.editDriverForm.password) payload.password = this.editDriverForm.password;
+            const payload = this.isAdminView
+                ? {
+                    name: this.editDriverForm.name,
+                    email: this.editDriverForm.email,
+                    phone: this.editDriverForm.phone,
+                    duty_days: this.editDriverForm.duty_days
+                }
+                : {
+                    duty_days: this.editDriverForm.duty_days
+                };
+            if (this.isAdminView && this.editDriverForm.password) {
+                payload.password = this.editDriverForm.password;
+            }
             try {
                 const res = await fetch('/api/users/' + this.editDriverForm.id, {
                     method: 'PATCH',

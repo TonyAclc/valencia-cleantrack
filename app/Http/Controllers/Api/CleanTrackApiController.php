@@ -1091,7 +1091,9 @@ class CleanTrackApiController extends Controller
     }
 
     /**
-     * Edit, Reset Password, or Block/Unblock a staff account (Admin: all; Barangay LGU: own Barangay drivers).
+     * Edit, Reset Password, or Block/Unblock a staff account.
+     * - CENRO Admin: full account control (edit info, reset password, block/unblock, duty days).
+     * - Barangay LGU: ONLY allowed to update `duty_days` for drivers belonging to their own Barangay.
      */
     public function updateUser(Request $request, int $id): JsonResponse
     {
@@ -1106,8 +1108,46 @@ class CleanTrackApiController extends Controller
             $ownSlug = $actor->barangay_slug ?: 'poblacion';
             $belongsToOwnBrgy = $target->role === 'driver' && ($target->barangay_slug === $ownSlug || $target->truck_code === 'truck-' . $ownSlug);
             if (!$belongsToOwnBrgy) {
-                return response()->json(['message' => 'You can only manage driver accounts for your own Barangay.'], 403);
+                return response()->json(['message' => 'You can only set driving days for drivers assigned to your own Barangay.'], 403);
             }
+
+            // Strictly block Barangay LGU from editing account info, resetting password, or blocking/unblocking
+            $adminOnlyFields = ['name', 'email', 'phone', 'password', 'is_active', 'role', 'barangay_slug', 'truck_code'];
+            foreach ($adminOnlyFields as $field) {
+                if ($request->exists($field) && $request->input($field) !== null && $request->input($field) !== '') {
+                    return response()->json([
+                        'message' => 'Only CENRO Admin can edit account details, reset passwords, or block/unblock drivers. Barangay LGU can only set driving days.',
+                    ], 403);
+                }
+            }
+
+            if (!$request->has('duty_days')) {
+                return response()->json(['message' => 'Please select at least one assigned driving day.'], 422);
+            }
+
+            $target->duty_days = $this->normalizeDutyDays($request->input('duty_days'));
+            $target->save();
+
+            // Sync active driver on Truck & Barangay if this driver is scheduled today
+            if ($target->truck_code) {
+                $todayDay = now('Asia/Manila')->format('l');
+                $daysArr = explode(',', $target->duty_days ?: 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday');
+                $driverCount = User::where('role', 'driver')->where('truck_code', $target->truck_code)->count();
+                if ($driverCount <= 1 || in_array($todayDay, $daysArr, true)) {
+                    $cleanDriver = trim(preg_replace('/\s*\(.*\)$/', '', $target->name));
+                    $updates = ['driver_name' => $cleanDriver];
+                    if ($target->phone) $updates['driver_phone'] = $target->phone;
+                    Truck::where('code', $target->truck_code)->update($updates);
+                    if ($target->barangay_slug) {
+                        Barangay::where('slug', $target->barangay_slug)->update($updates);
+                    }
+                }
+            }
+
+            return response()->json([
+                'message' => 'Driver duty days updated.',
+                'user' => $this->formatUser($target),
+            ]);
         }
 
         $validated = $request->validate([
@@ -1406,11 +1446,14 @@ class CleanTrackApiController extends Controller
     }
 
     /**
-     * Delete a staff account (CENRO Admin: any except self; Barangay LGU: own Barangay drivers only).
+     * Delete a staff account (Strictly CENRO Admin only; cannot delete self).
      */
     public function destroyUser(Request $request, int $id): JsonResponse
     {
         $actor = $request->user();
+        if ($actor?->role !== 'cenro_admin') {
+            return response()->json(['message' => 'Only CENRO Admin can remove staff or driver accounts.'], 403);
+        }
         if ($actor?->id === $id) {
             return response()->json(['message' => 'You cannot delete your own active account.'], 422);
         }
@@ -1418,14 +1461,6 @@ class CleanTrackApiController extends Controller
         $user = User::find($id);
         if (!$user) {
             return response()->json(['message' => 'User not found.'], 404);
-        }
-
-        if ($actor?->role === 'barangay_lgu') {
-            $ownSlug = $actor->barangay_slug ?: 'poblacion';
-            $belongs = $user->role === 'driver' && ($user->barangay_slug === $ownSlug || $user->truck_code === 'truck-' . $ownSlug);
-            if (!$belongs) {
-                return response()->json(['message' => 'You can only remove driver accounts belonging to your own Barangay.'], 403);
-            }
         }
 
         $user->delete();

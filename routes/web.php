@@ -112,7 +112,7 @@ Route::prefix('api')->group(function () {
     Route::delete('/crew/{id}', [CleanTrackApiController::class, 'destroyCrew'])
         ->middleware('role:barangay_lgu,cenro_admin');
 
-    // Staff Account Management (CENRO Admin manages ALL; Barangay LGU manages OWN barangay drivers!)
+    // Staff Account Management (CENRO Admin: full CRUD; Barangay LGU: list, register own drivers, & update duty days only)
     Route::get('/users', [CleanTrackApiController::class, 'listUsers'])
         ->middleware('role:cenro_admin,barangay_lgu');
     Route::post('/users', [CleanTrackApiController::class, 'storeUser'])
@@ -120,5 +120,5 @@ Route::prefix('api')->group(function () {
     Route::patch('/users/{id}', [CleanTrackApiController::class, 'updateUser'])
         ->middleware('role:cenro_admin,barangay_lgu');
     Route::delete('/users/{id}', [CleanTrackApiController::class, 'destroyUser'])
-        ->middleware('role:cenro_admin,barangay_lgu');
+        ->middleware('role:cenro_admin');
 });
