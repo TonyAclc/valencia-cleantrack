@@ -2287,12 +2287,34 @@
                     } catch (e) {}
                 },
 
-                plotDriverHazardsOnMap() {
+                plotDriverHazardsOnMap(force = false) {
                     if (!this.map) return;
-                    this.hazardMapMarkers.forEach(m => { try { this.map.removeLayer(m); } catch (e) {} });
+                    const rawMap = window.Alpine && Alpine.raw ? Alpine.raw(this.map) : this.map;
+                    if (rawMap._animatingZoom) {
+                        rawMap.once('zoomend', () => this.plotDriverHazardsOnMap(true));
+                        return;
+                    }
+
+                    const activeHazards = (this.driverHazards || []).filter(hz => {
+                        const st = (hz.status || '').trim().toLowerCase();
+                        return st !== 'resolved' && st !== 'closed' && st !== 'cleared';
+                    });
+
+                    const sig = activeHazards.map(h => `${h.id}|${h.type}|${h.coords || ''}`).join(';;');
+                    if (!force && this._lastAdminHazardSig === sig) return;
+                    this._lastAdminHazardSig = sig;
+
+                    if (!window._adminHazardGroup) {
+                        window._adminHazardGroup = L.layerGroup().addTo(rawMap);
+                    } else {
+                        window._adminHazardGroup.clearLayers();
+                        if (!rawMap.hasLayer(window._adminHazardGroup)) {
+                            window._adminHazardGroup.addTo(rawMap);
+                        }
+                    }
                     this.hazardMapMarkers = [];
 
-                    this.driverHazards.forEach(hz => {
+                    activeHazards.forEach(hz => {
                         let lat = 7.9073, lng = 125.0920;
                         if (hz.coords) {
                             const match = hz.coords.match(/([0-9.]+).*?([0-9.]+)/);
@@ -2301,14 +2323,13 @@
                             [lat, lng] = this.barangayCoords[hz.barangay];
                         }
                         const icon = L.divIcon({
-                            className: 'admin-hazard-pin',
-                            html: `<div style="background:#e11d48;color:white;width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;border:2px solid white;box-shadow:0 2px 8px rgba(225,29,72,0.5);">⚠️</div>`,
-                            iconSize: [24, 24],
-                            iconAnchor: [12, 12]
+                            className: 'leaflet-div-icon clean-report-pin',
+                            html: `<div style="width:26px;height:26px;border-radius:8px;background:#e11d48;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(225,29,72,0.45);display:flex;align-items:center;justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></div>`,
+                            iconSize: [26, 26],
+                            iconAnchor: [13, 13]
                         });
-                        const m = L.marker([lat, lng], { icon }).addTo(this.map)
+                        L.marker([lat, lng], { icon }).addTo(window._adminHazardGroup)
                             .bindPopup(`<div style="font-size:12px;"><strong style="color:#e11d48;">${hz.type}</strong><br>${hz.unit} (${hz.driver})<br>Brgy. ${hz.barangay} &bull; ${hz.time}${hz.note ? '<br><em>' + hz.note + '</em>' : ''}</div>`);
-                        this.hazardMapMarkers.push(m);
                     });
                 },
 

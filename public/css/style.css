@@ -182,14 +182,17 @@ header[data-scroll-header].header-morphed .header-inner {
     will-change: auto !important;
 }
 
-.leaflet-div-icon {
+.leaflet-div-icon,
+.clean-report-pin {
     background: transparent !important;
     border: none !important;
+    overflow: visible !important;
 }
 
 .leaflet-marker-icon > div {
     box-sizing: border-box;
     pointer-events: auto;
+    transition: none !important;
 }
 
 .map-pulse-marker {

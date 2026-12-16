@@ -134,7 +134,7 @@
                     <i data-lucide="inbox" class="w-4 h-4" :class="activeTab === 'complaints' ? 'text-emerald-600' : 'text-slate-400'"></i>
                     <span>Reports &amp; Notices</span>
                 </div>
-                <span x-show="localComplaints.length > 0" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800" x-text="localComplaints.length"></span>
+                <span x-show="openComplaintsCount > 0" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800" x-text="openComplaintsCount"></span>
             </button>
 
             <!-- Nav 4: Drivers & Crew -->
@@ -284,11 +284,11 @@
                      class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
                     <div class="min-w-0">
                         <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">Citizen Reports</div>
-                        <div class="text-sm font-bold text-slate-900 mt-0.5" x-text="localComplaints.length + ' Filed'">0 Filed</div>
+                        <div class="text-sm font-bold text-slate-900 mt-0.5" x-text="openComplaintsCount + ' Open'">0 Open</div>
                     </div>
                     <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md shrink-0"
-                          :class="localComplaints.length > 0 ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-500'"
-                          x-text="localComplaints.length > 0 ? 'Pending' : 'Clear'"></span>
+                          :class="openComplaintsCount > 0 ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'"
+                          x-text="openComplaintsCount > 0 ? 'Pending' : 'Clear'"></span>
                 </div>
 
             </div>
@@ -323,8 +323,8 @@
                 <!-- 2-Column Grid: Radar Mini Map + Assigned Truck Profile -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                     
-                    <!-- Live Radar Map Card (Flexible 8 or 12 cols) -->
-                    <div :class="isMapExpanded ? 'lg:col-span-12' : 'lg:col-span-8'" class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col transition-all duration-300">
+                    <!-- Live Radar Map Card (Flexible 8 or 12 cols — no transition-all to keep Leaflet zoom pixel-locked) -->
+                    <div :class="isMapExpanded ? 'lg:col-span-12' : 'lg:col-span-8'" class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
                         <div class="p-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
                             <div class="flex items-center gap-2">
                                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
@@ -411,9 +411,9 @@
                                     <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block border border-white"></span>
                                     <span class="text-slate-500">Purok (In Progress)</span>
                                 </div>
-                                <div class="flex items-center gap-1.5" x-show="localComplaints.length > 0">
+                                <div class="flex items-center gap-1.5" x-show="openComplaintsCount > 0">
                                     <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block border border-white"></span>
-                                    <span class="text-slate-500">Citizen Report</span>
+                                    <span class="text-slate-500">Citizen Report (<span x-text="openComplaintsCount"></span>)</span>
                                 </div>
                             </div>
                             <div class="text-[11px] text-slate-400 font-mono">
@@ -1756,6 +1756,13 @@ function barangayPortal() {
             return (this.driverShifts || []).find(s => s.shift_date === this.todayDate) || null;
         },
 
+        get openComplaintsCount() {
+            return (this.localComplaints || []).filter(c => {
+                const st = (c.status || '').trim().toLowerCase();
+                return st !== 'resolved' && st !== 'closed' && st !== 'cleared';
+            }).length;
+        },
+
         initApp() {
             this.updateClock();
             setInterval(() => this.updateClock(), 1000);
@@ -2172,13 +2179,7 @@ function barangayPortal() {
                         status: (c.status === 'Received (Under Review)' || !c.status) ? 'Pending' : c.status
                     }));
 
-                if (matched.length > 0) {
-                    this.localComplaints = matched;
-                } else {
-                    this.localComplaints = [
-                        { id: 'VAL-7821', ticket: 'VAL-7821', type: 'Uncollected Garbage', barangay: this.currentBarangay.name, purok: 'Purok 2', details: 'Household segregated sacks not yet picked up by Eco-Aide.', name: 'Maria C.', phone: '0917-555-1201', status: 'Pending' }
-                    ];
-                }
+                this.localComplaints = matched;
             } catch (e) {
                 this.localComplaints = [];
             }
@@ -2210,6 +2211,9 @@ function barangayPortal() {
                     action_note: `Updated by Brgy. ${this.currentBarangay.name} LGU (${newStatus})`
                 })
             }).catch(() => {});
+
+            // Immediately refresh map report markers (removes pin instantly when Resolved)
+            this.plotComplaintHazardMarkers(true);
 
             this.showToast(`Ticket ${item.ticket || item.id} updated to: ${newStatus}`);
         },
@@ -2636,6 +2640,8 @@ function barangayPortal() {
                 } catch(e) {}
                 this.radarMap = null;
             }
+            window._barangayHazardGroup = null;
+            this._lastComplaintPinSig = '';
 
             const bLat = this.currentBarangay.lat || 7.9073;
             const bLng = this.currentBarangay.lng || 125.0920;
@@ -2701,8 +2707,8 @@ function barangayPortal() {
             // 4. Draw Collection Route Line
             this.drawRouteLine(truckLat, truckLng, bLat, bLng);
 
-            // 5. Plot Citizen Hazard Reports (locked to matching Purok coordinates)
-            this.plotComplaintHazardMarkers();
+            // 5. Plot Active (Unresolved) Citizen Report Pins (locked to matching Purok coordinates)
+            this.plotComplaintHazardMarkers(true);
 
             // 6. Click-to-Pin exact Purok coordinates handler
             this.radarMap.on('click', (e) => {
@@ -2851,20 +2857,46 @@ function barangayPortal() {
             }).addTo(this.radarMap);
         },
 
-        plotComplaintHazardMarkers() {
-            if (this.hazardMarkers && this.hazardMarkers.length && this.radarMap) {
-                this.hazardMarkers.forEach(m => {
-                    try { this.radarMap.removeLayer(m); } catch(e) {}
-                });
+        plotComplaintHazardMarkers(force = false) {
+            if (!this.radarMap) return;
+            const rawMap = window.Alpine && Alpine.raw ? Alpine.raw(this.radarMap) : this.radarMap;
+
+            // Never mutate Leaflet markers mid-zoom animation (prevents zoom drift/glitching)
+            if (rawMap._animatingZoom) {
+                rawMap.once('zoomend', () => this.plotComplaintHazardMarkers(true));
+                return;
+            }
+
+            // ONLY plot unresolved / active reports — resolved reports disappear cleanly from the map
+            const activeComplaints = (this.localComplaints || []).filter(c => {
+                const st = (c.status || '').trim().toLowerCase();
+                return st !== 'resolved' && st !== 'closed' && st !== 'cleared';
+            });
+
+            // Skip unnecessary 5-second redraws when active reports have not changed
+            const sig = activeComplaints.map(c => `${c.ticket || c.id}|${c.status}|${c.purok || ''}|${c.type || ''}`).join(';;');
+            if (!force && this._lastComplaintPinSig === sig) {
+                return;
+            }
+            this._lastComplaintPinSig = sig;
+
+            // Use a raw (non-Alpine-proxied) Leaflet LayerGroup so zoom transforms stay 100% native
+            if (!window._barangayHazardGroup) {
+                window._barangayHazardGroup = L.layerGroup().addTo(rawMap);
+            } else {
+                window._barangayHazardGroup.clearLayers();
+                if (!rawMap.hasLayer(window._barangayHazardGroup)) {
+                    window._barangayHazardGroup.addTo(rawMap);
+                }
             }
             this.hazardMarkers = [];
 
-            if (this.localComplaints.length === 0 || !this.radarMap) return;
+            if (activeComplaints.length === 0) return;
 
             const bLat = Number(this.currentBarangay.lat || 7.9068);
             const bLng = Number(this.currentBarangay.lng || 125.0894);
 
-            this.localComplaints.forEach((comp) => {
+            activeComplaints.forEach((comp) => {
                 // Lock report pin to its exact matching Purok coordinates (never jumps on zoom/refresh!)
                 const purokText = (comp.purok || comp.address || '').toLowerCase();
                 let matchedPurok = this.purokList.find(p =>
@@ -2889,13 +2921,13 @@ function barangayPortal() {
                 const cLng = matchedPurok && matchedPurok.lng ? Number(matchedPurok.lng) + jitterLng : bLng - 0.0006 + jitterLng;
 
                 const hIcon = L.divIcon({
-                    className: 'custom-hazard-icon',
-                    html: `<div style="background-color: #e11d48; color: white; width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 6px rgba(225,29,72,0.45);">⚠️</div>`,
-                    iconSize: [24, 24],
-                    iconAnchor: [12, 12]
+                    className: 'leaflet-div-icon clean-report-pin',
+                    html: `<div style="width:26px;height:26px;border-radius:8px;background:#e11d48;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(225,29,72,0.45);display:flex;align-items:center;justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></div>`,
+                    iconSize: [26, 26],
+                    iconAnchor: [13, 13]
                 });
 
-                const marker = L.marker([cLat, cLng], { icon: hIcon }).addTo(this.radarMap);
+                const marker = L.marker([cLat, cLng], { icon: hIcon }).addTo(window._barangayHazardGroup);
                 let photoHtml = comp.photoPreview ? `<img src="${comp.photoPreview}" style="width: 100%; height: 75px; object-fit: cover; border-radius: 6px; margin-top: 5px;" />` : '';
                 marker.bindPopup(`
                     <div style="font-family: inherit; font-size: 12px; color: #0f172a; min-width: 170px;">
@@ -2906,7 +2938,6 @@ function barangayPortal() {
                         ${photoHtml}
                     </div>
                 `);
-                this.hazardMarkers.push(marker);
             });
         },
 
@@ -2946,7 +2977,7 @@ function barangayPortal() {
             // Redraw Purok markers & route for this new barangay
             this.plotPurokMarkers(bLat, bLng);
             this.drawRouteLine(truckLat, truckLng, bLat, bLng);
-            this.plotComplaintHazardMarkers();
+            this.plotComplaintHazardMarkers(true);
 
             setTimeout(() => {
                 if (this.radarMap) this.radarMap.invalidateSize();

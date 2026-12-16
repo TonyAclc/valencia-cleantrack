@@ -1577,25 +1577,43 @@ function driverConsole() {
 
         renderMapObjects() {
             if (!this.driverMap) return;
+            const rawMap = window.Alpine && Alpine.raw ? Alpine.raw(this.driverMap) : this.driverMap;
+            if (rawMap._animatingZoom) {
+                rawMap.once('zoomend', () => this.renderMapObjects());
+                return;
+            }
 
-            // Clear existing stop markers & route line
-            this.stopMarkers.forEach(m => { try { this.driverMap.removeLayer(m); } catch (e) {} });
+            // Use a non-proxied LayerGroup so Leaflet zoom animations stay pixel-locked
+            if (!window._driverStopGroup) {
+                window._driverStopGroup = L.layerGroup().addTo(rawMap);
+            } else {
+                window._driverStopGroup.clearLayers();
+                if (!rawMap.hasLayer(window._driverStopGroup)) {
+                    window._driverStopGroup.addTo(rawMap);
+                }
+            }
             this.stopMarkers = [];
             if (this.routePolyline) {
-                try { this.driverMap.removeLayer(this.routePolyline); } catch (e) {}
+                try { rawMap.removeLayer(this.routePolyline); } catch (e) {}
+                this.routePolyline = null;
             }
 
             const coords = [];
             let focusedMarker = null;
             this.activeStops.forEach((s, idx) => {
+                // Remove resolved/cleared dispatched citizen report pins from the Live Map
+                if (s.is_dispatch && s.done) return;
+
                 coords.push([s.lat, s.lng]);
                 const isNext = this.nextStop && this.nextStop.id === s.id;
-                const bg = s.done ? '#10b981' : (s.is_dispatch ? '#f59e0b' : (s.is_landfill ? '#e11d48' : (isNext ? '#0284c7' : '#64748b')));
-                const label = s.done ? '✓' : (s.is_dispatch ? '🚨' : (idx + 1));
+                const bg = s.done ? '#10b981' : (s.is_dispatch ? '#e11d48' : (s.is_landfill ? '#e11d48' : (isNext ? '#0284c7' : '#64748b')));
+                const innerHtml = s.is_dispatch
+                    ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`
+                    : (s.done ? '✓' : (idx + 1));
 
                 const icon = L.divIcon({
-                    className: 'driver-stop-pin',
-                    html: `<div style="background:${bg};color:white;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.35);">${label}</div>`,
+                    className: 'leaflet-div-icon clean-report-pin',
+                    html: `<div style="background:${bg};color:white;width:26px;height:26px;border-radius:${s.is_dispatch ? '8px' : '50%'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.35);">${innerHtml}</div>`,
                     iconSize: [26, 26],
                     iconAnchor: [13, 13]
                 });
@@ -1605,7 +1623,7 @@ function driverConsole() {
                     : '';
 
                 const marker = L.marker([s.lat, s.lng], { icon })
-                    .addTo(this.driverMap)
+                    .addTo(window._driverStopGroup)
                     .bindPopup(`
                         <div style="font-family:inherit;font-size:12px;min-width:170px;">
                             ${badgeHtml}
@@ -1614,7 +1632,6 @@ function driverConsole() {
                             <button type="button" onclick="window.openDriverStopNav('${s.id}')" style="display:inline-block;margin-top:6px;background:#0284c7;color:white;font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;border:none;cursor:pointer;">Navigate in Google Maps &rarr;</button>
                         </div>
                     `);
-                this.stopMarkers.push(marker);
                 if (this.focusedStopId && this.focusedStopId === s.id) {
                     focusedMarker = { marker, stop: s };
                 }
@@ -1626,14 +1643,14 @@ function driverConsole() {
                     weight: 3,
                     opacity: 0.75,
                     dashArray: '6, 8'
-                }).addTo(this.driverMap);
+                }).addTo(rawMap);
             }
 
             // Driver live marker
             this.updateDriverMarker();
 
             if (focusedMarker) {
-                this.driverMap.setView([focusedMarker.stop.lat, focusedMarker.stop.lng], 15);
+                rawMap.setView([focusedMarker.stop.lat, focusedMarker.stop.lng], 15);
                 focusedMarker.marker.openPopup();
                 this.focusedStopId = null;
             } else if (!this._driverMapFittedOnce) {
@@ -1923,10 +1940,10 @@ function driverConsole() {
                         done: false
                     });
                 } else if (rep.status === 'Resolved') {
-                    const existing = this.activeStops.find(s => s.id === 'dispatch-' + rep.code);
-                    if (existing && !existing.done) {
-                        existing.done = true;
-                        existing.done_at = existing.done_at || 'Cleared';
+                    const beforeLen = this.activeStops.length;
+                    this.activeStops = this.activeStops.filter(s => s.id !== 'dispatch-' + rep.code);
+                    if (this.activeStops.length !== beforeLen && this.driverMap) {
+                        this.renderMapObjects();
                     }
                 }
             });
@@ -1987,11 +2004,8 @@ function driverConsole() {
             const linkedStop = this.activeStops.find(s => s.id === 'dispatch-' + rep.code);
             if (newStatus === 'Resolved') {
                 if (linkedStop) {
-                    if (!linkedStop.done) {
-                        linkedStop.done = true;
-                        linkedStop.done_at = new Date().toLocaleTimeString('en-US', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: true });
-                    }
                     this.moveTruckToLocation(linkedStop.lat, linkedStop.lng, 'Brgy. ' + linkedStop.barangay);
+                    this.activeStops = this.activeStops.filter(s => s.id !== 'dispatch-' + rep.code);
                 } else {
                     const [rLat, rLng] = this.resolveBarangayCoords(rep.barangay);
                     this.moveTruckToLocation(rLat, rLng, 'Brgy. ' + rep.barangay);
