@@ -183,7 +183,15 @@ header[data-scroll-header].header-morphed .header-inner {
 }
 
 .leaflet-div-icon,
-.clean-report-pin {
+.clean-report-pin,
+.purok-stop-pin,
+.custom-purok-icon,
+.admin-purok-pin,
+.custom-truck-marker,
+.custom-div-icon,
+.custom-landfill-icon,
+.custom-b-marker,
+.driver-truck-pin {
     background: transparent !important;
     border: none !important;
     overflow: visible !important;
@@ -193,6 +201,17 @@ header[data-scroll-header].header-morphed .header-inner {
     box-sizing: border-box;
     pointer-events: auto;
     transition: none !important;
+}
+
+/* Zoom-adaptive Purok pins: shrink to crisp mini-dots when zoomed way out (<= 12) without shifting Leaflet's marker anchor */
+.map-zoom-far .purok-pin-dot {
+    transform: scale(0.42) !important;
+    color: transparent !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35) !important;
+}
+
+.map-zoom-far .pulse-ring {
+    display: none !important;
 }
 
 .map-pulse-marker {

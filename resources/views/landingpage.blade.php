@@ -1297,6 +1297,18 @@
     <!-- APP JAVASCRIPT & LEAFLET ENGINE -->
     <script>
         function valenciaApp() {
+            // Non-proxied Leaflet registry (keeps all Leaflet objects outside Alpine.js 3 Proxy so zoom animations stay 100% pixel-locked)
+            const _lm = {
+                map: null,
+                truckMarkers: {},
+                barangayMarkers: {},
+                purokGroup: null,
+                routeGroup: null,
+                hazardGroup: null,
+                lastPurokSig: null,
+                lastHazardSig: null,
+            };
+
             return {
                 mobileMenuOpen: false,
                 openReportModal: false,
@@ -1348,11 +1360,7 @@
                     driver_phone: '0917-882-4001',
                 },
 
-                map: null,
-                truckMarkers: {},
-                barangayMarkers: {},
-                purokMarkers: [],
-                focusedRouteLine: null,
+                // Leaflet map objects live in non-reactive `_lm` above to prevent Alpine Proxy zoom-drift
 
                 get citywideAdvisories() {
                     return this.activeAdvisories.filter(a => !a.barangay_slug);
@@ -1533,10 +1541,12 @@
 
                             if (Array.isArray(data.purok_schedules) && data.purok_schedules.length > 0) {
                                 this.purokSchedules = data.purok_schedules;
-                                if (this.map && this.mapFilterBarangay !== 'ALL') {
-                                    this.renderFocusedPurokPins();
-                    this.renderPublicHazardPins(true);
+                                if (_lm.map && this.mapFilterBarangay !== 'ALL') {
+                                    this.renderFocusedPurokPins(false);
                                 }
+                            }
+                            if (_lm.map) {
+                                this.renderPublicHazardPins(false);
                             }
 
                             if (Array.isArray(data.trucks)) {
@@ -1547,6 +1557,7 @@
                                         (t.barangay_slug && t.barangay_slug === srvTruck.barangay_slug)
                                     );
                                     if (localTruck && srvTruck.lat && srvTruck.lng) {
+                                        const moved = Math.abs(localTruck.lat - Number(srvTruck.lat)) > 0.00001 || Math.abs(localTruck.lng - Number(srvTruck.lng)) > 0.00001;
                                         localTruck.lat = Number(srvTruck.lat);
                                         localTruck.lng = Number(srvTruck.lng);
                                         if (srvTruck.status) localTruck.status = srvTruck.status;
@@ -1555,9 +1566,11 @@
                                         if (srvTruck.current_location) localTruck.currentArea = srvTruck.current_location;
                                         else if (srvTruck.next_barangay) localTruck.currentArea = srvTruck.next_barangay;
 
-                                        if (this.truckMarkers && this.truckMarkers[localTruck.id]) {
-                                            this.truckMarkers[localTruck.id].setLatLng([localTruck.lat, localTruck.lng]);
-                                            this.truckMarkers[localTruck.id].setPopupContent(this.buildTruckPopupHtml(localTruck));
+                                        if (_lm.truckMarkers[localTruck.id] && _lm.map && !_lm.map._animatingZoom) {
+                                            if (moved) {
+                                                _lm.truckMarkers[localTruck.id].setLatLng([localTruck.lat, localTruck.lng]);
+                                            }
+                                            _lm.truckMarkers[localTruck.id].setPopupContent(this.buildTruckPopupHtml(localTruck));
                                         }
                                     }
                                 });
@@ -1589,16 +1602,24 @@
 
                 initMap() {
                     // Center on Valencia City (All 31 Barangays visible initially)
-                    this.map = L.map('valenciaMap', {
+                    _lm.map = L.map('valenciaMap', {
                         center: [7.9111, 125.0934],
                         zoom: 12,
                         zoomControl: true,
                     });
 
+                    const syncZoomClass = () => {
+                        const el = document.getElementById('valenciaMap');
+                        if (!el || !_lm.map) return;
+                        el.classList.toggle('map-zoom-far', _lm.map.getZoom() <= 12);
+                    };
+                    _lm.map.on('zoomend', syncZoomClass);
+                    syncZoomClass();
+
                     const streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Valencia City CENRO',
                         maxZoom: 19
-                    }).addTo(this.map);
+                    }).addTo(_lm.map);
 
                     const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
                         attribution: '&copy; Esri, Maxar, Earthstar Geographics | Valencia City GIS',
@@ -1614,7 +1635,11 @@
                         "🗺️ Street Map": streetLayer,
                         "🛰️ Satellite Imagery": satelliteLayer,
                         "⛰️ Terrain / Topo": topoLayer
-                    }, null, { position: 'topright' }).addTo(this.map);
+                    }, null, { position: 'topright' }).addTo(_lm.map);
+
+                    _lm.routeGroup = L.layerGroup().addTo(_lm.map);
+                    _lm.purokGroup = L.layerGroup().addTo(_lm.map);
+                    _lm.hazardGroup = L.layerGroup().addTo(_lm.map);
 
                     // Add all 31 Barangay Centers
                     this.barangayList.forEach(b => {
@@ -1625,14 +1650,14 @@
                             weight: 2,
                             opacity: 1,
                             fillOpacity: 0.85
-                        }).addTo(this.map);
+                        }).addTo(_lm.map);
 
                         circle.on('click', () => {
                             this.selectBarangayForMap(b.slug);
                         });
 
                         circle.bindTooltip('Brgy. ' + b.name, { direction: 'top', offset: [0, -6] });
-                        this.barangayMarkers[b.slug] = circle;
+                        _lm.barangayMarkers[b.slug] = circle;
                     });
 
                     // Add all 31 Dedicated Barangay Trucks
@@ -1651,31 +1676,45 @@
                             iconAnchor: [16, 16],
                         });
 
-                        const marker = L.marker([t.lat, t.lng], { icon: truckIcon }).addTo(this.map);
+                        const marker = L.marker([t.lat, t.lng], { icon: truckIcon }).addTo(_lm.map);
                         marker.bindPopup(this.buildTruckPopupHtml(t));
-                        this.truckMarkers[t.id] = marker;
+                        _lm.truckMarkers[t.id] = marker;
                     });
                 },
 
                 clearPurokPins() {
-                    this.purokMarkers.forEach(m => { try { this.map.removeLayer(m); } catch (e) {} });
-                    this.purokMarkers = [];
-                    if (this.focusedRouteLine) {
-                        try { this.map.removeLayer(this.focusedRouteLine); } catch (e) {}
-                        this.focusedRouteLine = null;
-                    }
+                    if (_lm.purokGroup) _lm.purokGroup.clearLayers();
+                    if (_lm.routeGroup) _lm.routeGroup.clearLayers();
+                    _lm.lastPurokSig = null;
                 },
 
-                renderFocusedPurokPins() {
-                    if (!this.map) return;
-                    this.clearPurokPins();
-                    if (this.mapFilterBarangay === 'ALL') return;
+                renderFocusedPurokPins(force = false) {
+                    if (!_lm.map) return;
+                    if (_lm.map._animatingZoom) {
+                        _lm.map.once('zoomend', () => this.renderFocusedPurokPins(true));
+                        return;
+                    }
+                    if (this.mapFilterBarangay === 'ALL') {
+                        this.clearPurokPins();
+                        return;
+                    }
 
-                    const truck = this.focusedTruck;
+                    const truck = this.focusedBarangayTruck;
+                    const puroks = this.focusedTodayPuroks;
+                    const sig = this.mapFilterBarangay + '::' +
+                        (truck ? `${Number(truck.lat).toFixed(5)},${Number(truck.lng).toFixed(5)}` : '') + '::' +
+                        puroks.map(p => `${p.id}|${p.collected ? 1 : 0}|${p.lat}|${p.lng}`).join(';;');
+
+                    if (!force && _lm.lastPurokSig === sig) return;
+                    _lm.lastPurokSig = sig;
+
+                    if (_lm.purokGroup) _lm.purokGroup.clearLayers();
+                    if (_lm.routeGroup) _lm.routeGroup.clearLayers();
+
                     const routePts = [];
                     if (truck && truck.lat && truck.lng) routePts.push([Number(truck.lat), Number(truck.lng)]);
 
-                    this.focusedTodayPuroks.forEach((p, i) => {
+                    puroks.forEach((p, i) => {
                         if (!p.lat || !p.lng) return;
                         routePts.push([Number(p.lat), Number(p.lng)]);
                         const bg = p.collected ? '#059669' : '#d97706';
@@ -1685,31 +1724,29 @@
                         const label = p.collected ? '✓' : ('P' + (p.sort_order || (i + 1)));
                         const pin = L.divIcon({
                             className: 'purok-stop-pin',
-                            html: `<div style="background:${bg};color:white;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;border:2px solid white;${ring}">${label}</div>`,
+                            html: `<div class="purok-pin-dot" style="background:${bg};color:white;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;border:2px solid white;${ring}">${label}</div>`,
                             iconSize: [26, 26],
                             iconAnchor: [13, 13]
                         });
-                        const m = L.marker([Number(p.lat), Number(p.lng)], { icon: pin }).addTo(this.map)
+                        L.marker([Number(p.lat), Number(p.lng)], { icon: pin }).addTo(_lm.purokGroup)
                             .bindTooltip(`${p.purok_name}${p.collected ? ' ✓' : ' • TODAY'}`, { direction: 'top', offset: [0, -12], opacity: 0.95 })
                             .bindPopup(`<div class="text-xs font-sans"><strong>${p.purok_name}</strong><br><span class="text-slate-500">${this.effectiveTodayDay} • ${p.time_window}</span><br><strong style="color:${bg};">${p.collected ? '✓ Collected (' + (p.collected_at || 'Done') + ')' : '● Scheduled Today'}</strong></div>`);
-                        this.purokMarkers.push(m);
                     });
 
                     if (routePts.length >= 2) {
-                        this.focusedRouteLine = L.polyline(routePts, {
+                        L.polyline(routePts, {
                             color: '#059669',
                             weight: 3,
                             opacity: 0.7,
                             dashArray: '6, 8'
-                        }).addTo(this.map);
+                        }).addTo(_lm.routeGroup);
                     }
                 },
 
                 renderPublicHazardPins(force = false) {
-                    if (!this.map) return;
-                    const rawMap = window.Alpine && Alpine.raw ? Alpine.raw(this.map) : this.map;
-                    if (rawMap._animatingZoom) {
-                        rawMap.once('zoomend', () => this.renderPublicHazardPins(true));
+                    if (!_lm.map) return;
+                    if (_lm.map._animatingZoom) {
+                        _lm.map.once('zoomend', () => this.renderPublicHazardPins(true));
                         return;
                     }
 
@@ -1718,16 +1755,13 @@
                         : this.focusedBarangayHazards;
 
                     const sig = this.mapFilterBarangay + '::' + visibleHazards.map(h => `${h.code}|${h.type}|${h.lat}|${h.lng}`).join(';;');
-                    if (!force && this._lastPublicHazardSig === sig) return;
-                    this._lastPublicHazardSig = sig;
+                    if (!force && _lm.lastHazardSig === sig) return;
+                    _lm.lastHazardSig = sig;
 
-                    if (!window._publicHazardGroup) {
-                        window._publicHazardGroup = L.layerGroup().addTo(rawMap);
+                    if (!_lm.hazardGroup) {
+                        _lm.hazardGroup = L.layerGroup().addTo(_lm.map);
                     } else {
-                        window._publicHazardGroup.clearLayers();
-                        if (!rawMap.hasLayer(window._publicHazardGroup)) {
-                            window._publicHazardGroup.addTo(rawMap);
-                        }
+                        _lm.hazardGroup.clearLayers();
                     }
 
                     visibleHazards.forEach(hz => {
@@ -1739,7 +1773,7 @@
                             iconSize: [26, 26],
                             iconAnchor: [13, 13]
                         });
-                        L.marker([lat, lng], { icon: hIcon }).addTo(window._publicHazardGroup)
+                        L.marker([lat, lng], { icon: hIcon }).addTo(_lm.hazardGroup)
                             .bindPopup(`
                                 <div class="text-xs font-sans min-w-[180px]">
                                     <span style="display:inline-block;background:#ffe4e6;color:#be123c;font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;margin-bottom:3px;">SERVICE DELAY ALERT</span><br>
@@ -1753,7 +1787,7 @@
                 },
 
                 applyMapBarangayFilter(fly = true) {
-                    if (!this.map) return;
+                    if (!_lm.map) return;
 
                     const slug = this.mapFilterBarangay;
 
@@ -1768,42 +1802,42 @@
 
                     // Show/hide Barangay center dots
                     this.barangayList.forEach(b => {
-                        const m = this.barangayMarkers[b.slug];
+                        const m = _lm.barangayMarkers[b.slug];
                         if (!m) return;
                         if (slug === 'ALL' || b.slug === slug) {
-                            if (!this.map.hasLayer(m)) m.addTo(this.map);
+                            if (!_lm.map.hasLayer(m)) m.addTo(_lm.map);
                         } else {
-                            if (this.map.hasLayer(m)) this.map.removeLayer(m);
+                            if (_lm.map.hasLayer(m)) _lm.map.removeLayer(m);
                         }
                     });
 
                     // Show ONLY the selected barangay's garbage truck (or all 31 when ALL)
                     this.trucks.forEach(t => {
-                        const m = this.truckMarkers[t.id];
+                        const m = _lm.truckMarkers[t.id];
                         if (!m) return;
                         if (slug === 'ALL' || t.barangay_slug === slug) {
-                            if (!this.map.hasLayer(m)) m.addTo(this.map);
+                            if (!_lm.map.hasLayer(m)) m.addTo(_lm.map);
                         } else {
-                            if (this.map.hasLayer(m)) this.map.removeLayer(m);
+                            if (_lm.map.hasLayer(m)) _lm.map.removeLayer(m);
                         }
                     });
 
-                    this.renderFocusedPurokPins();
+                    this.renderFocusedPurokPins(true);
                     this.renderPublicHazardPins(true);
 
                     if (fly) {
                         if (slug === 'ALL') {
-                            this.map.flyTo([7.9111, 125.0934], 12, { duration: 1.0 });
+                            _lm.map.flyTo([7.9111, 125.0934], 12, { duration: 1.0 });
                         } else {
                             const truck = this.focusedBarangayTruck;
                             const bObj = this.focusedBarangayObj;
                             const targetLat = truck ? truck.lat : (bObj ? bObj.lat : 7.9111);
                             const targetLng = truck ? truck.lng : (bObj ? bObj.lng : 125.0934);
-                            this.map.flyTo([targetLat, targetLng], 15, { duration: 1.1 });
-                            if (truck && this.truckMarkers[truck.id]) {
+                            _lm.map.flyTo([targetLat, targetLng], 15, { duration: 1.1 });
+                            if (truck && _lm.truckMarkers[truck.id]) {
                                 setTimeout(() => {
-                                    this.truckMarkers[truck.id].setPopupContent(this.buildTruckPopupHtml(truck));
-                                    this.truckMarkers[truck.id].openPopup();
+                                    _lm.truckMarkers[truck.id].setPopupContent(this.buildTruckPopupHtml(truck));
+                                    _lm.truckMarkers[truck.id].openPopup();
                                 }, 450);
                             }
                         }
@@ -1835,10 +1869,10 @@
                     }
 
                     const b = this.barangayList.find(item => item.name === name);
-                    if (b && this.map) {
+                    if (b && _lm.map) {
                         this.mapFilterBarangay = b.slug;
                         setTimeout(() => {
-                            this.map.invalidateSize();
+                            _lm.map.invalidateSize();
                             this.applyMapBarangayFilter(true);
                         }, 350);
                     }
@@ -1855,7 +1889,7 @@
                             driver: b.driver_name,
                             driver_phone: b.driver_phone,
                         };
-                        if (alsoFilterMap && this.map) {
+                        if (alsoFilterMap && _lm.map) {
                             this.mapFilterBarangay = b.slug;
                             this.applyMapBarangayFilter(true);
                         }
@@ -1893,9 +1927,9 @@
                     if (trackerSection) {
                         trackerSection.scrollIntoView({ behavior: 'smooth' });
                     }
-                    if (this.map) {
+                    if (_lm.map) {
                         setTimeout(() => {
-                            this.map.invalidateSize();
+                            _lm.map.invalidateSize();
                         }, 350);
                     }
                     this.$nextTick(() => {
@@ -1905,14 +1939,15 @@
 
                 startGpsSimulation() {
                     this.simInterval = setInterval(() => {
+                        if (_lm.map && _lm.map._animatingZoom) return;
                         this.trucks.forEach(t => {
                             t.angle = (t.angle + 6) % 360;
                             const rad = t.angle * (Math.PI / 180);
                             const newLat = t.lat + Math.sin(rad) * 0.0005;
                             const newLng = t.lng + Math.cos(rad) * 0.0005;
 
-                            if (this.truckMarkers[t.id]) {
-                                this.truckMarkers[t.id].setLatLng([newLat, newLng]);
+                            if (_lm.truckMarkers[t.id]) {
+                                _lm.truckMarkers[t.id].setLatLng([newLat, newLng]);
                             }
                         });
                     }, 1000);
@@ -2198,8 +2233,8 @@
                     }
                     const truck = this.trucks.find(t => t.id === truckId) || this.trucks[0];
                     setTimeout(() => {
-                        if (this.map) {
-                            this.map.invalidateSize();
+                        if (_lm.map) {
+                            _lm.map.invalidateSize();
                             this.focusTruck(truck);
                         }
                     }, 400);

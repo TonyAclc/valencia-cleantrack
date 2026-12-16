@@ -1650,6 +1650,20 @@
 <!-- ============================================================ -->
 <script>
 function barangayPortal() {
+    // Non-proxied Leaflet registry (keeps all Leaflet objects outside Alpine.js 3 Proxy so zoom stays 100% pixel-locked)
+    const _bm = {
+        map: null,
+        tileLayer: null,
+        truckMarker: null,
+        truckPulseCircle: null,
+        barangayMarker: null,
+        purokGroup: null,
+        hazardGroup: null,
+        routeGroup: null,
+        lastPurokSig: null,
+        lastComplaintPinSig: null,
+    };
+
     return {
         activeTab: 'radar',
         isAdminView: @json(!empty($isAdminView)),
@@ -1679,14 +1693,7 @@ function barangayPortal() {
         toastMessage: '',
         toastTimer: null,
         complaintFilter: 'all',
-        radarMap: null,
-        tileLayer: null,
-        truckMarker: null,
-        truckPulseCircle: null,
-        barangayMarker: null,
-        purokMarkers: [],
-        hazardMarkers: [],
-        routePolyline: null,
+        // Leaflet map objects live in non-reactive `_bm` above to prevent Alpine Proxy zoom-drift
         radarInterval: null,
         isMapExpanded: false,
         showPurokPins: true,
@@ -1858,8 +1865,8 @@ function barangayPortal() {
             this.mobileSidebarOpen = false;
             if (tab === 'radar') {
                 this.$nextTick(() => {
-                    if (this.radarMap) {
-                        setTimeout(() => { this.radarMap.invalidateSize(); }, 150);
+                    if (_bm.map) {
+                        setTimeout(() => { _bm.map.invalidateSize(); }, 150);
                     } else {
                         this.initRadarMap();
                     }
@@ -1959,7 +1966,7 @@ function barangayPortal() {
                         this.allPurokSchedules.push(data.purok);
                         this.generatePuroks();
                         this.currentBarangay.puroks = this.purokList.length;
-                        if (this.radarMap) this.plotPurokMarkers(this.currentBarangay.lat || 7.9073, this.currentBarangay.lng || 125.0920);
+                        if (_bm.map) this.plotPurokMarkers(this.currentBarangay.lat || 7.9073, this.currentBarangay.lng || 125.0920, true);
                         this.showToast(`Added "${data.purok.purok_name}" (${data.purok.collection_day}) — live on Resident & Driver portals!`);
                     }
                 }
@@ -2111,14 +2118,14 @@ function barangayPortal() {
                             if (srvTruck.driver_name) this.assignedTruck.driver = srvTruck.driver_name;
                             if (srvTruck.driver_phone) this.assignedTruck.phone = srvTruck.driver_phone;
                             if (srvTruck.current_location) this.assignedTruck.currentRoad = srvTruck.current_location;
-                            if (this.truckMarker) {
-                                this.truckMarker.setLatLng([newLat, newLng]);
-                                this.truckMarker.setPopupContent(this.buildTruckPopupHtml());
+                            if (_bm.truckMarker && _bm.map && !_bm.map._animatingZoom) {
+                                if (moved) _bm.truckMarker.setLatLng([newLat, newLng]);
+                                _bm.truckMarker.setPopupContent(this.buildTruckPopupHtml());
                             }
-                            if (this.truckPulseCircle) {
-                                this.truckPulseCircle.setLatLng([newLat, newLng]);
+                            if (_bm.truckPulseCircle && _bm.map && !_bm.map._animatingZoom && moved) {
+                                _bm.truckPulseCircle.setLatLng([newLat, newLng]);
                             }
-                            if (moved && this.radarMap) {
+                            if (moved && _bm.map) {
                                 this.drawRouteLine(newLat, newLng, this.currentBarangay.lat || newLat, this.currentBarangay.lng || newLng);
                             }
                         }
@@ -2174,20 +2181,22 @@ function barangayPortal() {
                 if (matches && tel.lat && tel.lng) {
                     const newLat = Number(tel.lat);
                     const newLng = Number(tel.lng);
-                    this.assignedTruck.lat = newLat;
-                    this.assignedTruck.lng = newLng;
+                    if (this.assignedTruck.lat !== newLat || this.assignedTruck.lng !== newLng) {
+                        this.assignedTruck.lat = newLat;
+                        this.assignedTruck.lng = newLng;
+                        if (_bm.truckMarker && _bm.map && !_bm.map._animatingZoom) {
+                            _bm.truckMarker.setLatLng([newLat, newLng]);
+                            _bm.truckMarker.setPopupContent(this.buildTruckPopupHtml());
+                        }
+                        if (_bm.truckPulseCircle && _bm.map && !_bm.map._animatingZoom) {
+                            _bm.truckPulseCircle.setLatLng([newLat, newLng]);
+                        }
+                        if (_bm.map) {
+                            this.drawRouteLine(newLat, newLng, this.currentBarangay.lat || newLat, this.currentBarangay.lng || newLng);
+                        }
+                    }
                     if (typeof tel.speed === 'number') this.assignedTruck.speed = tel.speed;
                     if (typeof tel.loadPercent === 'number') this.assignedTruck.load = tel.loadPercent;
-                    if (this.truckMarker) {
-                        this.truckMarker.setLatLng([newLat, newLng]);
-                        this.truckMarker.setPopupContent(this.buildTruckPopupHtml());
-                    }
-                    if (this.truckPulseCircle) {
-                        this.truckPulseCircle.setLatLng([newLat, newLng]);
-                    }
-                    if (this.radarMap) {
-                        this.drawRouteLine(newLat, newLng, this.currentBarangay.lat || newLat, this.currentBarangay.lng || newLng);
-                    }
                 }
             } catch (e) {}
         },
@@ -2314,7 +2323,7 @@ function barangayPortal() {
                 }).catch(() => {});
             }
             this.savePuroks();
-            if (this.radarMap) this.plotPurokMarkers(this.currentBarangay.lat || 7.9073, this.currentBarangay.lng || 125.0920);
+            if (_bm.map) this.plotPurokMarkers(this.currentBarangay.lat || 7.9073, this.currentBarangay.lng || 125.0920, true);
         },
 
         markAllPuroksCollected() {
@@ -2327,7 +2336,7 @@ function barangayPortal() {
                 p.collectedTime = timeStr;
             });
             this.savePuroks();
-            if (this.radarMap) this.plotPurokMarkers(this.currentBarangay.lat || 7.9073, this.currentBarangay.lng || 125.0920);
+            if (_bm.map) this.plotPurokMarkers(this.currentBarangay.lat || 7.9073, this.currentBarangay.lng || 125.0920, true);
             this.showToast(`All ${this.purokList.length} puroks marked collected!`);
         },
 
@@ -2704,35 +2713,50 @@ function barangayPortal() {
             const mapContainer = document.getElementById('barangay-radar-map');
             if (!mapContainer) return;
 
-            if (this.radarMap) {
+            if (_bm.map) {
                 try {
-                    this.radarMap.remove();
+                    _bm.map.remove();
                 } catch(e) {}
-                this.radarMap = null;
+                _bm.map = null;
             }
-            window._barangayHazardGroup = null;
-            this._lastComplaintPinSig = '';
+            _bm.purokGroup = null;
+            _bm.hazardGroup = null;
+            _bm.routeGroup = null;
+            _bm.lastPurokSig = null;
+            _bm.lastComplaintPinSig = '';
 
             const bLat = this.currentBarangay.lat || 7.9073;
             const bLng = this.currentBarangay.lng || 125.0920;
 
-            this.radarMap = L.map('barangay-radar-map', {
+            _bm.map = L.map('barangay-radar-map', {
                 zoomControl: true,
                 attributionControl: false
             }).setView([bLat, bLng], 15);
 
+            const syncZoomClass = () => {
+                const el = document.getElementById('barangay-radar-map');
+                if (!el || !_bm.map) return;
+                el.classList.toggle('map-zoom-far', _bm.map.getZoom() <= 12);
+            };
+            _bm.map.on('zoomend', syncZoomClass);
+            syncZoomClass();
+
             // Layer 1: OpenStreetMap standard (universal, stable, zero CORS issues)
-            this.tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            _bm.tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap | Valencia CleanTrack'
-            }).addTo(this.radarMap);
+            }).addTo(_bm.map);
+
+            _bm.routeGroup = L.layerGroup().addTo(_bm.map);
+            _bm.purokGroup = L.layerGroup().addTo(_bm.map);
+            _bm.hazardGroup = L.layerGroup().addTo(_bm.map);
 
             // Invalidate size on multiple micro-ticks to ensure tiles NEVER turn gray on layout render
-            setTimeout(() => { if (this.radarMap) this.radarMap.invalidateSize(); }, 100);
-            setTimeout(() => { if (this.radarMap) this.radarMap.invalidateSize(); }, 300);
-            setTimeout(() => { if (this.radarMap) this.radarMap.invalidateSize(); }, 800);
+            setTimeout(() => { if (_bm.map) _bm.map.invalidateSize(); }, 100);
+            setTimeout(() => { if (_bm.map) _bm.map.invalidateSize(); }, 300);
+            setTimeout(() => { if (_bm.map) _bm.map.invalidateSize(); }, 800);
 
-            // 1. Plot Barangay Hall & MRF Marker
+            // 1. Plot Barangay Hall Marker
             const bIcon = L.divIcon({
                 className: 'custom-div-icon',
                 html: `<div style="background-color: #0284c7; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; border: 2.5px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.3); font-weight: bold; font-size: 16px;">🏛️</div>`,
@@ -2740,12 +2764,12 @@ function barangayPortal() {
                 iconAnchor: [17, 17]
             });
 
-            this.barangayMarker = L.marker([bLat, bLng], { icon: bIcon })
-                .addTo(this.radarMap)
+            _bm.barangayMarker = L.marker([bLat, bLng], { icon: bIcon })
+                .addTo(_bm.map)
                 .bindPopup(this.buildBarangayPopupHtml(bLat, bLng));
 
             // 2. Plot Dynamic Purok Waypoint Markers
-            this.plotPurokMarkers(bLat, bLng);
+            this.plotPurokMarkers(bLat, bLng, true);
 
             // 3. Plot Barangay Truck Marker at its REAL Driver GPS position from Database
             const truckLat = Number(this.assignedTruck.lat || this.currentBarangay.truck_lat || bLat);
@@ -2760,19 +2784,19 @@ function barangayPortal() {
                 iconAnchor: [17, 17]
             });
 
-            this.truckMarker = L.marker([truckLat, truckLng], { icon: tIcon })
-                .addTo(this.radarMap)
+            _bm.truckMarker = L.marker([truckLat, truckLng], { icon: tIcon })
+                .addTo(_bm.map)
                 .bindPopup(this.buildTruckPopupHtml());
 
             // Subtle GPS radius ring (stays strictly locked to real truck lat/lng)
-            this.truckPulseCircle = L.circle([truckLat, truckLng], {
+            _bm.truckPulseCircle = L.circle([truckLat, truckLng], {
                 radius: 120,
                 color: '#10b981',
                 fillColor: '#10b981',
                 fillOpacity: 0.10,
                 weight: 1.5,
                 dashArray: '4, 4'
-            }).addTo(this.radarMap);
+            }).addTo(_bm.map);
 
             // 4. Draw Collection Route Line
             this.drawRouteLine(truckLat, truckLng, bLat, bLng);
@@ -2781,7 +2805,7 @@ function barangayPortal() {
             this.plotComplaintHazardMarkers(true);
 
             // 6. Click-to-Pin exact Purok coordinates handler
-            this.radarMap.on('click', (e) => {
+            _bm.map.on('click', (e) => {
                 if (!this.pinEditorOpen || !this.pinningPurokId) return;
                 this.saveBarangayPurokPin(Number(this.pinningPurokId), e.latlng.lat, e.latlng.lng);
             });
@@ -2791,7 +2815,7 @@ function barangayPortal() {
             this.purokPinMode = mode;
             const bLat = this.currentBarangay.lat || 7.9068;
             const bLng = this.currentBarangay.lng || 125.0894;
-            this.plotPurokMarkers(bLat, bLng);
+            this.plotPurokMarkers(bLat, bLng, true);
         },
 
         jumpToPinPurok(purok) {
@@ -2802,9 +2826,9 @@ function barangayPortal() {
             setTimeout(() => {
                 const bLat = this.currentBarangay.lat || 7.9068;
                 const bLng = this.currentBarangay.lng || 125.0894;
-                this.plotPurokMarkers(bLat, bLng);
-                if (this.radarMap && purok.lat && purok.lng) {
-                    this.radarMap.flyTo([Number(purok.lat), Number(purok.lng)], 16, { duration: 0.7 });
+                this.plotPurokMarkers(bLat, bLng, true);
+                if (_bm.map && purok.lat && purok.lng) {
+                    _bm.map.flyTo([Number(purok.lat), Number(purok.lng)], 16, { duration: 0.7 });
                 }
                 this.showToast(`Click the exact real location of ${purok.name} on the map to update its pin.`);
             }, 250);
@@ -2839,28 +2863,40 @@ function barangayPortal() {
                 p.lng = newLng;
                 const bLat = this.currentBarangay.lat || 7.9068;
                 const bLng = this.currentBarangay.lng || 125.0894;
-                this.plotPurokMarkers(bLat, bLng);
-                this.drawRouteLine(this.truckSimPos.lat || bLat, this.truckSimPos.lng || bLng, bLat, bLng);
+                this.plotPurokMarkers(bLat, bLng, true);
+                this.drawRouteLine(this.assignedTruck.lat || bLat, this.assignedTruck.lng || bLng, bLat, bLng);
                 this.showToast(`📍 Saved exact pin for ${p.name} (${newLat}, ${newLng}) — synced to Residents & CENRO!`);
             } catch (e) {
                 this.showToast('Network error saving Purok coordinates.');
             }
         },
 
-        plotPurokMarkers(bLat, bLng) {
-            // Clear previous
-            if (this.purokMarkers && this.purokMarkers.length) {
-                this.purokMarkers.forEach(m => {
-                    try { this.radarMap.removeLayer(m); } catch(e) {}
-                });
+        plotPurokMarkers(bLat, bLng, force = false) {
+            if (!_bm.map) return;
+            if (_bm.map._animatingZoom) {
+                _bm.map.once('zoomend', () => this.plotPurokMarkers(bLat, bLng, true));
+                return;
             }
-            this.purokMarkers = [];
 
-            if (!this.showPurokPins || !this.radarMap) return;
+            if (!this.showPurokPins) {
+                if (_bm.purokGroup) _bm.purokGroup.clearLayers();
+                _bm.lastPurokSig = 'HIDDEN';
+                return;
+            }
 
             const visible = this.purokPinMode === 'today'
                 ? this.purokList.filter(p => p.collection_day === this.effectiveTodayDay)
                 : this.purokList;
+
+            const sig = this.purokPinMode + '::' + visible.map(p => `${p.id}|${p.collected ? 1 : 0}|${p.lat}|${p.lng}|${p.collection_day}`).join(';;');
+            if (!force && _bm.lastPurokSig === sig) return;
+            _bm.lastPurokSig = sig;
+
+            if (!_bm.purokGroup) {
+                _bm.purokGroup = L.layerGroup().addTo(_bm.map);
+            } else {
+                _bm.purokGroup.clearLayers();
+            }
 
             visible.forEach((p, index) => {
                 const order = p.sort_order || (index + 1);
@@ -2877,12 +2913,12 @@ function barangayPortal() {
 
                 const pIcon = L.divIcon({
                     className: 'custom-purok-icon',
-                    html: `<div style="background-color: ${bgCol}; color: white; width: ${size}px; height: ${size}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: ${isToday ? 10 : 9}px; font-weight: 800; border: 2px solid white; ${ring} opacity: ${isToday ? 1 : 0.85};">${label}</div>`,
+                    html: `<div class="purok-pin-dot" style="background-color: ${bgCol}; color: white; width: ${size}px; height: ${size}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: ${isToday ? 10 : 9}px; font-weight: 800; border: 2px solid white; ${ring} opacity: ${isToday ? 1 : 0.85};">${label}</div>`,
                     iconSize: [size, size],
                     iconAnchor: [size / 2, size / 2]
                 });
 
-                const marker = L.marker([pLat, pLng], { icon: pIcon }).addTo(this.radarMap);
+                const marker = L.marker([pLat, pLng], { icon: pIcon }).addTo(_bm.purokGroup);
                 marker.bindTooltip(`${p.name}${isToday ? (p.collected ? ' ✓' : ' • TODAY') : ' (' + p.collection_day.slice(0,3) + ')'}`, {
                     direction: 'top',
                     offset: [0, -12],
@@ -2899,17 +2935,20 @@ function barangayPortal() {
                         <div style="margin-top: 2px; font-size: 10px; color: #94a3b8; font-family: monospace;">${Number(pLat).toFixed(5)}, ${Number(pLng).toFixed(5)}</div>
                     </div>
                 `);
-                this.purokMarkers.push(marker);
             });
         },
 
         drawRouteLine(truckLat, truckLng, bLat, bLng) {
-            if (this.routePolyline && this.radarMap) {
-                try { this.radarMap.removeLayer(this.routePolyline); } catch(e) {}
-                this.routePolyline = null;
+            if (!_bm.map) return;
+            if (_bm.map._animatingZoom) {
+                _bm.map.once('zoomend', () => this.drawRouteLine(truckLat, truckLng, bLat, bLng));
+                return;
             }
-
-            if (!this.radarMap) return;
+            if (!_bm.routeGroup) {
+                _bm.routeGroup = L.layerGroup().addTo(_bm.map);
+            } else {
+                _bm.routeGroup.clearLayers();
+            }
 
             const waypoints = [[truckLat, truckLng]];
             const todayStops = this.purokList.filter(p => p.collection_day === this.effectiveTodayDay && p.lat && p.lng);
@@ -2919,21 +2958,20 @@ function barangayPortal() {
                 waypoints.push([bLat, bLng]);
             }
 
-            this.routePolyline = L.polyline(waypoints, {
+            L.polyline(waypoints, {
                 color: '#059669',
                 weight: 3,
                 opacity: 0.75,
                 dashArray: '6, 8'
-            }).addTo(this.radarMap);
+            }).addTo(_bm.routeGroup);
         },
 
         plotComplaintHazardMarkers(force = false) {
-            if (!this.radarMap) return;
-            const rawMap = window.Alpine && Alpine.raw ? Alpine.raw(this.radarMap) : this.radarMap;
+            if (!_bm.map) return;
 
             // Never mutate Leaflet markers mid-zoom animation (prevents zoom drift/glitching)
-            if (rawMap._animatingZoom) {
-                rawMap.once('zoomend', () => this.plotComplaintHazardMarkers(true));
+            if (_bm.map._animatingZoom) {
+                _bm.map.once('zoomend', () => this.plotComplaintHazardMarkers(true));
                 return;
             }
 
@@ -2945,21 +2983,16 @@ function barangayPortal() {
 
             // Skip unnecessary 5-second redraws when active reports have not changed
             const sig = activeComplaints.map(c => `${c.ticket || c.id}|${c.status}|${c.purok || ''}|${c.type || ''}`).join(';;');
-            if (!force && this._lastComplaintPinSig === sig) {
+            if (!force && _bm.lastComplaintPinSig === sig) {
                 return;
             }
-            this._lastComplaintPinSig = sig;
+            _bm.lastComplaintPinSig = sig;
 
-            // Use a raw (non-Alpine-proxied) Leaflet LayerGroup so zoom transforms stay 100% native
-            if (!window._barangayHazardGroup) {
-                window._barangayHazardGroup = L.layerGroup().addTo(rawMap);
+            if (!_bm.hazardGroup) {
+                _bm.hazardGroup = L.layerGroup().addTo(_bm.map);
             } else {
-                window._barangayHazardGroup.clearLayers();
-                if (!rawMap.hasLayer(window._barangayHazardGroup)) {
-                    window._barangayHazardGroup.addTo(rawMap);
-                }
+                _bm.hazardGroup.clearLayers();
             }
-            this.hazardMarkers = [];
 
             if (activeComplaints.length === 0) return;
 
@@ -2997,7 +3030,7 @@ function barangayPortal() {
                     iconAnchor: [13, 13]
                 });
 
-                const marker = L.marker([cLat, cLng], { icon: hIcon }).addTo(window._barangayHazardGroup);
+                const marker = L.marker([cLat, cLng], { icon: hIcon }).addTo(_bm.hazardGroup);
                 let photoHtml = comp.photoPreview ? `<img src="${comp.photoPreview}" style="width: 100%; height: 75px; object-fit: cover; border-radius: 6px; margin-top: 5px;" />` : '';
                 marker.bindPopup(`
                     <div style="font-family: inherit; font-size: 12px; color: #0f172a; min-width: 170px;">
@@ -3020,15 +3053,15 @@ function barangayPortal() {
         },
 
         updateMapPosition() {
-            if (!this.radarMap || !this.currentBarangay.lat) return;
+            if (!_bm.map || !this.currentBarangay.lat) return;
             const bLat = Number(this.currentBarangay.lat);
             const bLng = Number(this.currentBarangay.lng);
 
-            this.radarMap.setView([bLat, bLng], 15);
+            _bm.map.setView([bLat, bLng], 15);
 
-            if (this.barangayMarker) {
-                this.barangayMarker.setLatLng([bLat, bLng]);
-                this.barangayMarker.setPopupContent(this.buildBarangayPopupHtml(bLat, bLng));
+            if (_bm.barangayMarker) {
+                _bm.barangayMarker.setLatLng([bLat, bLng]);
+                _bm.barangayMarker.setPopupContent(this.buildBarangayPopupHtml(bLat, bLng));
             }
 
             const truckLat = Number(this.assignedTruck.lat || this.currentBarangay.truck_lat || bLat);
@@ -3036,56 +3069,56 @@ function barangayPortal() {
             this.assignedTruck.lat = truckLat;
             this.assignedTruck.lng = truckLng;
 
-            if (this.truckMarker) {
-                this.truckMarker.setLatLng([truckLat, truckLng]);
-                this.truckMarker.setPopupContent(this.buildTruckPopupHtml());
+            if (_bm.truckMarker) {
+                _bm.truckMarker.setLatLng([truckLat, truckLng]);
+                _bm.truckMarker.setPopupContent(this.buildTruckPopupHtml());
             }
-            if (this.truckPulseCircle) {
-                this.truckPulseCircle.setLatLng([truckLat, truckLng]);
+            if (_bm.truckPulseCircle) {
+                _bm.truckPulseCircle.setLatLng([truckLat, truckLng]);
             }
 
             // Redraw Purok markers & route for this new barangay
-            this.plotPurokMarkers(bLat, bLng);
+            this.plotPurokMarkers(bLat, bLng, true);
             this.drawRouteLine(truckLat, truckLng, bLat, bLng);
             this.plotComplaintHazardMarkers(true);
 
             setTimeout(() => {
-                if (this.radarMap) this.radarMap.invalidateSize();
+                if (_bm.map) _bm.map.invalidateSize();
             }, 150);
         },
 
         recenterRadarMap() {
-            if (this.radarMap && this.currentBarangay.lat) {
-                this.radarMap.setView([this.currentBarangay.lat, this.currentBarangay.lng], 15);
+            if (_bm.map && this.currentBarangay.lat) {
+                _bm.map.setView([this.currentBarangay.lat, this.currentBarangay.lng], 15);
             }
         },
 
         toggleMapTile() {
             this.isSatellite = !this.isSatellite;
-            if (this.tileLayer && this.radarMap) {
-                this.radarMap.removeLayer(this.tileLayer);
+            if (_bm.tileLayer && _bm.map) {
+                _bm.map.removeLayer(_bm.tileLayer);
             }
             if (this.isSatellite) {
-                this.tileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                _bm.tileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
                     maxZoom: 19,
                     attribution: '&copy; Esri World Imagery | Valencia CleanTrack'
-                }).addTo(this.radarMap);
+                }).addTo(_bm.map);
             } else {
-                this.tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                _bm.tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     maxZoom: 19,
                     attribution: '&copy; OpenStreetMap | Valencia CleanTrack'
-                }).addTo(this.radarMap);
+                }).addTo(_bm.map);
             }
-            setTimeout(() => { if (this.radarMap) this.radarMap.invalidateSize(); }, 100);
+            setTimeout(() => { if (_bm.map) _bm.map.invalidateSize(); }, 100);
         },
 
         toggleMapExpand() {
             this.isMapExpanded = !this.isMapExpanded;
             setTimeout(() => {
-                if (this.radarMap) {
-                    this.radarMap.invalidateSize();
+                if (_bm.map) {
+                    _bm.map.invalidateSize();
                     if (this.currentBarangay.lat) {
-                        this.radarMap.setView([this.currentBarangay.lat, this.currentBarangay.lng], 15);
+                        _bm.map.setView([this.currentBarangay.lat, this.currentBarangay.lng], 15);
                     }
                 }
                 if (window.lucide) lucide.createIcons();
@@ -3096,14 +3129,14 @@ function barangayPortal() {
             this.showPurokPins = !this.showPurokPins;
             const bLat = this.currentBarangay.lat || 7.9073;
             const bLng = this.currentBarangay.lng || 125.0920;
-            this.plotPurokMarkers(bLat, bLng);
+            this.plotPurokMarkers(bLat, bLng, true);
         },
 
         triggerSimulatedPing() {
             this.isRefreshingRadar = true;
             setTimeout(() => {
                 this.isRefreshingRadar = false;
-                if (this.radarMap) this.radarMap.invalidateSize();
+                if (_bm.map) _bm.map.invalidateSize();
                 this.showToast(`GPS Telemetry synced: ${this.assignedTruck.name} strong along ${this.assignedTruck.currentRoad}.`);
             }, 600);
         }

@@ -1359,6 +1359,15 @@
 
 <script>
 function driverConsole() {
+    // Non-proxied Leaflet registry (keeps all Leaflet objects outside Alpine.js 3 Proxy so zoom stays 100% pixel-locked)
+    const _dm = {
+        map: null,
+        tileLayer: null,
+        driverMarker: null,
+        stopGroup: null,
+        routeGroup: null,
+    };
+
     return {
         units: @json($units),
         selectedUnitId: @json($defaultUnitId ?? 'truck-poblacion'),
@@ -1535,13 +1544,8 @@ function driverConsole() {
             accuracy: 10
         },
 
-        // Map Engine
-        driverMap: null,
-        tileLayer: null,
+        // Map Engine (Leaflet objects live in non-reactive `_dm` above to prevent Alpine Proxy zoom-drift)
         isSatellite: false,
-        driverMarker: null,
-        stopMarkers: [],
-        routePolyline: null,
 
         // Hazard Reporter
         selectedHazard: null,
@@ -1715,7 +1719,7 @@ function driverConsole() {
             this.stopGpsBroadcast(true);
             this.loadUnit(this.selectedUnitId);
             this.syncDispatchedJobsIntoRoute();
-            if (this.driverMap) {
+            if (_dm.map) {
                 this.renderMapObjects();
             }
             this.showToast('Switched to ' + this.activeUnit.name);
@@ -1813,7 +1817,7 @@ function driverConsole() {
             }
 
             this.publishTelemetry();
-            if (this.driverMap) {
+            if (_dm.map) {
                 this.renderMapObjects();
             }
             this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
@@ -1880,7 +1884,7 @@ function driverConsole() {
             } catch (e) {}
 
             this.updateDriverMarker();
-            if (this.driverMap) {
+            if (_dm.map) {
                 this.renderMapObjects();
                 this.fitRouteBounds();
             }
@@ -2080,11 +2084,11 @@ function driverConsole() {
             this.activeTab = tab;
             if (tab === 'map') {
                 this.$nextTick(() => {
-                    if (!this.driverMap) {
+                    if (!_dm.map) {
                         this.initDriverMap();
                     } else {
                         setTimeout(() => {
-                            this.driverMap.invalidateSize();
+                            _dm.map.invalidateSize();
                             this.fitRouteBounds();
                         }, 150);
                     }
@@ -2098,43 +2102,43 @@ function driverConsole() {
 
         initDriverMap() {
             const container = document.getElementById('driver-route-map');
-            if (!container || this.driverMap) return;
+            if (!container || _dm.map) return;
 
-            this.driverMap = L.map('driver-route-map', {
+            _dm.map = L.map('driver-route-map', {
                 zoomControl: true,
                 attributionControl: false
             }).setView([this.gpsCoords.lat, this.gpsCoords.lng], 13);
 
-            this.tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            const syncZoomClass = () => {
+                const el = document.getElementById('driver-route-map');
+                if (!el || !_dm.map) return;
+                el.classList.toggle('map-zoom-far', _dm.map.getZoom() <= 12);
+            };
+            _dm.map.on('zoomend', syncZoomClass);
+            syncZoomClass();
+
+            _dm.tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19
-            }).addTo(this.driverMap);
+            }).addTo(_dm.map);
+
+            _dm.routeGroup = L.layerGroup().addTo(_dm.map);
+            _dm.stopGroup = L.layerGroup().addTo(_dm.map);
 
             this.renderMapObjects();
-            setTimeout(() => { if (this.driverMap) this.driverMap.invalidateSize(); }, 200);
+            setTimeout(() => { if (_dm.map) _dm.map.invalidateSize(); }, 200);
         },
 
         renderMapObjects() {
-            if (!this.driverMap) return;
-            const rawMap = window.Alpine && Alpine.raw ? Alpine.raw(this.driverMap) : this.driverMap;
-            if (rawMap._animatingZoom) {
-                rawMap.once('zoomend', () => this.renderMapObjects());
+            if (!_dm.map) return;
+            if (_dm.map._animatingZoom) {
+                _dm.map.once('zoomend', () => this.renderMapObjects());
                 return;
             }
 
-            // Use a non-proxied LayerGroup so Leaflet zoom animations stay pixel-locked
-            if (!window._driverStopGroup) {
-                window._driverStopGroup = L.layerGroup().addTo(rawMap);
-            } else {
-                window._driverStopGroup.clearLayers();
-                if (!rawMap.hasLayer(window._driverStopGroup)) {
-                    window._driverStopGroup.addTo(rawMap);
-                }
-            }
-            this.stopMarkers = [];
-            if (this.routePolyline) {
-                try { rawMap.removeLayer(this.routePolyline); } catch (e) {}
-                this.routePolyline = null;
-            }
+            if (!_dm.stopGroup) _dm.stopGroup = L.layerGroup().addTo(_dm.map);
+            else _dm.stopGroup.clearLayers();
+            if (!_dm.routeGroup) _dm.routeGroup = L.layerGroup().addTo(_dm.map);
+            else _dm.routeGroup.clearLayers();
 
             const coords = [];
             let focusedMarker = null;
@@ -2151,7 +2155,7 @@ function driverConsole() {
 
                 const icon = L.divIcon({
                     className: 'leaflet-div-icon clean-report-pin',
-                    html: `<div style="background:${bg};color:white;width:26px;height:26px;border-radius:${s.is_dispatch ? '8px' : '50%'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.35);">${innerHtml}</div>`,
+                    html: `<div class="${s.is_dispatch || s.is_landfill ? '' : 'purok-pin-dot'}" style="background:${bg};color:white;width:26px;height:26px;border-radius:${s.is_dispatch ? '8px' : '50%'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.35);">${innerHtml}</div>`,
                     iconSize: [26, 26],
                     iconAnchor: [13, 13]
                 });
@@ -2161,7 +2165,7 @@ function driverConsole() {
                     : '';
 
                 const marker = L.marker([s.lat, s.lng], { icon })
-                    .addTo(window._driverStopGroup)
+                    .addTo(_dm.stopGroup)
                     .bindPopup(`
                         <div style="font-family:inherit;font-size:12px;min-width:170px;">
                             ${badgeHtml}
@@ -2176,19 +2180,19 @@ function driverConsole() {
             });
 
             if (coords.length > 1) {
-                this.routePolyline = L.polyline(coords, {
+                L.polyline(coords, {
                     color: '#059669',
                     weight: 3,
                     opacity: 0.75,
                     dashArray: '6, 8'
-                }).addTo(rawMap);
+                }).addTo(_dm.routeGroup);
             }
 
             // Driver live marker
             this.updateDriverMarker();
 
             if (focusedMarker) {
-                rawMap.setView([focusedMarker.stop.lat, focusedMarker.stop.lng], 15);
+                _dm.map.setView([focusedMarker.stop.lat, focusedMarker.stop.lng], 15);
                 focusedMarker.marker.openPopup();
                 this.focusedStopId = null;
             } else if (!this._driverMapFittedOnce) {
@@ -2198,38 +2202,38 @@ function driverConsole() {
         },
 
         updateDriverMarker() {
-            if (!this.driverMap) return;
-            if (!this.driverMarker) {
+            if (!_dm.map || _dm.map._animatingZoom) return;
+            if (!_dm.driverMarker) {
                 const truckIcon = L.divIcon({
                     className: 'driver-truck-pin',
                     html: `<div style="background:#059669;color:white;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;border:2.5px solid white;box-shadow:0 4px 10px rgba(0,0,0,0.35);">🚛</div>`,
                     iconSize: [32, 32],
                     iconAnchor: [16, 16]
                 });
-                this.driverMarker = L.marker([this.gpsCoords.lat, this.gpsCoords.lng], { icon: truckIcon })
-                    .addTo(this.driverMap)
+                _dm.driverMarker = L.marker([this.gpsCoords.lat, this.gpsCoords.lng], { icon: truckIcon })
+                    .addTo(_dm.map)
                     .bindPopup(`<strong>${this.activeUnit.name}</strong><br>${this.activeUnit.driver}`);
             } else {
-                this.driverMarker.setLatLng([this.gpsCoords.lat, this.gpsCoords.lng]);
+                _dm.driverMarker.setLatLng([this.gpsCoords.lat, this.gpsCoords.lng]);
             }
         },
 
         fitRouteBounds() {
-            if (!this.driverMap || !this.activeStops.length) return;
+            if (!_dm.map || !this.activeStops.length) return;
             const pts = this.activeStops.map(s => [s.lat, s.lng]);
             pts.push([this.gpsCoords.lat, this.gpsCoords.lng]);
-            this.driverMap.fitBounds(pts, { padding: [30, 30] });
+            _dm.map.fitBounds(pts, { padding: [30, 30] });
         },
 
         toggleMapTile() {
             this.isSatellite = !this.isSatellite;
-            if (this.tileLayer && this.driverMap) {
-                this.driverMap.removeLayer(this.tileLayer);
+            if (_dm.tileLayer && _dm.map) {
+                _dm.map.removeLayer(_dm.tileLayer);
             }
             const url = this.isSatellite
                 ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
                 : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-            this.tileLayer = L.tileLayer(url, { maxZoom: 19 }).addTo(this.driverMap);
+            _dm.tileLayer = L.tileLayer(url, { maxZoom: 19 }).addTo(_dm.map);
         },
 
         // ====================================================
@@ -2487,7 +2491,7 @@ function driverConsole() {
                 existing.done_at = new Date().toLocaleTimeString('en-US', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: true });
             }
 
-            if (this.driverMap) {
+            if (_dm.map) {
                 this.renderMapObjects();
             }
             return existing;
@@ -2498,11 +2502,11 @@ function driverConsole() {
             this.focusedStopId = stop.id;
             this.activeTab = 'map';
             this.$nextTick(() => {
-                if (!this.driverMap) {
+                if (!_dm.map) {
                     this.initDriverMap();
                 } else {
                     setTimeout(() => {
-                        this.driverMap.invalidateSize();
+                        _dm.map.invalidateSize();
                         this.renderMapObjects();
                     }, 150);
                 }
@@ -2569,7 +2573,7 @@ function driverConsole() {
                 } else if (rep.status === 'Resolved') {
                     const beforeLen = this.activeStops.length;
                     this.activeStops = this.activeStops.filter(s => s.id !== 'dispatch-' + rep.code);
-                    if (this.activeStops.length !== beforeLen && this.driverMap) {
+                    if (this.activeStops.length !== beforeLen && _dm.map) {
                         this.renderMapObjects();
                     }
                 }
@@ -2641,7 +2645,7 @@ function driverConsole() {
                     const [rLat, rLng] = this.resolveBarangayCoords(rep.barangay);
                     this.moveTruckToLocation(rLat, rLng, 'Brgy. ' + rep.barangay);
                 }
-                if (this.driverMap) this.renderMapObjects();
+                if (_dm.map) this.renderMapObjects();
             }
 
             if (!silent) {
@@ -2821,8 +2825,8 @@ function driverConsole() {
             this.wideMode = !this.wideMode;
             try { localStorage.setItem('cleanTrack_driverDesktopMode', this.wideMode ? '1' : '0'); } catch (e) {}
             setTimeout(() => {
-                if (this.driverMap) {
-                    this.driverMap.invalidateSize();
+                if (_dm.map) {
+                    _dm.map.invalidateSize();
                     this.fitRouteBounds();
                 }
                 if (window.lucide) lucide.createIcons();

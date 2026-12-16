@@ -1847,6 +1847,22 @@
     <!-- ======================================================== -->
     <script>
         function adminApp() {
+            // Non-proxied Leaflet registry (keeps all Leaflet objects outside Alpine.js 3 Proxy so zoom stays 100% pixel-locked)
+            const _am = {
+                map: null,
+                osmLayer: null,
+                satelliteLayer: null,
+                truckMarkers: {},
+                truckPolylines: {},
+                barangayMarkers: {},
+                baroboLandfillMarker: null,
+                purokGroup: null,
+                purokMarkerById: {},
+                routeGroup: null,
+                hazardGroup: null,
+                lastAdminHazardSig: null,
+            };
+
             return {
                 activeTab: 'dispatch',
                 isSimulating: false,
@@ -1933,9 +1949,6 @@
                 adminPurokFilterMode: 'today',
                 pinModeOpen: false,
                 pinningPurokId: '',
-                purokMapMarkers: [],
-                purokMarkerById: {},
-                focusedRouteLine: null,
 
                 // Form states
                 dispatchForm: {
@@ -2010,14 +2023,7 @@
                 // Citizen Incident Tickets (Populated live from Laravel Database API)
                 tickets: [],
 
-                // Leaflet Map Objects
-                map: null,
-                osmLayer: null,
-                satelliteLayer: null,
-                truckMarkers: {},
-                truckPolylines: {},
-                barangayMarkers: {},
-                baroboLandfillMarker: null,
+                // Leaflet Map Objects live in non-reactive `_am` above to prevent Alpine Proxy zoom-drift
 
                 get filteredAdminTrucks() {
                     const q = (this.fleetSearchQuery || '').trim().toLowerCase();
@@ -2248,14 +2254,14 @@
                                 if (typeof tel.loadPercent === 'number') truck.fill = tel.loadPercent;
                                 if (tel.nextBarangay) truck.location = 'En route: Brgy. ' + tel.nextBarangay;
 
-                                if (this.truckMarkers[truck.id]) {
-                                    this.truckMarkers[truck.id].setLatLng([truck.lat, truck.lng]);
+                                if (_am.truckMarkers[truck.id] && _am.map && !_am.map._animatingZoom) {
+                                    _am.truckMarkers[truck.id].setLatLng([truck.lat, truck.lng]);
                                 }
                                 if (moved) {
                                     truck.trail.push([truck.lat, truck.lng]);
                                     if (truck.trail.length > 30) truck.trail.shift();
-                                    if (this.truckPolylines[truck.id]) {
-                                        this.truckPolylines[truck.id].setLatLngs(truck.trail);
+                                    if (_am.truckPolylines[truck.id] && _am.map && !_am.map._animatingZoom) {
+                                        _am.truckPolylines[truck.id].setLatLngs(truck.trail);
                                     }
                                     if (this.focusedMapBarangaySlug && this.focusedMapBarangaySlug === truck.barangay_slug) {
                                         this.plotFocusedBarangayPuroks(this.focusedMapBarangaySlug, this.focusedMapBarangayName);
@@ -2288,10 +2294,9 @@
                 },
 
                 plotDriverHazardsOnMap(force = false) {
-                    if (!this.map) return;
-                    const rawMap = window.Alpine && Alpine.raw ? Alpine.raw(this.map) : this.map;
-                    if (rawMap._animatingZoom) {
-                        rawMap.once('zoomend', () => this.plotDriverHazardsOnMap(true));
+                    if (!_am.map) return;
+                    if (_am.map._animatingZoom) {
+                        _am.map.once('zoomend', () => this.plotDriverHazardsOnMap(true));
                         return;
                     }
 
@@ -2301,16 +2306,13 @@
                     });
 
                     const sig = activeHazards.map(h => `${h.id}|${h.type}|${h.coords || ''}`).join(';;');
-                    if (!force && this._lastAdminHazardSig === sig) return;
-                    this._lastAdminHazardSig = sig;
+                    if (!force && _am.lastAdminHazardSig === sig) return;
+                    _am.lastAdminHazardSig = sig;
 
-                    if (!window._adminHazardGroup) {
-                        window._adminHazardGroup = L.layerGroup().addTo(rawMap);
+                    if (!_am.hazardGroup) {
+                        _am.hazardGroup = L.layerGroup().addTo(_am.map);
                     } else {
-                        window._adminHazardGroup.clearLayers();
-                        if (!rawMap.hasLayer(window._adminHazardGroup)) {
-                            window._adminHazardGroup.addTo(rawMap);
-                        }
+                        _am.hazardGroup.clearLayers();
                     }
                     this.hazardMapMarkers = [];
 
@@ -2328,7 +2330,7 @@
                             iconSize: [26, 26],
                             iconAnchor: [13, 13]
                         });
-                        L.marker([lat, lng], { icon }).addTo(window._adminHazardGroup)
+                        L.marker([lat, lng], { icon }).addTo(_am.hazardGroup)
                             .bindPopup(`<div style="font-size:12px;"><strong style="color:#e11d48;">${hz.type}</strong><br>${hz.unit} (${hz.driver})<br>Brgy. ${hz.barangay} &bull; ${hz.time}${hz.note ? '<br><em>' + hz.note + '</em>' : ''}</div>`);
                     });
                 },
@@ -2361,14 +2363,14 @@
                                         else if (srv.next_barangay) truck.location = 'En route: Brgy. ' + srv.next_barangay;
                                         if (srv.driver_name) truck.driver = srv.driver_name;
                                         if (srv.driver_phone) truck.phone = srv.driver_phone;
-                                        if (this.truckMarkers[truck.id]) {
-                                            this.truckMarkers[truck.id].setLatLng([truck.lat, truck.lng]);
+                                        if (_am.truckMarkers[truck.id] && _am.map && !_am.map._animatingZoom && moved) {
+                                            _am.truckMarkers[truck.id].setLatLng([truck.lat, truck.lng]);
                                         }
                                         if (moved) {
                                             truck.trail.push([truck.lat, truck.lng]);
                                             if (truck.trail.length > 30) truck.trail.shift();
-                                            if (this.truckPolylines[truck.id]) {
-                                                this.truckPolylines[truck.id].setLatLngs(truck.trail);
+                                            if (_am.truckPolylines[truck.id] && _am.map && !_am.map._animatingZoom) {
+                                                _am.truckPolylines[truck.id].setLatLngs(truck.trail);
                                             }
                                             if (this.focusedMapBarangaySlug && this.focusedMapBarangaySlug === truck.barangay_slug) {
                                                 focusedTruckMoved = true;
@@ -2838,9 +2840,9 @@
                     this.$nextTick(() => {
                         if (window.lucide) lucide.createIcons();
                         if (window.refreshScrollMorph) window.refreshScrollMorph();
-                        if (tab === 'dispatch' && this.map) {
+                        if (tab === 'dispatch' && _am.map) {
                             setTimeout(() => {
-                                this.map.invalidateSize();
+                                _am.map.invalidateSize();
                             }, 150);
                         }
                     });
@@ -2848,28 +2850,40 @@
 
                 initMap() {
                     const mapContainer = document.getElementById('admin-map');
-                    if (!mapContainer || this.map) return;
+                    if (!mapContainer || _am.map) return;
 
                     // Centered at Valencia City proper (7.9064, 125.0949)
-                    this.map = L.map('admin-map', {
+                    _am.map = L.map('admin-map', {
                         zoomControl: true,
                         attributionControl: true
                     }).setView([7.9064, 125.0949], 12);
 
+                    const syncZoomClass = () => {
+                        const el = document.getElementById('admin-map');
+                        if (!el || !_am.map) return;
+                        el.classList.toggle('map-zoom-far', _am.map.getZoom() <= 12);
+                    };
+                    _am.map.on('zoomend', syncZoomClass);
+                    syncZoomClass();
+
                     // Layer 1: Leaflet OpenStreetMap
-                    this.osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    _am.osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                         maxZoom: 19,
                         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Valencia City CENRO'
-                    }).addTo(this.map);
+                    }).addTo(_am.map);
 
                     // Layer 2: ESRI World Imagery (Satellite)
-                    this.satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    _am.satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
                         maxZoom: 18,
                         attribution: '&copy; Esri, Maxar, Earthstar Geographics | Valencia City GIS'
                     });
 
+                    _am.routeGroup = L.layerGroup().addTo(_am.map);
+                    _am.purokGroup = L.layerGroup().addTo(_am.map);
+                    _am.hazardGroup = L.layerGroup().addTo(_am.map);
+
                     // Click-to-Pin exact Purok coordinates handler (Option 2)
-                    this.map.on('click', (e) => {
+                    _am.map.on('click', (e) => {
                         if (!this.pinModeOpen || !this.pinningPurokId) return;
                         this.saveAdminPurokPin(Number(this.pinningPurokId), e.latlng.lat, e.latlng.lng);
                     });
@@ -2882,8 +2896,8 @@
                         iconAnchor: [15, 15]
                     });
 
-                    this.baroboLandfillMarker = L.marker([7.9061, 125.0325], { icon: landfillIcon })
-                        .addTo(this.map)
+                    _am.baroboLandfillMarker = L.marker([7.9061, 125.0325], { icon: landfillIcon })
+                        .addTo(_am.map)
                         .bindPopup(`
                             <div style="font-family: inherit; font-size: 12px; color: #0f172a;">
                                 <strong style="color: #e11d48; font-size: 13px;">Valencia City Sanitary Landfill (SLF)</strong><br>
@@ -2901,7 +2915,7 @@
                             iconAnchor: [4, 4]
                         });
 
-                        const marker = L.marker(coords, { icon: bIcon }).addTo(this.map);
+                        const marker = L.marker(coords, { icon: bIcon }).addTo(_am.map);
                         const bSlug = name.toLowerCase().replace(/\s+/g, '-');
                         marker.on('click', () => {
                             this.plotFocusedBarangayPuroks(bSlug, name);
@@ -2910,13 +2924,13 @@
                             <div style="font-family: inherit; font-size: 12px; color: #0f172a;">
                                 <strong>Brgy. ${name}</strong><br>
                                 <span style="font-size: 11px; color: #64748b;">Valencia City, Bukidnon</span><br>
-                                <span style="font-size: 10px; color: #16a34a; font-weight: bold;">Dedicated Barangay Truck &bull; Mon&ndash;Sat Purok Split</span>
+                                <span style="font-size: 10px; color: #16a34a; font-weight: bold;">Dedicated Barangay Truck &bull; Mon&ndash;Fri Purok Split</span>
                             </div>
                         `);
-                        this.barangayMarkers[name] = marker;
+                        _am.barangayMarkers[name] = marker;
                     }
 
-                    // 6 Trucks with breadcrumb polylines
+                    // 31 Trucks with breadcrumb polylines
                     this.trucks.forEach(t => {
                         const color = t.status === 'En Route' ? '#16a34a' : '#f59e0b';
                         const tIcon = L.divIcon({
@@ -2928,7 +2942,7 @@
                             iconAnchor: [16, 16]
                         });
 
-                        const marker = L.marker([t.lat, t.lng], { icon: tIcon }).addTo(this.map);
+                        const marker = L.marker([t.lat, t.lng], { icon: tIcon }).addTo(_am.map);
                         marker.on('click', () => {
                             if (t.barangay_slug) {
                                 this.plotFocusedBarangayPuroks(t.barangay_slug, t.barangay_name || t.name);
@@ -2943,28 +2957,28 @@
                                 <span style="color: #64748b; font-size: 10px;">Speed: ${t.speed} km/h &bull; Fuel: ${t.fuel}%</span>
                             </div>
                         `);
-                        this.truckMarkers[t.id] = marker;
+                        _am.truckMarkers[t.id] = marker;
 
                         // Initialize Breadcrumb Trail Polyline (Feature 2)
                         t.trail = [[t.lat, t.lng]];
-                        this.truckPolylines[t.id] = L.polyline(t.trail, {
+                        _am.truckPolylines[t.id] = L.polyline(t.trail, {
                             color: '#16a34a',
                             weight: 3.5,
                             opacity: 0.65,
                             dashArray: '5, 8'
-                        }).addTo(this.map);
+                        }).addTo(_am.map);
                     });
                 },
 
                 setMapLayer(layer) {
                     this.currentMapLayer = layer;
                     if (layer === 'satellite') {
-                        this.map.removeLayer(this.osmLayer);
-                        this.satelliteLayer.addTo(this.map);
+                        _am.map.removeLayer(_am.osmLayer);
+                        _am.satelliteLayer.addTo(_am.map);
                         this.showToast('Switched to ESRI Satellite Aerial View');
                     } else {
-                        this.map.removeLayer(this.satelliteLayer);
-                        this.osmLayer.addTo(this.map);
+                        _am.map.removeLayer(_am.satelliteLayer);
+                        _am.osmLayer.addTo(_am.map);
                         this.showToast('Switched to OpenStreetMap Standard View');
                     }
                 },
@@ -2974,15 +2988,15 @@
                     if (val === 'barobo-slf') {
                         this.switchTab('dispatch');
                         setTimeout(() => {
-                            if (this.map) {
-                                this.map.flyTo([7.9061, 125.0325], 15, { duration: 1.2 });
-                                if (this.baroboLandfillMarker) setTimeout(() => this.baroboLandfillMarker.openPopup(), 1200);
+                            if (_am.map) {
+                                _am.map.flyTo([7.9061, 125.0325], 15, { duration: 1.2 });
+                                if (_am.baroboLandfillMarker) setTimeout(() => _am.baroboLandfillMarker.openPopup(), 1200);
                                 this.showToast('Centered map on Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo)');
                             }
                         }, 180);
                         return;
                     }
-                    if (!this.map) return;
+                    if (!_am.map) return;
                     if (val.startsWith('truck:')) {
                         const id = parseInt(val.split(':')[1]);
                         const truck = this.trucks.find(t => t.id === id);
@@ -2993,27 +3007,27 @@
                         if (coords) {
                             const slug = name.toLowerCase().replace(/\s+/g, '-');
                             this.plotFocusedBarangayPuroks(slug, name);
-                            this.map.flyTo(coords, 15, { duration: 1.2 });
-                            const marker = this.barangayMarkers[name];
+                            _am.map.flyTo(coords, 15, { duration: 1.2 });
+                            const marker = _am.barangayMarkers[name];
                             if (marker) setTimeout(() => marker.openPopup(), 1200);
                             this.showToast(`Showing Brgy. ${name} & its Purok collection pins`);
                         }
                     } else if (this.barangayCoords[val]) {
                         const slug = val.toLowerCase().replace(/\s+/g, '-');
                         this.plotFocusedBarangayPuroks(slug, val);
-                        this.map.flyTo(this.barangayCoords[val], 15, { duration: 1.2 });
-                        const marker = this.barangayMarkers[val];
+                        _am.map.flyTo(this.barangayCoords[val], 15, { duration: 1.2 });
+                        const marker = _am.barangayMarkers[val];
                         if (marker) setTimeout(() => marker.openPopup(), 1200);
                     }
                 },
 
                 focusTruck(truck) {
-                    if (!this.map) return;
+                    if (!_am.map) return;
                     if (truck.barangay_slug) {
                         this.plotFocusedBarangayPuroks(truck.barangay_slug, truck.barangay_name || truck.name);
                     }
-                    this.map.flyTo([truck.lat, truck.lng], 15, { duration: 1 });
-                    const marker = this.truckMarkers[truck.id];
+                    _am.map.flyTo([truck.lat, truck.lng], 15, { duration: 1 });
+                    const marker = _am.truckMarkers[truck.id];
                     if (marker) {
                         setTimeout(() => marker.openPopup(), 1000);
                     }
@@ -3054,7 +3068,7 @@
                         p.lat = newLat;
                         p.lng = newLng;
                         this.plotFocusedBarangayPuroks(this.focusedMapBarangaySlug, this.focusedMapBarangayName);
-                        const mk = this.purokMarkerById[p.id];
+                        const mk = _am.purokMarkerById[p.id];
                         if (mk) mk.openPopup();
                         this.showToast(`📍 Saved exact pin for ${p.purok_name} (${newLat}, ${newLng})`);
                     } catch (e) {
@@ -3063,23 +3077,25 @@
                 },
 
                 focusPurokPin(p) {
-                    if (!this.map || !p) return;
+                    if (!_am.map || !p) return;
                     if (p.lat && p.lng) {
-                        this.map.flyTo([Number(p.lat), Number(p.lng)], 16, { duration: 0.7 });
+                        _am.map.flyTo([Number(p.lat), Number(p.lng)], 16, { duration: 0.7 });
                     }
-                    const mk = this.purokMarkerById[p.id];
+                    const mk = _am.purokMarkerById[p.id];
                     if (mk) setTimeout(() => mk.openPopup(), 720);
                 },
 
                 plotFocusedBarangayPuroks(slug, name) {
-                    if (!this.map || !slug) return;
-                    this.purokMapMarkers.forEach(m => { try { this.map.removeLayer(m); } catch (e) {} });
-                    this.purokMapMarkers = [];
-                    this.purokMarkerById = {};
-                    if (this.focusedRouteLine) {
-                        try { this.map.removeLayer(this.focusedRouteLine); } catch (e) {}
-                        this.focusedRouteLine = null;
+                    if (!_am.map || !slug) return;
+                    if (_am.map._animatingZoom) {
+                        _am.map.once('zoomend', () => this.plotFocusedBarangayPuroks(slug, name));
+                        return;
                     }
+                    if (!_am.purokGroup) _am.purokGroup = L.layerGroup().addTo(_am.map);
+                    else _am.purokGroup.clearLayers();
+                    if (!_am.routeGroup) _am.routeGroup = L.layerGroup().addTo(_am.map);
+                    else _am.routeGroup.clearLayers();
+                    _am.purokMarkerById = {};
 
                     this.focusedMapBarangaySlug = slug;
                     this.focusedMapBarangayName = name || slug;
@@ -3097,12 +3113,12 @@
                         if (truck && truck.lat && truck.lng) routePts.push([Number(truck.lat), Number(truck.lng)]);
                         todayPuroks.forEach(p => routePts.push([Number(p.lat), Number(p.lng)]));
                         if (routePts.length >= 2) {
-                            this.focusedRouteLine = L.polyline(routePts, {
+                            L.polyline(routePts, {
                                 color: '#059669',
                                 weight: 3,
                                 opacity: 0.75,
                                 dashArray: '6, 8'
-                            }).addTo(this.map);
+                            }).addTo(_am.routeGroup);
                         }
                     }
 
@@ -3118,10 +3134,10 @@
                                 ? 'box-shadow:0 2px 8px rgba(5,150,105,0.45);'
                                 : 'box-shadow:0 0 0 5px rgba(217,119,6,0.28), 0 2px 8px rgba(15,23,42,0.25);';
                             const label = p.collected ? '✓' : shortNum;
-                            html = `<div style="background:${bg};color:white;width:28px;height:28px;border-radius:9999px;border:2.5px solid white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;letter-spacing:-0.02em;${ring}">${label}</div>`;
+                            html = `<div class="purok-pin-dot" style="background:${bg};color:white;width:28px;height:28px;border-radius:9999px;border:2.5px solid white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;letter-spacing:-0.02em;${ring}">${label}</div>`;
                             size = [28, 28];
                         } else {
-                            html = `<div style="background:#475569;color:white;width:20px;height:20px;border-radius:9999px;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;opacity:0.85;box-shadow:0 1px 4px rgba(15,23,42,0.25);">${p.sort_order || '•'}</div>`;
+                            html = `<div class="purok-pin-dot" style="background:#475569;color:white;width:20px;height:20px;border-radius:9999px;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;opacity:0.85;box-shadow:0 1px 4px rgba(15,23,42,0.25);">${p.sort_order || '•'}</div>`;
                             size = [20, 20];
                         }
 
@@ -3138,7 +3154,7 @@
                                 ? `<span style="color:#d97706;font-weight:700;">● Scheduled Today (${p.time_window || '06:00 AM'})</span>`
                                 : `<span style="color:#64748b;">Scheduled: ${p.collection_day}</span>`);
 
-                        const m = L.marker([Number(p.lat), Number(p.lng)], { icon: pIcon }).addTo(this.map)
+                        const m = L.marker([Number(p.lat), Number(p.lng)], { icon: pIcon }).addTo(_am.purokGroup)
                             .bindTooltip(`${p.purok_name}${isToday ? (p.collected ? ' ✓' : ' • TODAY') : ' (' + p.collection_day.slice(0,3) + ')'}`, {
                                 direction: 'top',
                                 offset: [0, -12],
@@ -3150,19 +3166,14 @@
                                 <span style="font-size:11px;color:#475569;">${p.waste_type || 'Segregated Collection'}</span><br>
                                 <span style="font-size:10px;color:#94a3b8;font-family:monospace;">${Number(p.lat).toFixed(5)}, ${Number(p.lng).toFixed(5)}</span>
                             </div>`);
-                        this.purokMapMarkers.push(m);
-                        this.purokMarkerById[p.id] = m;
+                        _am.purokMarkerById[p.id] = m;
                     });
                 },
 
                 clearMapBarangayFocus() {
-                    this.purokMapMarkers.forEach(m => { try { this.map.removeLayer(m); } catch (e) {} });
-                    this.purokMapMarkers = [];
-                    this.purokMarkerById = {};
-                    if (this.focusedRouteLine) {
-                        try { this.map.removeLayer(this.focusedRouteLine); } catch (e) {}
-                        this.focusedRouteLine = null;
-                    }
+                    if (_am.purokGroup) _am.purokGroup.clearLayers();
+                    if (_am.routeGroup) _am.routeGroup.clearLayers();
+                    _am.purokMarkerById = {};
                     this.focusedMapBarangaySlug = '';
                     this.focusedMapBarangayName = '';
                     this.pinModeOpen = false;
@@ -3171,8 +3182,8 @@
                 },
 
                 centerValencia() {
-                    if (this.map) {
-                        this.map.flyTo([7.9064, 125.0949], 12, { duration: 1 });
+                    if (_am.map) {
+                        _am.map.flyTo([7.9064, 125.0949], 12, { duration: 1 });
                     }
                 },
 
@@ -3190,6 +3201,7 @@
                 },
 
                 simulateStep() {
+                    if (_am.map && _am.map._animatingZoom) return;
                     this.trucks.forEach(t => {
                         if (t.status === 'En Route') {
                             const dLat = (Math.random() - 0.5) * 0.0016;
@@ -3198,15 +3210,15 @@
                             t.lng = parseFloat((t.lng + dLng).toFixed(6));
                             t.speed = Math.floor(18 + Math.random() * 14);
 
-                            const marker = this.truckMarkers[t.id];
+                            const marker = _am.truckMarkers[t.id];
                             if (marker) {
                                 marker.setLatLng([t.lat, t.lng]);
                             }
 
                             t.trail.push([t.lat, t.lng]);
                             if (t.trail.length > 25) t.trail.shift();
-                            if (this.truckPolylines[t.id]) {
-                                this.truckPolylines[t.id].setLatLngs(t.trail);
+                            if (_am.truckPolylines[t.id]) {
+                                _am.truckPolylines[t.id].setLatLngs(t.trail);
                             }
                         }
                     });
