@@ -87,96 +87,88 @@
             </div>
         </div>
 
-        <!-- Locked Barangay Jurisdiction Profile Card in Sidebar -->
-        <div class="p-3 border-b border-slate-200/70 space-y-2">
-            <div class="bg-white rounded-xl border border-slate-200/80 p-3 shadow-2xs space-y-2">
-                <div class="flex items-center justify-between text-[10px]">
-                    <span class="uppercase font-bold tracking-wider text-slate-400">Dedicated Portal</span>
-                    <span class="font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Locked LGU</span>
-                </div>
-                
-                <div class="font-heading font-extrabold text-sm text-slate-900 leading-tight" x-text="'Barangay ' + currentBarangay.name"></div>
-
-                <!-- Barangay Officer Mini Badge -->
-                <div class="pt-1.5 border-t border-slate-100 text-[11px] space-y-0.5">
-                    <div class="flex items-center justify-between text-[10px]">
-                        <span class="text-slate-400 font-medium" x-text="currentBarangay.cluster"></span>
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    </div>
-                    <div class="font-bold text-slate-800 truncate" x-text="currentBarangay.captain"></div>
-                    <div class="text-slate-500 text-[10px] truncate" x-text="currentBarangay.officer"></div>
-                </div>
+        <!-- Compact Barangay Jurisdiction Summary -->
+        <div class="px-5 py-3.5 border-b border-slate-100">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Jurisdiction</span>
+                <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    <span>Active</span>
+                </span>
             </div>
+            <div class="font-heading font-bold text-sm text-slate-900 mt-0.5 truncate" x-text="'Barangay ' + currentBarangay.name"></div>
+            <div class="text-[11px] text-slate-500 truncate mt-0.5" x-text="currentBarangay.captain"></div>
+            <div class="text-[10px] text-slate-400 truncate" x-text="currentBarangay.cluster"></div>
         </div>
 
-        <!-- Navigation Links (4 Clean Operational Tabs — No MRF Clutter) -->
-        <nav class="p-3 space-y-1.5 flex-1 custom-scrollbar overflow-y-auto text-xs">
+        <!-- Navigation Links (4 Clean Operational Tabs) -->
+        <nav class="p-3 space-y-1 flex-1 custom-scrollbar overflow-y-auto text-xs">
             
-            <!-- Nav 1: Truck Arrival Radar -->
+            <!-- Nav 1: Live Truck Radar -->
             <button @click="switchTab('radar')" 
-                    :class="activeTab === 'radar' ? 'bg-white text-slate-900 font-bold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium border border-transparent'" 
-                    class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-all">
+                    :class="activeTab === 'radar' ? 'bg-slate-100 text-slate-900 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'" 
+                    class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-colors">
                 <div class="flex items-center gap-2.5">
                     <i data-lucide="radar" class="w-4 h-4" :class="activeTab === 'radar' ? 'text-emerald-600' : 'text-slate-400'"></i>
                     <span>Live Truck Radar</span>
                 </div>
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             </button>
 
-            <!-- Nav 2: Purok Schedule & Checklist -->
+            <!-- Nav 2: Purok Schedule -->
             <button @click="switchTab('purok')" 
-                    :class="activeTab === 'purok' ? 'bg-white text-slate-900 font-bold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium border border-transparent'" 
-                    class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-all">
+                    :class="activeTab === 'purok' ? 'bg-slate-100 text-slate-900 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'" 
+                    class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-colors">
                 <div class="flex items-center gap-2.5">
                     <i data-lucide="calendar-check" class="w-4 h-4" :class="activeTab === 'purok' ? 'text-emerald-600' : 'text-slate-400'"></i>
                     <span>Purok Schedule</span>
                 </div>
-                <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold" x-text="todayScheduledPuroks.length + ' Today'"></span>
+                <span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold" x-text="todayScheduledPuroks.length"></span>
             </button>
 
-            <!-- Nav 3: Citizen Reports & Local Notices -->
+            <!-- Nav 3: Reports & Notices -->
             <button @click="switchTab('complaints')" 
-                    :class="activeTab === 'complaints' ? 'bg-white text-slate-900 font-bold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium border border-transparent'" 
-                    class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-all">
+                    :class="activeTab === 'complaints' ? 'bg-slate-100 text-slate-900 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'" 
+                    class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-colors">
                 <div class="flex items-center gap-2.5">
                     <i data-lucide="inbox" class="w-4 h-4" :class="activeTab === 'complaints' ? 'text-emerald-600' : 'text-slate-400'"></i>
                     <span>Reports &amp; Notices</span>
                 </div>
-                <span x-show="localComplaints.length > 0" class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800" x-text="localComplaints.length"></span>
+                <span x-show="localComplaints.length > 0" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800" x-text="localComplaints.length"></span>
             </button>
 
-            <!-- Nav 4: Barangay Drivers & Collection Crew -->
+            <!-- Nav 4: Drivers & Crew -->
             <button @click="switchTab('team')" 
-                    :class="activeTab === 'team' ? 'bg-white text-slate-900 font-bold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium border border-transparent'" 
-                    class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-all">
+                    :class="activeTab === 'team' ? 'bg-slate-100 text-slate-900 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'" 
+                    class="w-full flex items-center justify-between py-2 px-3 rounded-xl transition-colors">
                 <div class="flex items-center gap-2.5">
                     <i data-lucide="users" class="w-4 h-4" :class="activeTab === 'team' ? 'text-emerald-600' : 'text-slate-400'"></i>
                     <span>Drivers &amp; Crew</span>
                 </div>
-                <span class="text-[10px] text-slate-400" x-text="barangayDrivers.length + ' Drv'"></span>
+                <span class="text-[10px] font-semibold text-slate-400" x-text="barangayDrivers.length + ecoAidesList.length"></span>
             </button>
 
         </nav>
 
-        <!-- Sidebar Footer: Actions & Account Security -->
-        <div class="p-3 border-t border-slate-200/70 space-y-1 text-xs bg-white/40">
-            <button @click="openHotlineModal = true" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/70 font-semibold transition-colors">
+        <!-- Sidebar Footer: Clean Utility Links -->
+        <div class="p-3 border-t border-slate-100 space-y-1 text-xs">
+            <button @click="openHotlineModal = true" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">
                 <i data-lucide="phone-call" class="w-3.5 h-3.5 text-emerald-600"></i>
                 <span>CENRO Hotline</span>
             </button>
-            <button @click="openPasswordModal = true" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white transition-colors">
+            <button @click="openPasswordModal = true" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">
                 <i data-lucide="key-round" class="w-3.5 h-3.5 text-slate-400"></i>
                 <span>Change Password</span>
             </button>
-            <button @click="openAuditModal = true" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white transition-colors">
+            <button @click="openAuditModal = true" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">
                 <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-400"></i>
                 <span>Print Daily Log</span>
             </button>
-            <a href="{{ route('landing') }}" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-white transition-colors">
+            <a href="{{ route('landing') }}" class="w-full flex items-center gap-2 py-1.5 px-3 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors">
                 <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400"></i>
                 <span>Public Citizen Portal</span>
             </a>
-            <div class="pt-2 px-3 flex items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-slate-200/60 mt-1">
+            <div class="pt-2 px-3 flex items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-slate-100 mt-1">
                 <span class="truncate font-medium">{{ auth()->user()->name ?? 'BSWMC Officer' }}</span>
                 <form method="POST" action="{{ route('logout') }}" class="shrink-0">
                     @csrf
@@ -220,30 +212,21 @@
         <header data-scroll-header class="bg-white border-b border-slate-200/90 px-6 py-3 flex items-center justify-between sticky top-0 z-20 shadow-2xs no-print">
             
             <!-- Left: Mobile Menu Button + Current Module Title & Active Barangay -->
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
                 <button @click="mobileSidebarOpen = !mobileSidebarOpen" class="lg:hidden p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" title="Toggle Menu">
                     <i data-lucide="menu" class="w-4 h-4"></i>
                 </button>
-                <h2 class="text-sm font-bold text-slate-900" x-text="tabTitles[activeTab]">Truck Arrival Radar</h2>
+                <h2 class="text-sm font-bold text-slate-900 truncate" x-text="tabTitles[activeTab]">Live Truck Radar</h2>
                 <span class="text-slate-300">|</span>
-                <span class="text-xs text-slate-500">Barangay <strong class="text-slate-700" x-text="currentBarangay.name"></strong></span>
-                <span class="hidden md:inline-flex items-center gap-1.5 text-[11px] text-slate-500 ml-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span>CENRO 148.650 MHz</span>
-                </span>
+                <span class="text-xs text-slate-500 truncate">Brgy. <strong class="text-slate-700" x-text="currentBarangay.name"></strong></span>
             </div>
 
-            <!-- Right: Clock, Request Button -->
-            <div class="flex items-center gap-3">
-                <div class="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 font-mono">
-                    <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
-                    <span x-text="currentTime">--:--:--</span>
-                    <span class="text-[10px] text-slate-400">PHT</span>
-                </div>
-
-                <button @click="openRequestDispatchModal = true" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition active:scale-95">
-                    <i data-lucide="truck" class="w-3.5 h-3.5"></i>
-                    <span>Request Hauling</span>
+            <!-- Right: Clock & Calm Secondary Action -->
+            <div class="flex items-center gap-3 shrink-0">
+                <span class="hidden sm:inline font-mono text-xs text-slate-500" x-text="currentTime">--:--:--</span>
+                <button @click="openRequestDispatchModal = true" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+                    <i data-lucide="truck" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span>Special Pickup</span>
                 </button>
             </div>
 
@@ -251,7 +234,7 @@
 
         <!-- LIVE CENRO ADVISORY BANNER -->
         <div x-show="activeAdvisories.length > 0 && !dismissedAdvisory" x-cloak x-transition
-             class="mx-6 mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200/90 text-amber-950 flex items-center justify-between gap-3 no-print">
+             class="mx-6 mt-4 max-w-[1440px] p-3 rounded-xl bg-amber-50 border border-amber-200/90 text-amber-950 flex items-center justify-between gap-3 no-print">
             <div class="flex items-start sm:items-center gap-2.5 min-w-0">
                 <span class="px-2 py-0.5 rounded-md bg-amber-600 text-white text-[10px] font-bold uppercase shrink-0">CENRO Notice</span>
                 <div class="text-xs min-w-0">
@@ -262,69 +245,49 @@
             <button @click="dismissedAdvisory = true" class="text-amber-700 hover:text-amber-950 p-1 rounded hover:bg-amber-100 shrink-0">&times;</button>
         </div>
 
-        <!-- Compact 4-Card Executive Stat Cluster (Bordered & Structured) -->
-        <div class="px-6 pt-5 pb-1 no-print">
-            <div data-morph="stagger" data-morph-once class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <!-- Calm 1-Row Executive Stat Strip (Matches CENRO Admin Minimal Style) -->
+        <div class="px-6 pt-5 pb-1 max-w-[1440px] w-full mx-auto no-print">
+            <div data-morph="stagger" data-morph-once class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 
-                <!-- Card 1: Segregation Compliance -->
-                <div @click="switchTab('purok')" 
-                     class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                            <i data-lucide="shield-check" class="w-4 h-4"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">Segregation Rate</div>
-                            <div class="text-sm font-bold text-slate-900 mt-0.5" x-text="currentComplianceRate + '%'">90%</div>
-                        </div>
-                    </div>
-                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 shrink-0">RA 9003</span>
-                </div>
-
-                <!-- Card 2: Today's Scheduled Puroks Progress -->
+                <!-- Stat 1: Today's Puroks -->
                 <div @click="switchTab('purok'); purokDayFilter = effectiveTodayDay" 
-                     class="morph-card px-4 py-2.5 rounded-xl bg-emerald-50/70 border border-emerald-300 shadow-2xs hover:border-emerald-400 cursor-pointer flex items-center justify-between">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                            <i data-lucide="calendar-check" class="w-4 h-4"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider truncate" x-text="effectiveTodayDay + ' Puroks'">Today's Puroks</div>
-                            <div class="text-sm font-bold text-slate-900 mt-0.5"><span x-text="todayCollectedCount"></span> / <span x-text="todayScheduledPuroks.length"></span> Collected</div>
-                        </div>
+                     class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-emerald-300 cursor-pointer flex items-center justify-between">
+                    <div class="min-w-0">
+                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate" x-text="effectiveTodayDay + ' Puroks'">Today's Puroks</div>
+                        <div class="text-sm font-bold text-slate-900 mt-0.5"><span x-text="todayCollectedCount"></span> / <span x-text="todayScheduledPuroks.length"></span> Collected</div>
                     </div>
-                    <span class="text-[10px] text-white font-bold bg-emerald-600 px-2 py-0.5 rounded-md shrink-0">TODAY</span>
+                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md shrink-0">Today</span>
                 </div>
 
-                <!-- Card 3: Direct Disposal Site (Barobo SLF) -->
+                <!-- Stat 2: Assigned Truck -->
                 <div @click="switchTab('radar')" 
-                     class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-8 h-8 rounded-lg bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
-                            <i data-lucide="truck" class="w-4 h-4"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">Disposal Facility</div>
-                            <div class="text-xs font-bold text-slate-900 mt-0.5 truncate">Barobo SLF (Purok 4)</div>
-                        </div>
+                     class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
+                    <div class="min-w-0">
+                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">Barangay Truck</div>
+                        <div class="text-sm font-bold text-slate-900 mt-0.5 truncate" x-text="assignedTruck.plate || 'Assigned'"></div>
                     </div>
-                    <span class="text-[10px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200 shrink-0">Direct Tip</span>
+                    <span class="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md shrink-0" x-text="assignedTruck.status || 'Online'"></span>
                 </div>
 
-                <!-- Card 4: Local Citizen Complaints -->
-                <div @click="switchTab('complaints')" 
-                     class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-8 h-8 rounded-lg bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-                            <i data-lucide="inbox" class="w-4 h-4"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">Local Reports</div>
-                            <div class="text-sm font-bold text-slate-900 mt-0.5" x-text="localComplaints.length + ' Registered'">0 Registered</div>
-                        </div>
+                <!-- Stat 3: Final Disposal -->
+                <div @click="switchTab('radar')" 
+                     class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
+                    <div class="min-w-0">
+                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">Disposal Site</div>
+                        <div class="text-sm font-bold text-slate-900 mt-0.5 truncate">Barobo SLF</div>
                     </div>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0"
-                          :class="localComplaints.length > 0 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-500 border-slate-200'"
+                    <span class="text-[10px] font-medium text-slate-500 shrink-0">Purok 4</span>
+                </div>
+
+                <!-- Stat 4: Local Reports -->
+                <div @click="switchTab('complaints')" 
+                     class="morph-card px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-slate-300 cursor-pointer flex items-center justify-between">
+                    <div class="min-w-0">
+                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">Citizen Reports</div>
+                        <div class="text-sm font-bold text-slate-900 mt-0.5" x-text="localComplaints.length + ' Filed'">0 Filed</div>
+                    </div>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md shrink-0"
+                          :class="localComplaints.length > 0 ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-500'"
                           x-text="localComplaints.length > 0 ? 'Pending' : 'Clear'"></span>
                 </div>
 
@@ -332,35 +295,28 @@
         </div>
 
         <!-- Scrollable Main Workspace -->
-        <main data-scroll-container class="flex-1 p-6 space-y-6 overflow-y-auto custom-scrollbar">
+        <main data-scroll-container class="flex-1 px-6 py-4 space-y-5 overflow-y-auto custom-scrollbar max-w-[1440px] w-full mx-auto">
 
             <!-- ==================================================== -->
             <!-- TAB 1: TRUCK ARRIVAL RADAR                           -->
             <!-- ==================================================== -->
             <section x-show="activeTab === 'radar'" class="panel-morph-enter space-y-4">
 
-                <!-- HIGHLIGHTED TODAY'S SCHEDULED PUROKS SPOTLIGHT BANNER -->
-                <div class="p-4 rounded-xl bg-gradient-to-r from-emerald-50 to-sky-50 border border-emerald-200/90 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div class="space-y-1">
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider">Scheduled Today</span>
-                            <span class="text-xs font-extrabold text-slate-900" x-text="effectiveTodayDay + ' Collection — Brgy. ' + currentBarangay.name"></span>
-                        </div>
-                        <div class="flex flex-wrap gap-1.5 pt-1">
-                            <template x-for="p in todayScheduledPuroks" :key="p.id">
-                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border shadow-2xs"
-                                      :class="p.collected ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-900 border-emerald-300'">
-                                    <span x-text="p.name"></span>
-                                    <span x-show="p.collected">✓</span>
-                                </span>
-                            </template>
-                            <span x-show="todayScheduledPuroks.length === 0" class="text-xs text-slate-500 italic">No puroks scheduled today.</span>
-                        </div>
+                <!-- CLEAN TODAY'S SCHEDULED PUROKS BAR -->
+                <div class="px-4 py-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase tracking-wider shrink-0" x-text="effectiveTodayDay + ' Schedule'">Today</span>
+                        <template x-for="p in todayScheduledPuroks" :key="p.id">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border"
+                                  :class="p.collected ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-800 border-slate-200'">
+                                <span x-text="p.name"></span>
+                                <span x-show="p.collected">✓</span>
+                            </span>
+                        </template>
+                        <span x-show="todayScheduledPuroks.length === 0" class="text-xs text-slate-400 italic">No puroks scheduled today.</span>
                     </div>
-                    <div class="text-right shrink-0">
-                        <div class="text-[10px] font-semibold text-slate-500">Final Disposal Destination</div>
-                        <div class="text-xs font-bold text-slate-900">Valencia City Sanitary Landfill</div>
-                        <div class="text-[10px] text-emerald-700 font-semibold">Purok 4, Brgy. Barobo</div>
+                    <div class="text-[11px] text-slate-500 shrink-0">
+                        Disposal: <strong class="text-slate-800">Barobo SLF (Purok 4)</strong>
                     </div>
                 </div>
                 
@@ -887,224 +843,250 @@
             </section>
 
             <!-- ==================================================== -->
-            <!-- TAB 4: CITIZEN COMPLAINTS QUEUE                      -->
+            <!-- TAB 3: CITIZEN REPORTS & BARANGAY NOTICES            -->
             <!-- ==================================================== -->
-            <section x-show="activeTab === 'complaints'" class="panel-morph-enter space-y-4">
-                
-                <div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <h2 class="text-sm font-bold text-slate-900" x-text="'Citizen Waste Reports — Barangay ' + currentBarangay.name"></h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Direct reports submitted by residents via the CleanTrack Public Portal.</p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs text-slate-500">Filter:</span>
-                        <button @click="complaintFilter = 'all'" :class="complaintFilter === 'all' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600'" class="px-2.5 py-1 rounded-md text-xs font-semibold">All</button>
-                        <button @click="complaintFilter = 'Pending'" :class="complaintFilter === 'Pending' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'" class="px-2.5 py-1 rounded-md text-xs font-semibold">Pending</button>
-                        <button @click="complaintFilter = 'Resolved'" :class="complaintFilter === 'Resolved' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'" class="px-2.5 py-1 rounded-md text-xs font-semibold">Resolved</button>
-                    </div>
-                </div>
+            <section x-show="activeTab === 'complaints'" class="panel-morph-enter">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-                <!-- Empty State -->
-                <div x-show="filteredComplaints.length === 0" class="bg-white rounded-xl border border-slate-200/90 p-8 text-center space-y-2">
-                    <div class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
-                        <i data-lucide="check-circle" class="w-5 h-5"></i>
-                    </div>
-                    <h3 class="text-xs font-bold text-slate-800">No Citizen Reports for this Barangay</h3>
-                    <p class="text-xs text-slate-500 max-w-sm mx-auto">All reports have been resolved or no new incidents have been filed in Barangay <span x-text="currentBarangay.name"></span>.</p>
-                </div>
-
-                <!-- List of Complaints -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-show="filteredComplaints.length > 0">
-                    <template x-for="item in filteredComplaints" :key="item.id || item.ticket">
-                        <div class="morph-card bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs space-y-3 flex flex-col justify-between">
-                            
+                    <!-- Left (8 cols): Citizen Waste Reports Queue -->
+                    <div class="lg:col-span-8 space-y-4">
+                        <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <!-- Header: Ticket & Status -->
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-mono font-bold text-slate-700" x-text="item.ticket || item.id"></span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                                          :class="{
-                                              'bg-amber-50 text-amber-800 border border-amber-200': item.status === 'Pending',
-                                              'bg-sky-50 text-sky-800 border border-sky-200': item.status === 'Action Taken' || item.status === 'Investigating',
-                                              'bg-emerald-50 text-emerald-800 border border-emerald-200': item.status === 'Resolved'
-                                          }"
-                                          x-text="item.status"></span>
-                                </div>
+                                <h2 class="text-sm font-bold text-slate-900" x-text="'Citizen Reports — Brgy. ' + currentBarangay.name"></h2>
+                                <p class="text-[11px] text-slate-500">Submitted by residents via the Public Portal.</p>
+                            </div>
+                            <div class="flex items-center gap-1 text-xs">
+                                <button @click="complaintFilter = 'all'" :class="complaintFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-2.5 py-1 rounded-lg font-semibold transition">All</button>
+                                <button @click="complaintFilter = 'Pending'" :class="complaintFilter === 'Pending' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-2.5 py-1 rounded-lg font-semibold transition">Pending</button>
+                                <button @click="complaintFilter = 'Resolved'" :class="complaintFilter === 'Resolved' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" class="px-2.5 py-1 rounded-lg font-semibold transition">Resolved</button>
+                            </div>
+                        </div>
 
-                                <!-- Title & Location -->
-                                <div class="mt-2">
-                                    <h4 class="font-bold text-slate-900 text-xs" x-text="item.type">Uncollected Waste</h4>
-                                    <p class="text-xs text-slate-600 font-medium mt-0.5">
-                                        <i data-lucide="map-pin" class="w-3 h-3 inline text-slate-400"></i>
-                                        <span x-text="(item.purok ? item.purok + ', ' : '') + 'Brgy. ' + item.barangay"></span>
-                                    </p>
-                                    <p class="text-xs text-slate-500 mt-1 italic bg-slate-50 p-2 rounded-lg border border-slate-100" x-text="item.details || 'No additional details provided.'"></p>
-                                </div>
+                        <!-- Empty State -->
+                        <div x-show="filteredComplaints.length === 0" class="bg-white rounded-xl border border-slate-200/80 p-8 text-center space-y-2">
+                            <div class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                                <i data-lucide="check-circle" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="text-xs font-bold text-slate-800">All Clear in Brgy. <span x-text="currentBarangay.name"></span></h3>
+                            <p class="text-xs text-slate-500 max-w-sm mx-auto">No matching citizen reports right now.</p>
+                        </div>
 
-                                <!-- Photo Proof if available (Click to zoom in Lightbox) -->
-                                <template x-if="item.photoPreview">
-                                    <div class="mt-2 relative group cursor-pointer" @click="inspectedPhoto = item">
-                                        <img :src="item.photoPreview" alt="Report Proof" class="w-full h-32 object-cover rounded-lg border border-slate-200 group-hover:opacity-90 transition">
-                                        <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-semibold backdrop-blur-xs">Inspect Photo</span>
+                        <!-- List of Complaints -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5" x-show="filteredComplaints.length > 0">
+                            <template x-for="item in filteredComplaints" :key="item.id || item.ticket">
+                                <div class="morph-card bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs space-y-3 flex flex-col justify-between">
+                                    <div>
+                                        <div class="flex items-center justify-between text-xs">
+                                            <span class="font-mono font-bold text-slate-700" x-text="item.ticket || item.id"></span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                                  :class="{
+                                                      'bg-amber-50 text-amber-800 border border-amber-200': item.status === 'Pending',
+                                                      'bg-sky-50 text-sky-800 border border-sky-200': item.status === 'Action Taken' || item.status === 'Investigating',
+                                                      'bg-emerald-50 text-emerald-800 border border-emerald-200': item.status === 'Resolved'
+                                                  }"
+                                                  x-text="item.status"></span>
+                                        </div>
+
+                                        <div class="mt-2">
+                                            <h4 class="font-bold text-slate-900 text-xs" x-text="item.type">Uncollected Waste</h4>
+                                            <p class="text-[11px] text-slate-600 font-medium mt-0.5">
+                                                <i data-lucide="map-pin" class="w-3 h-3 inline text-slate-400"></i>
+                                                <span x-text="(item.purok ? item.purok + ', ' : '') + 'Brgy. ' + item.barangay"></span>
+                                            </p>
+                                            <p class="text-xs text-slate-500 mt-1.5 bg-slate-50 p-2 rounded-lg border border-slate-100" x-text="item.details || 'No additional details provided.'"></p>
+                                        </div>
+
+                                        <template x-if="item.photoPreview">
+                                            <div class="mt-2 relative group cursor-pointer" @click="inspectedPhoto = item">
+                                                <img :src="item.photoPreview" alt="Report Proof" class="w-full h-28 object-cover rounded-lg border border-slate-200 group-hover:opacity-90 transition">
+                                                <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-semibold">Inspect Photo</span>
+                                            </div>
+                                        </template>
+
+                                        <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                                            <span class="truncate"><strong class="text-slate-700" x-text="item.name || 'Resident'"></strong></span>
+                                            <span class="font-mono shrink-0" x-text="item.phone || ''"></span>
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-2.5 border-t border-slate-100 flex items-center gap-1.5">
+                                        <button @click="updateComplaintStatus(item, 'Investigating')" 
+                                                x-show="item.status === 'Pending'" 
+                                                class="flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                                            Deploy Crew
+                                        </button>
+                                        <button @click="updateComplaintStatus(item, 'Resolved')" 
+                                                x-show="item.status !== 'Resolved'" 
+                                                class="flex-1 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                                            Resolve
+                                        </button>
+                                        <button @click="escalateToCenro(item)" 
+                                                class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-rose-600 hover:bg-rose-50 transition" 
+                                                title="Escalate to CENRO Enforcement">
+                                            Escalate
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Right (4 cols): Post & Manage Barangay Notices to Residents -->
+                    <div class="lg:col-span-4 space-y-4">
+                        <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs space-y-3.5">
+                            <div class="border-b border-slate-100 pb-2.5">
+                                <h3 class="text-sm font-bold text-slate-900">Barangay Notices</h3>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Shown live to Brgy. <span x-text="currentBarangay.name"></span> residents on the public portal.</p>
+                            </div>
+
+                            <form @submit.prevent="postLocalNotice()" class="space-y-2.5 text-xs">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Notice Title</label>
+                                    <input type="text" x-model="localNoticeForm.title" required placeholder="e.g. Rain Delay in Purok 4" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:border-emerald-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Message to Residents</label>
+                                    <textarea x-model="localNoticeForm.message" required rows="2" placeholder="e.g. Truck will arrive 30 mins later than usual..." class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:border-emerald-500"></textarea>
+                                </div>
+                                <button type="submit" class="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold transition">
+                                    Publish Barangay Notice
+                                </button>
+                            </form>
+
+                            <div class="pt-2 border-t border-slate-100 space-y-2">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active Notices (<span x-text="ownBarangayNotices.length"></span>)</div>
+                                <div x-show="ownBarangayNotices.length === 0" class="text-[11px] text-slate-400 italic py-2">No active local notices posted.</div>
+                                <template x-for="n in ownBarangayNotices" :key="n.id">
+                                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1 text-xs">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <strong class="text-slate-900 leading-snug" x-text="n.title"></strong>
+                                            <button @click="endLocalNotice(n.id)" class="text-[10px] font-semibold text-rose-600 hover:underline shrink-0">End</button>
+                                        </div>
+                                        <p class="text-[11px] text-slate-600 leading-relaxed" x-text="n.message"></p>
                                     </div>
                                 </template>
-
-                                <!-- Citizen Contact -->
-                                <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                                    <span>Reporter: <strong class="text-slate-700" x-text="item.name || 'Anonymous Citizen'"></strong></span>
-                                    <span class="font-mono" x-text="item.phone || 'No phone'"></span>
-                                </div>
                             </div>
-
-                            <!-- Actions -->
-                            <div class="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2">
-                                <button @click="updateComplaintStatus(item, 'Investigating')" 
-                                        x-show="item.status === 'Pending'" 
-                                        class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition">
-                                    Deploy Eco-Aide
-                                </button>
-                                <button @click="updateComplaintStatus(item, 'Resolved')" 
-                                        x-show="item.status !== 'Resolved'" 
-                                        class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition">
-                                    Mark Resolved
-                                </button>
-                                <button @click="escalateToCenro(item)" 
-                                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 border border-rose-200 transition" 
-                                        title="Escalate to CENRO Enforcement">
-                                    Escalate
-                                </button>
-                            </div>
-
                         </div>
-                    </template>
-                </div>
+                    </div>
 
+                </div>
             </section>
 
             <!-- ==================================================== -->
-            <!-- TAB 4: BARANGAY DRIVERS & COLLECTION CREW            -->
+            <!-- TAB 4: DRIVERS & COLLECTION CREW (CLEAN 2-COL SPLIT) -->
             <!-- ==================================================== -->
-            <section x-show="activeTab === 'team'" class="panel-morph-enter space-y-5">
+            <section x-show="activeTab === 'team'" class="panel-morph-enter">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-                <!-- Register & Manage Own Barangay Drivers (Locked to This Barangay's Truck) -->
-                <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                        <div>
-                            <h2 class="text-sm font-bold text-slate-900" x-text="'Barangay Garbage Truck Drivers — Brgy. ' + currentBarangay.name"></h2>
-                            <p class="text-xs text-slate-500 mt-0.5">Register, edit, reset password, block, or remove drivers assigned to <strong class="text-slate-700" x-text="assignedTruck.name"></strong>.</p>
-                        </div>
-                        <button @click="showAddDriverForm = !showAddDriverForm" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5">
-                            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
-                            <span>Register Driver</span>
-                        </button>
-                    </div>
-
-                    <!-- Register New Barangay Driver Form -->
-                    <form x-show="showAddDriverForm" x-cloak @submit.prevent="registerBarangayDriver()" class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Driver Full Name *</label>
-                            <input type="text" x-model="newDriverForm.name" required placeholder="e.g. Noel Cabanilla" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-200">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Driver Login Email *</label>
-                            <input type="email" x-model="newDriverForm.email" required placeholder="driver2.batangan@valencia.gov.ph" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-200">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Mobile Contact No. *</label>
-                            <input type="text" x-model="newDriverForm.phone" required placeholder="0917-xxx-xxxx" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-200">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Temporary Password *</label>
-                            <input type="password" x-model="newDriverForm.password" required minlength="6" placeholder="Min. 6 characters" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-200">
-                        </div>
-                        <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2">
-                            <button type="button" @click="showAddDriverForm = false" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 font-semibold">Cancel</button>
-                            <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Save &amp; Bind to Truck</button>
-                        </div>
-                    </form>
-
-                    <!-- Barangay Driver List -->
-                    <div class="divide-y divide-slate-100">
-                        <template x-for="drv in barangayDrivers" :key="drv.id">
-                            <div class="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-                                <div class="min-w-0">
-                                    <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="font-bold text-slate-900" x-text="drv.name"></span>
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                                              :class="drv.is_active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'"
-                                              x-text="drv.is_active ? 'Active' : 'Blocked'"></span>
-                                    </div>
-                                    <div class="text-[11px] text-slate-500 font-mono mt-0.5" x-text="drv.email + (drv.phone ? ' • ' + drv.phone : '')"></div>
-                                </div>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    <button @click="openEditDriverModal(drv)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px]">Edit / Reset Pass</button>
-                                    <button @click="toggleDriverBlock(drv)" class="px-2.5 py-1 rounded-lg font-semibold text-[11px]"
-                                            :class="drv.is_active ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'"
-                                            x-text="drv.is_active ? 'Block' : 'Unblock'"></button>
-                                    <button @click="removeBarangayDriver(drv)" class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold text-[11px]">Remove</button>
-                                </div>
+                    <!-- Left (6 cols): Assigned Barangay Truck Drivers -->
+                    <div class="lg:col-span-6 bg-white rounded-xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+                        <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                            <div>
+                                <h2 class="text-sm font-bold text-slate-900">Assigned Truck Drivers</h2>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Bound to <strong class="text-slate-700" x-text="assignedTruck.name"></strong></p>
                             </div>
-                        </template>
-                        <div x-show="barangayDrivers.length === 0" class="py-4 text-center text-xs text-slate-400">No drivers registered yet.</div>
-                    </div>
-                </div>
-
-                <!-- Post Local Barangay Notice to Residents (Live on / when Resident picks this Barangay!) -->
-                <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-900" x-text="'Post Barangay Notice to Residents — Brgy. ' + currentBarangay.name"></h3>
-                        <p class="text-xs text-slate-500">Announcements posted here appear live on the Resident Landing Page when residents view your Barangay.</p>
-                    </div>
-                    <form @submit.prevent="postLocalNotice()" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs">
-                        <input type="text" x-model="localNoticeForm.title" required placeholder="e.g. Heavy Rain Delay in Purok 4" class="sm:col-span-4 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">
-                        <input type="text" x-model="localNoticeForm.message" required placeholder="Message to residents (e.g. Truck will arrive 30 mins late)..." class="sm:col-span-6 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">
-                        <button type="submit" class="sm:col-span-2 py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">Post Notice</button>
-                    </form>
-                    <div x-show="ownBarangayNotices.length > 0" class="space-y-1.5 pt-2">
-                        <template x-for="n in ownBarangayNotices" :key="n.id">
-                            <div class="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between gap-2 text-xs">
-                                <div class="min-w-0 truncate"><strong x-text="n.title"></strong> — <span x-text="n.message"></span></div>
-                                <button @click="endLocalNotice(n.id)" class="text-[11px] font-bold text-amber-800 hover:underline shrink-0">End</button>
-                            </div>
-                        </template>
-                    </div>
-                </div>
-
-                <!-- Persistent Collection Crew / Palero Roster -->
-                <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h3 class="text-sm font-bold text-slate-900">Collection Crew &amp; Palero Roster (Database Synced)</h3>
-                            <p class="text-xs text-slate-500">Manage truck helpers and SWMO coordinators assigned to Brgy. <span x-text="currentBarangay.name"></span>.</p>
+                            <button @click="showAddDriverForm = !showAddDriverForm" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+                                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                                <span x-text="showAddDriverForm ? 'Close' : 'Register Driver'"></span>
+                            </button>
                         </div>
-                        <form @submit.prevent="addCrewMember()" class="flex flex-wrap items-center gap-2 text-xs">
-                            <input type="text" x-model="newCrewName" required placeholder="Add crew member name..." class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
-                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">+ Add Crew</button>
+
+                        <!-- Register New Barangay Driver Form -->
+                        <form x-show="showAddDriverForm" x-cloak @submit.prevent="registerBarangayDriver()" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Full Name *</label>
+                                <input type="text" x-model="newDriverForm.name" required placeholder="e.g. Noel Cabanilla" class="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-200">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Login Email *</label>
+                                <input type="email" x-model="newDriverForm.email" required placeholder="driver2@valencia.gov.ph" class="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-200">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mobile No. *</label>
+                                <input type="text" x-model="newDriverForm.phone" required placeholder="0917-xxx-xxxx" class="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-200">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Password *</label>
+                                <input type="password" x-model="newDriverForm.password" required minlength="6" placeholder="Min. 6 chars" class="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-200">
+                            </div>
+                            <div class="sm:col-span-2 flex justify-end gap-2 pt-1">
+                                <button type="button" @click="showAddDriverForm = false" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 font-semibold">Cancel</button>
+                                <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Save Driver</button>
+                            </div>
                         </form>
-                    </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        <template x-for="aide in ecoAidesList" :key="aide.id">
-                            <div class="morph-card bg-slate-50/70 rounded-xl border border-slate-200/90 p-3.5 space-y-2 flex flex-col justify-between">
-                                <div class="flex items-start justify-between gap-2">
-                                    <div>
-                                        <h4 class="font-bold text-slate-900 text-xs" x-text="aide.name"></h4>
-                                        <p class="text-[11px] text-slate-500" x-text="aide.role"></p>
-                                        <p class="text-[10px] text-slate-400 font-mono mt-0.5" x-text="aide.contact || currentBarangay.contact"></p>
+                        <!-- Clean Driver Rows -->
+                        <div class="divide-y divide-slate-100">
+                            <template x-for="drv in barangayDrivers" :key="drv.id">
+                                <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <div class="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0 uppercase"
+                                             x-text="(drv.name || 'DR').substring(0, 2)"></div>
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <span class="font-bold text-slate-900 truncate" x-text="drv.name"></span>
+                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold"
+                                                      :class="drv.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'"
+                                                      x-text="drv.is_active ? 'Active' : 'Blocked'"></span>
+                                            </div>
+                                            <div class="text-[11px] text-slate-500 font-mono truncate mt-0.5" x-text="drv.email + (drv.phone ? ' • ' + drv.phone : '')"></div>
+                                        </div>
                                     </div>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0" 
-                                          :class="aide.on_duty ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-200 text-slate-600'" 
-                                          x-text="aide.on_duty ? 'On Duty' : 'Off Duty'"></span>
+                                    <div class="flex items-center gap-1 shrink-0 pl-12 sm:pl-0">
+                                        <button @click="openEditDriverModal(drv)" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] transition">Edit</button>
+                                        <button @click="toggleDriverBlock(drv)" class="px-2 py-1 rounded-md font-semibold text-[11px] transition"
+                                                :class="drv.is_active ? 'bg-amber-50 hover:bg-amber-100 text-amber-800' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'"
+                                                x-text="drv.is_active ? 'Block' : 'Unblock'"></button>
+                                        <button @click="removeBarangayDriver(drv)" class="px-2 py-1 rounded-md text-rose-600 hover:bg-rose-50 font-semibold text-[11px] transition">Remove</button>
+                                    </div>
                                 </div>
-                                <div class="pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
-                                    <button @click="toggleAideDuty(aide)" class="font-semibold text-sky-600 hover:underline" x-text="aide.on_duty ? 'Set Off Duty' : 'Set On Duty'"></button>
-                                    <button @click="removeCrewMember(aide)" class="font-semibold text-rose-600 hover:underline">Remove</button>
-                                </div>
-                            </div>
-                        </template>
+                            </template>
+                            <div x-show="barangayDrivers.length === 0" class="py-8 text-center text-xs text-slate-400">No drivers registered yet.</div>
+                        </div>
                     </div>
-                </div>
 
+                    <!-- Right (6 cols): Collection Crew & Palero Roster (Compact Rows) -->
+                    <div class="lg:col-span-6 bg-white rounded-xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Collection Crew &amp; Palero</h3>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Helpers &amp; SWMO staff assigned to Brgy. <span x-text="currentBarangay.name"></span></p>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold" x-text="ecoAidesList.filter(a => a.on_duty).length + ' / ' + ecoAidesList.length + ' On Duty'"></span>
+                        </div>
+
+                        <!-- Compact Inline Add Crew -->
+                        <form @submit.prevent="addCrewMember()" class="flex items-center gap-2 text-xs">
+                            <input type="text" x-model="newCrewName" required placeholder="Add helper or SWMO name..." class="flex-1 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-emerald-500">
+                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shrink-0 transition">+ Add</button>
+                        </form>
+
+                        <!-- Clean Compact Crew List Rows -->
+                        <div class="divide-y divide-slate-100">
+                            <template x-for="aide in ecoAidesList" :key="aide.id">
+                                <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center font-bold text-[11px] shrink-0 uppercase"
+                                             x-text="(aide.name || 'CR').substring(0, 2)"></div>
+                                        <div class="min-w-0">
+                                            <div class="font-bold text-slate-900 truncate" x-text="aide.name"></div>
+                                            <div class="text-[11px] text-slate-500 truncate" x-text="aide.role + ' • ' + (aide.contact || currentBarangay.contact)"></div>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <button @click="toggleAideDuty(aide)"
+                                                class="px-2.5 py-1 rounded-full text-[10px] font-bold transition"
+                                                :class="aide.on_duty ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'"
+                                                x-text="aide.on_duty ? 'On Duty' : 'Off Duty'"></button>
+                                        <button @click="removeCrewMember(aide)" class="px-2 py-1 rounded-md text-[11px] font-semibold text-rose-600 hover:bg-rose-50 transition">Remove</button>
+                                    </div>
+                                </div>
+                            </template>
+                            <div x-show="ecoAidesList.length === 0" class="py-8 text-center text-xs text-slate-400">No crew members added yet.</div>
+                        </div>
+                    </div>
+
+                </div>
             </section>
 
         </main>
@@ -1562,11 +1544,10 @@ function barangayPortal() {
         pinningPurokId: '',
 
         tabTitles: {
-            'radar': 'Compactor Truck Arrival Radar',
-            'purok': 'Purok Collection Checklist & RA 9003 Compliance',
-            'mrf': 'Materials Recovery Facility (MRF) Capacity',
-            'complaints': 'Citizen Incident Reports & Complaints Queue',
-            'team': 'Barangay Eco-Aides & Waste Crew Directory'
+            'radar': 'Live Truck Radar',
+            'purok': 'Purok Collection Schedule',
+            'complaints': 'Reports & Local Notices',
+            'team': 'Drivers & Collection Crew'
         },
 
         // Official 31 Barangays & DB Purok Schedules from server
