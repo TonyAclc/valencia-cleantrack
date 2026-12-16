@@ -27,8 +27,8 @@ class AdminController extends Controller
         $openReports = Complaint::where('status', '!=', 'Resolved')->count();
         $resolvedToday = Complaint::where('status', 'Resolved')->count();
 
-        $dayShort = now('Asia/Manila')->format('D');
-        $todayDay = in_array($dayShort, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], true) ? $dayShort : 'Mon';
+        $dayFull = now('Asia/Manila')->format('l');
+        $todayDay = in_array($dayFull, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], true) ? $dayFull : 'Monday';
 
         $stats = [
             'daily_tonnage' => round($dailyTonnage, 1),
@@ -103,6 +103,8 @@ class AdminController extends Controller
                 'collection_day' => $p->collection_day,
                 'waste_type' => $p->waste_type,
                 'time_window' => $p->time_window,
+                'lat' => (float) $p->lat,
+                'lng' => (float) $p->lng,
                 'collected' => (bool) $p->collected,
                 'collected_at' => $p->collected_at,
             ])->values()->all();

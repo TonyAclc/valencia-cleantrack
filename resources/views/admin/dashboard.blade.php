@@ -433,15 +433,30 @@
                     <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200/80 overflow-hidden relative shadow-2xs h-[560px] flex flex-col">
                         <div id="admin-map" class="w-full h-full z-0"></div>
 
+                        <!-- Focused Barangay Purok Pill Overlay -->
+                        <div x-show="focusedMapBarangayName" x-cloak
+                             class="absolute top-3 right-3 z-10 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-xl border border-emerald-200 shadow-sm flex items-center gap-2 text-[11px]">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span class="font-bold text-slate-900" x-text="'Brgy. ' + focusedMapBarangayName"></span>
+                            <span class="text-slate-500" x-text="focusedMapPurokSummary"></span>
+                            <button @click="clearMapBarangayFocus()" class="ml-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">
+                                All 31
+                            </button>
+                        </div>
+
                         <!-- Gentle Floating Legend -->
                         <div class="absolute bottom-3 left-3 z-10 bg-white/95 backdrop-blur-md px-3 py-2 rounded-lg border border-slate-200 text-[11px] space-y-1 shadow-xs pointer-events-auto">
-                            <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-2 flex-wrap">
                                 <span class="w-2.5 h-2.5 rounded-full bg-brand-600"></span>
                                 <span class="text-slate-600">En Route</span>
                                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500 ml-1"></span>
-                                <span class="text-slate-600">At Landfill</span>
+                                <span class="text-slate-600">At Barobo SLF</span>
                                 <span class="w-2 h-2 rounded-full bg-sky-500 ml-1"></span>
                                 <span class="text-slate-600">31 Barangays</span>
+                                <span x-show="focusedMapBarangaySlug" class="inline-flex items-center gap-1 ml-1 text-emerald-700 font-semibold">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-white"></span>
+                                    Today's Puroks
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -1588,7 +1603,7 @@
             </div>
 
             <div class="overflow-y-auto custom-scrollbar flex-1 space-y-2 pr-1">
-                <template x-for="day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']" :key="day">
+                <template x-for="day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']" :key="day">
                     <div class="p-3 rounded-xl border"
                          :class="day === todayDay ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50/60 border-slate-200/80'">
                         <div class="flex items-center justify-between mb-1.5">
@@ -1809,8 +1824,11 @@
                 disposalSearchQuery: '',
                 barangayList: @json($barangayList ?? []),
                 purokSchedules: @json($purokSchedules ?? []),
-                todayDay: @json($todayDay ?? 'Mon'),
+                todayDay: @json($todayDay ?? 'Monday'),
                 selectedBarangayMonitor: null,
+                focusedMapBarangaySlug: '',
+                focusedMapBarangayName: '',
+                purokMapMarkers: [],
 
                 // Form states
                 dispatchForm: {
@@ -1955,7 +1973,7 @@
                             (t.barangay || '').toLowerCase() === (b.name || '').toLowerCase() && t.status !== 'Resolved'
                         ).length;
 
-                        const puroksByDay = { Mon: [], Tue: [], Wed: [], Thu: [], Fri: [], Sat: [] };
+                        const puroksByDay = { Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [], Saturday: [] };
                         myPuroks.forEach(p => {
                             if (puroksByDay[p.collection_day]) puroksByDay[p.collection_day].push(p);
                         });
@@ -1994,6 +2012,14 @@
                             b.cluster.toLowerCase().includes(q);
                         return matchesCluster && matchesSearch;
                     });
+                },
+
+                get focusedMapPurokSummary() {
+                    if (!this.focusedMapBarangaySlug) return '';
+                    const all = this.purokSchedules.filter(p => p.barangay_slug === this.focusedMapBarangaySlug);
+                    const today = all.filter(p => p.collection_day === this.todayDay);
+                    const done = today.filter(p => p.collected).length;
+                    return `${all.length} Puroks • Today (${this.todayDay.slice(0, 3)}): ${done}/${today.length} Done`;
                 },
 
                 get filteredStaffUsers() {
@@ -2263,6 +2289,9 @@
                             // 5b. Live Purok Collection Schedules across all 31 Barangays
                             if (Array.isArray(data.purok_schedules)) {
                                 this.purokSchedules = data.purok_schedules;
+                                if (this.focusedMapBarangaySlug) {
+                                    this.plotFocusedBarangayPuroks(this.focusedMapBarangaySlug, this.focusedMapBarangayName);
+                                }
                             }
 
                             // 6. Live Public Advisories from Database
@@ -2663,6 +2692,10 @@
                         });
 
                         const marker = L.marker(coords, { icon: bIcon }).addTo(this.map);
+                        const bSlug = name.toLowerCase().replace(/\s+/g, '-');
+                        marker.on('click', () => {
+                            this.plotFocusedBarangayPuroks(bSlug, name);
+                        });
                         marker.bindPopup(`
                             <div style="font-family: inherit; font-size: 12px; color: #0f172a;">
                                 <strong>Brgy. ${name}</strong><br>
@@ -2686,6 +2719,11 @@
                         });
 
                         const marker = L.marker([t.lat, t.lng], { icon: tIcon }).addTo(this.map);
+                        marker.on('click', () => {
+                            if (t.barangay_slug) {
+                                this.plotFocusedBarangayPuroks(t.barangay_slug, t.barangay_name || t.name);
+                            }
+                        });
                         marker.bindPopup(`
                             <div style="font-family: inherit; font-size: 12px; color: #0f172a; line-height: 1.4;">
                                 <strong style="color: #16a34a; font-size: 13px;">${t.name} (${t.plate})</strong><br>
@@ -2743,12 +2781,16 @@
                         const name = val.split(':')[1];
                         const coords = this.barangayCoords[name];
                         if (coords) {
+                            const slug = name.toLowerCase().replace(/\s+/g, '-');
+                            this.plotFocusedBarangayPuroks(slug, name);
                             this.map.flyTo(coords, 15, { duration: 1.2 });
                             const marker = this.barangayMarkers[name];
                             if (marker) setTimeout(() => marker.openPopup(), 1200);
-                            this.showToast(`Centered map on Brgy. ${name}`);
+                            this.showToast(`Showing Brgy. ${name} & its Purok collection pins`);
                         }
                     } else if (this.barangayCoords[val]) {
+                        const slug = val.toLowerCase().replace(/\s+/g, '-');
+                        this.plotFocusedBarangayPuroks(slug, val);
                         this.map.flyTo(this.barangayCoords[val], 15, { duration: 1.2 });
                         const marker = this.barangayMarkers[val];
                         if (marker) setTimeout(() => marker.openPopup(), 1200);
@@ -2757,11 +2799,63 @@
 
                 focusTruck(truck) {
                     if (!this.map) return;
+                    if (truck.barangay_slug) {
+                        this.plotFocusedBarangayPuroks(truck.barangay_slug, truck.barangay_name || truck.name);
+                    }
                     this.map.flyTo([truck.lat, truck.lng], 15, { duration: 1 });
                     const marker = this.truckMarkers[truck.id];
                     if (marker) {
                         setTimeout(() => marker.openPopup(), 1000);
                     }
+                },
+
+                plotFocusedBarangayPuroks(slug, name) {
+                    if (!this.map || !slug) return;
+                    this.purokMapMarkers.forEach(m => { try { this.map.removeLayer(m); } catch (e) {} });
+                    this.purokMapMarkers = [];
+                    this.focusedMapBarangaySlug = slug;
+                    this.focusedMapBarangayName = name || slug;
+
+                    const myPuroks = this.purokSchedules.filter(p => p.barangay_slug === slug);
+                    myPuroks.forEach(p => {
+                        if (!p.lat || !p.lng) return;
+                        const isToday = p.collection_day === this.todayDay;
+                        const bg = p.collected ? '#059669' : (isToday ? '#d97706' : '#64748b');
+                        const ring = isToday && !p.collected ? 'box-shadow:0 0 0 4px rgba(217,119,6,0.28);' : 'box-shadow:0 2px 6px rgba(15,23,42,0.25);';
+                        const badgeText = p.collected ? '✓' : (isToday ? '★' : (p.sort_order || '•'));
+
+                        const pIcon = L.divIcon({
+                            className: 'admin-purok-pin',
+                            html: `<div style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
+                                <div style="background:${bg};color:white;width:22px;height:22px;border-radius:9999px;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;${ring}">${badgeText}</div>
+                                <span style="background:rgba(255,255,255,0.94);color:#0f172a;padding:1px 6px;border-radius:6px;border:1px solid ${isToday ? '#a7f3d0' : '#e2e8f0'};font-size:10px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,0.08);">${p.purok_name}${isToday ? ' • TODAY' : ''}</span>
+                            </div>`,
+                            iconSize: [22, 22],
+                            iconAnchor: [11, 11]
+                        });
+
+                        const statusBadge = p.collected
+                            ? `<span style="color:#059669;font-weight:700;">✓ Collected (${p.collected_at || 'Today'})</span>`
+                            : (isToday
+                                ? `<span style="color:#d97706;font-weight:700;">● Scheduled Today (${p.time_window || '06:00 AM'})</span>`
+                                : `<span style="color:#64748b;">Scheduled: ${p.collection_day}</span>`);
+
+                        const m = L.marker([Number(p.lat), Number(p.lng)], { icon: pIcon }).addTo(this.map)
+                            .bindPopup(`<div style="font-size:12px;line-height:1.45;">
+                                <strong>${p.purok_name}</strong> — Brgy. ${p.barangay_name}<br>
+                                ${statusBadge}<br>
+                                <span style="font-size:11px;color:#475569;">${p.waste_type || 'Segregated Collection'}</span>
+                            </div>`);
+                        this.purokMapMarkers.push(m);
+                    });
+                },
+
+                clearMapBarangayFocus() {
+                    this.purokMapMarkers.forEach(m => { try { this.map.removeLayer(m); } catch (e) {} });
+                    this.purokMapMarkers = [];
+                    this.focusedMapBarangaySlug = '';
+                    this.focusedMapBarangayName = '';
+                    this.centerValencia();
                 },
 
                 centerValencia() {
