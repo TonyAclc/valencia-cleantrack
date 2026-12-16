@@ -461,11 +461,34 @@
                                         <div class="text-[11px] font-mono text-slate-600" x-text="'Plate: ' + (focusedBarangayTruck?.plate || '')"></div>
                                     </div>
                                 </div>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0" x-text="focusedBarangayTruck?.status || 'En Route'"></span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
+                                      :class="focusedBarangayHazards.length > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'"
+                                      x-text="focusedBarangayHazards.length > 0 ? 'Delayed' : (focusedBarangayTruck?.status || 'En Route')"></span>
                             </div>
                             <div class="text-[11px] text-slate-600 flex items-center gap-1.5 pt-1 border-t border-emerald-200/60">
                                 <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
                                 <span class="truncate" x-text="'Live Area: ' + (focusedBarangayTruck?.currentArea || '')"></span>
+                            </div>
+                        </div>
+
+                        <!-- Live Driver Service Delay / Road Hazard Alert (Auto-clears when Driver resumes) -->
+                        <div x-show="focusedBarangayHazards.length > 0" x-cloak
+                             class="p-3 rounded-2xl bg-rose-50 border border-rose-200/90 text-xs text-rose-950 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-rose-600 text-white text-[9px] font-bold uppercase tracking-wider">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+                                    <span>Service Delay Alert</span>
+                                </span>
+                                <span class="text-[10px] font-mono font-semibold text-rose-700" x-text="focusedBarangayHazards[0]?.time"></span>
+                            </div>
+                            <template x-for="hz in focusedBarangayHazards.slice(0, 2)" :key="hz.code">
+                                <div class="pt-0.5">
+                                    <div class="font-bold text-rose-900" x-text="(hz.icon || '⚠️') + ' ' + hz.type"></div>
+                                    <p x-show="hz.note" class="text-[11px] text-rose-800 italic mt-0.5" x-text="hz.note"></p>
+                                </div>
+                            </template>
+                            <div class="text-[10px] text-rose-700 pt-1 border-t border-rose-200/70">
+                                Collection will resume automatically once cleared by the crew.
                             </div>
                         </div>
 
@@ -559,8 +582,8 @@
                                             </div>
                                         </div>
                                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" 
-                                            :class="truck.status === 'En Route' || truck.status === 'In Route' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
-                                            x-text="truck.status">
+                                            :class="truckHasActiveHazard(truck) ? 'bg-rose-100 text-rose-700' : (truck.status === 'En Route' || truck.status === 'In Route' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800')"
+                                            x-text="truckHasActiveHazard(truck) ? 'Delayed' : truck.status">
                                         </span>
                                     </div>
                                     <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px]">
@@ -1295,6 +1318,7 @@
                 ticketResult: null,
                 submittedTickets: [],
                 activeAdvisories: [],
+                activeHazards: [],
                 dismissedAdvisoryBanner: false,
 
                 reportForm: {
@@ -1338,6 +1362,28 @@
                     const slug = this.mapFilterBarangay !== 'ALL' ? this.mapFilterBarangay : this.activeHeroBarangay?.slug;
                     if (!slug) return [];
                     return this.activeAdvisories.filter(a => a.barangay_slug === slug);
+                },
+
+                get focusedBarangayHazards() {
+                    if (!this.activeHazards.length) return [];
+                    const bObj = this.focusedBarangayObj || this.activeHeroBarangay;
+                    const tObj = this.focusedBarangayTruck || this.activeHeroTruck;
+                    const targetBrgy = (bObj?.name || '').trim().toLowerCase();
+                    const targetUnit = (tObj?.name || '').trim().toLowerCase();
+                    return this.activeHazards.filter(h =>
+                        (h.barangay || '').trim().toLowerCase() === targetBrgy ||
+                        (targetUnit && (h.unit_name || '').trim().toLowerCase() === targetUnit)
+                    );
+                },
+
+                truckHasActiveHazard(truck) {
+                    if (!truck || !this.activeHazards.length) return false;
+                    const bName = (truck.barangay_name || '').trim().toLowerCase();
+                    const uName = (truck.name || '').trim().toLowerCase();
+                    return this.activeHazards.some(h =>
+                        (h.barangay || '').trim().toLowerCase() === bName ||
+                        (h.unit_name || '').trim().toLowerCase() === uName
+                    );
                 },
 
                 get effectiveTodayDay() {
@@ -1437,12 +1483,17 @@
 
                 syncLiveStorage() {
                     // Fetch live database state (works across separate phones & computers)
-                    fetch('/api/state', { headers: { 'Accept': 'application/json' } })
+                    fetch('/api/state?public=1', { headers: { 'Accept': 'application/json' } })
                         .then(r => r.ok ? r.json() : null)
                         .then(data => {
                             if (!data) return;
 
                             if (data.today_day) this.todayDay = data.today_day;
+
+                            if (Array.isArray(data.hazards)) {
+                                this.activeHazards = data.hazards.filter(h => (h.status || 'Active').toLowerCase() === 'active');
+                                this.renderPublicHazardPins();
+                            }
 
                             if (Array.isArray(data.advisories)) {
                                 const prevId = this.activeAdvisories[0]?.id;
@@ -1484,6 +1535,7 @@
                                 this.purokSchedules = data.purok_schedules;
                                 if (this.map && this.mapFilterBarangay !== 'ALL') {
                                     this.renderFocusedPurokPins();
+                    this.renderPublicHazardPins(true);
                                 }
                             }
 
@@ -1653,6 +1705,53 @@
                     }
                 },
 
+                renderPublicHazardPins(force = false) {
+                    if (!this.map) return;
+                    const rawMap = window.Alpine && Alpine.raw ? Alpine.raw(this.map) : this.map;
+                    if (rawMap._animatingZoom) {
+                        rawMap.once('zoomend', () => this.renderPublicHazardPins(true));
+                        return;
+                    }
+
+                    const visibleHazards = this.mapFilterBarangay === 'ALL'
+                        ? this.activeHazards
+                        : this.focusedBarangayHazards;
+
+                    const sig = this.mapFilterBarangay + '::' + visibleHazards.map(h => `${h.code}|${h.type}|${h.lat}|${h.lng}`).join(';;');
+                    if (!force && this._lastPublicHazardSig === sig) return;
+                    this._lastPublicHazardSig = sig;
+
+                    if (!window._publicHazardGroup) {
+                        window._publicHazardGroup = L.layerGroup().addTo(rawMap);
+                    } else {
+                        window._publicHazardGroup.clearLayers();
+                        if (!rawMap.hasLayer(window._publicHazardGroup)) {
+                            window._publicHazardGroup.addTo(rawMap);
+                        }
+                    }
+
+                    visibleHazards.forEach(hz => {
+                        const lat = Number(hz.lat || 7.9073);
+                        const lng = Number(hz.lng || 125.0920);
+                        const hIcon = L.divIcon({
+                            className: 'leaflet-div-icon clean-report-pin',
+                            html: `<div style="width:26px;height:26px;border-radius:8px;background:#e11d48;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(225,29,72,0.45);display:flex;align-items:center;justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></div>`,
+                            iconSize: [26, 26],
+                            iconAnchor: [13, 13]
+                        });
+                        L.marker([lat, lng], { icon: hIcon }).addTo(window._publicHazardGroup)
+                            .bindPopup(`
+                                <div class="text-xs font-sans min-w-[180px]">
+                                    <span style="display:inline-block;background:#ffe4e6;color:#be123c;font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;margin-bottom:3px;">SERVICE DELAY ALERT</span><br>
+                                    <strong style="color:#be123c;">${hz.type}</strong><br>
+                                    <span style="font-size:11px;color:#475569;">${hz.unit_name} • Brgy. ${hz.barangay}</span><br>
+                                    <span style="font-size:10px;color:#64748b;">Reported at ${hz.time}</span>
+                                    ${hz.note ? '<div style="margin-top:4px;font-size:11px;font-style:italic;color:#334155;">"' + hz.note + '"</div>' : ''}
+                                </div>
+                            `);
+                    });
+                },
+
                 applyMapBarangayFilter(fly = true) {
                     if (!this.map) return;
 
@@ -1690,6 +1789,7 @@
                     });
 
                     this.renderFocusedPurokPins();
+                    this.renderPublicHazardPins(true);
 
                     if (fly) {
                         if (slug === 'ALL') {

@@ -81,12 +81,14 @@ class CleanTrackApiController extends Controller
                     $q->orWhereRaw('LOWER(assigned_unit) = ?', [$truckLower]);
                 }
             });
-            $hazardsQuery->where(function ($q) use ($brgyLower, $truckLower) {
-                $q->whereRaw('LOWER(barangay) = ?', [$brgyLower]);
-                if ($truckLower) {
-                    $q->orWhereRaw('LOWER(unit_name) = ?', [$truckLower]);
-                }
-            });
+            if (!$request->boolean('public')) {
+                $hazardsQuery->where(function ($q) use ($brgyLower, $truckLower) {
+                    $q->whereRaw('LOWER(barangay) = ?', [$brgyLower]);
+                    if ($truckLower) {
+                        $q->orWhereRaw('LOWER(unit_name) = ?', [$truckLower]);
+                    }
+                });
+            }
             $violationsQuery->whereRaw('LOWER(barangay) = ?', [$brgyLower]);
         }
 
