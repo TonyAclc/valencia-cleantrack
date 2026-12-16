@@ -6,6 +6,7 @@ use App\Models\Barangay;
 use App\Models\DisposalTrip;
 use App\Models\EcoAide;
 use App\Models\PurokSchedule;
+use App\Models\Truck;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -31,6 +32,9 @@ class BarangayController extends Controller
     private function renderDashboard(string $slug, bool $isAdminView): View
     {
         $b = Barangay::where('slug', $slug)->first() ?? Barangay::orderBy('id')->first();
+        $truck = Truck::where('barangay_slug', $b->slug)
+            ->orWhere('code', 'truck-' . $b->slug)
+            ->first();
 
         $defaultBarangay = [
             'id' => $b->slug,
@@ -42,10 +46,16 @@ class BarangayController extends Controller
             'lat' => (float) $b->lat,
             'lng' => (float) $b->lng,
             'puroks' => (int) $b->purok_count,
-            'truck_unit' => $b->truck_unit,
-            'truck_plate' => $b->truck_plate,
-            'driver' => $b->driver_name,
-            'driver_phone' => $b->driver_phone,
+            'truck_code' => $truck?->code ?: ('truck-' . $b->slug),
+            'truck_unit' => $truck?->name ?: $b->truck_unit,
+            'truck_plate' => $truck?->plate ?: $b->truck_plate,
+            'truck_lat' => $truck ? (float) $truck->lat : (float) $b->lat,
+            'truck_lng' => $truck ? (float) $truck->lng : (float) $b->lng,
+            'truck_speed' => $truck ? (int) $truck->speed : 0,
+            'truck_status' => $truck?->status ?: 'Standby',
+            'truck_fill' => $truck ? (int) $truck->fill_percent : 0,
+            'driver' => $truck?->driver_name ?: $b->driver_name,
+            'driver_phone' => $truck?->driver_phone ?: $b->driver_phone,
             'approach_road' => $b->approach_road,
         ];
 

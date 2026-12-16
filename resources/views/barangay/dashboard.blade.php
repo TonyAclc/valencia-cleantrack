@@ -390,7 +390,7 @@
                         </div>
 
                         <!-- Map Canvas -->
-                        <div id="barangay-radar-map" class="w-full z-10 transition-all duration-300" :class="[isMapExpanded ? 'h-[540px]' : 'h-[460px]', pinningPurokId ? 'cursor-crosshair' : '']"></div>
+                        <div id="barangay-radar-map" class="w-full z-10" :class="[isMapExpanded ? 'h-[540px]' : 'h-[460px]', pinningPurokId ? 'cursor-crosshair' : '']"></div>
 
                         <!-- Map Footer Status & Legend -->
                         <div class="p-3 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -1688,7 +1688,7 @@ function barangayPortal() {
                 if (document.hidden) return;
                 this.syncServerState();
                 this.syncLiveDriverPosition();
-            }, 12000);
+            }, 5000);
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) this.syncServerState();
             });
@@ -1702,13 +1702,18 @@ function barangayPortal() {
 
         syncAssignedTruck() {
             const b = this.currentBarangay || {};
-            this.assignedTruck.name = b.truck_unit || 'Compactor-01';
-            this.assignedTruck.plate = b.truck_plate || 'SAB-1024';
-            this.assignedTruck.driver = b.driver || 'Edgar Montemayor';
+            this.assignedTruck.code = b.truck_code || ('truck-' + (b.id || 'poblacion'));
+            this.assignedTruck.name = b.truck_unit || ('Brgy. ' + (b.name || 'Poblacion') + ' Truck');
+            this.assignedTruck.plate = b.truck_plate || 'SAB-1001';
+            this.assignedTruck.driver = b.driver || 'Assigned Driver';
             this.assignedTruck.phone = b.driver_phone || '0917-882-4001';
-            this.assignedTruck.currentRoad = b.approach_road || ('Approaching Brgy. ' + (b.name || 'Poblacion'));
-            this.assignedTruck.load = 45 + ((b.mrf_cap || 50) % 40);
-            this.assignedTruck.eta = 11;
+            this.assignedTruck.currentRoad = b.approach_road || ('Brgy. ' + (b.name || 'Poblacion'));
+            this.assignedTruck.lat = Number(b.truck_lat || b.lat || 7.9068);
+            this.assignedTruck.lng = Number(b.truck_lng || b.lng || 125.0894);
+            this.assignedTruck.speed = Number(b.truck_speed || 0);
+            this.assignedTruck.status = b.truck_status || 'En Route';
+            this.assignedTruck.load = Number(b.truck_fill || 0);
+            this.assignedTruck.eta = this.assignedTruck.speed > 0 ? 6 : 0;
         },
 
         switchTab(tab) {
@@ -1950,21 +1955,36 @@ function barangayPortal() {
                         }
                     }
 
-                    // 3. Live Assigned Compactor GPS from Database
+                    // 3. Live Assigned Barangay Truck GPS from Database (Exact Driver Telemetry)
                     if (Array.isArray(data.trucks)) {
-                        const srvTruck = data.trucks.find(t => (t.name || '').toLowerCase() === (this.assignedTruck.name || '').toLowerCase());
+                        const slug = (this.currentBarangay.id || '').toLowerCase();
+                        const expectedCode = (this.assignedTruck.code || ('truck-' + slug)).toLowerCase();
+                        const srvTruck = data.trucks.find(t =>
+                            (t.code || '').toLowerCase() === expectedCode ||
+                            (t.barangay_slug || '').toLowerCase() === slug ||
+                            (t.name || '').toLowerCase() === (this.assignedTruck.name || '').toLowerCase()
+                        );
                         if (srvTruck && srvTruck.lat && srvTruck.lng) {
-                            this.assignedTruck.lat = Number(srvTruck.lat);
-                            this.assignedTruck.lng = Number(srvTruck.lng);
-                            if (typeof srvTruck.fill_percent === 'number' && srvTruck.fill_percent > 0) {
-                                this.assignedTruck.load = srvTruck.fill_percent;
-                            }
+                            const newLat = Number(srvTruck.lat);
+                            const newLng = Number(srvTruck.lng);
+                            const moved = Math.abs(Number(this.assignedTruck.lat || 0) - newLat) > 0.00001 || Math.abs(Number(this.assignedTruck.lng || 0) - newLng) > 0.00001;
+                            this.assignedTruck.lat = newLat;
+                            this.assignedTruck.lng = newLng;
+                            if (typeof srvTruck.speed === 'number') this.assignedTruck.speed = srvTruck.speed;
+                            if (srvTruck.status) this.assignedTruck.status = srvTruck.status;
+                            if (typeof srvTruck.fill_percent === 'number') this.assignedTruck.load = srvTruck.fill_percent;
+                            if (srvTruck.driver_name) this.assignedTruck.driver = srvTruck.driver_name;
+                            if (srvTruck.driver_phone) this.assignedTruck.phone = srvTruck.driver_phone;
+                            if (srvTruck.current_location) this.assignedTruck.currentRoad = srvTruck.current_location;
                             if (this.truckMarker) {
-                                this.truckMarker.setLatLng([this.assignedTruck.lat, this.assignedTruck.lng]);
+                                this.truckMarker.setLatLng([newLat, newLng]);
                                 this.truckMarker.setPopupContent(this.buildTruckPopupHtml());
                             }
                             if (this.truckPulseCircle) {
-                                this.truckPulseCircle.setLatLng([this.assignedTruck.lat, this.assignedTruck.lng]);
+                                this.truckPulseCircle.setLatLng([newLat, newLng]);
+                            }
+                            if (moved && this.radarMap) {
+                                this.drawRouteLine(newLat, newLng, this.currentBarangay.lat || newLat, this.currentBarangay.lng || newLng);
                             }
                         }
                     }
@@ -1988,16 +2008,26 @@ function barangayPortal() {
                 const rawTel = localStorage.getItem('cleanTrack_driverTelemetry');
                 if (!rawTel) return;
                 const tel = JSON.parse(rawTel);
-                if (tel.unitName && tel.unitName.toLowerCase() === (this.assignedTruck.name || '').toLowerCase() && tel.lat && tel.lng) {
-                    this.assignedTruck.lat = Number(tel.lat);
-                    this.assignedTruck.lng = Number(tel.lng);
+                const slug = (this.currentBarangay.id || '').toLowerCase();
+                const expectedCode = (this.assignedTruck.code || ('truck-' + slug)).toLowerCase();
+                const matches = (tel.unitId && tel.unitId.toLowerCase() === expectedCode) ||
+                    (tel.unitName && tel.unitName.toLowerCase() === (this.assignedTruck.name || '').toLowerCase());
+                if (matches && tel.lat && tel.lng) {
+                    const newLat = Number(tel.lat);
+                    const newLng = Number(tel.lng);
+                    this.assignedTruck.lat = newLat;
+                    this.assignedTruck.lng = newLng;
+                    if (typeof tel.speed === 'number') this.assignedTruck.speed = tel.speed;
                     if (typeof tel.loadPercent === 'number') this.assignedTruck.load = tel.loadPercent;
                     if (this.truckMarker) {
-                        this.truckMarker.setLatLng([this.assignedTruck.lat, this.assignedTruck.lng]);
+                        this.truckMarker.setLatLng([newLat, newLng]);
                         this.truckMarker.setPopupContent(this.buildTruckPopupHtml());
                     }
                     if (this.truckPulseCircle) {
-                        this.truckPulseCircle.setLatLng([this.assignedTruck.lat, this.assignedTruck.lng]);
+                        this.truckPulseCircle.setLatLng([newLat, newLng]);
+                    }
+                    if (this.radarMap) {
+                        this.drawRouteLine(newLat, newLng, this.currentBarangay.lat || newLat, this.currentBarangay.lng || newLng);
                     }
                 }
             } catch (e) {}
@@ -2530,9 +2560,9 @@ function barangayPortal() {
             // 2. Plot Dynamic Purok Waypoint Markers
             this.plotPurokMarkers(bLat, bLng);
 
-            // 3. Plot Compactor Truck Marker & Pulse Circle (~600m approaching the barangay)
-            const truckLat = bLat - 0.0045;
-            const truckLng = bLng - 0.0040;
+            // 3. Plot Barangay Truck Marker at its REAL Driver GPS position from Database
+            const truckLat = Number(this.assignedTruck.lat || this.currentBarangay.truck_lat || bLat);
+            const truckLng = Number(this.assignedTruck.lng || this.currentBarangay.truck_lng || bLng);
             this.assignedTruck.lat = truckLat;
             this.assignedTruck.lng = truckLng;
 
@@ -2547,12 +2577,12 @@ function barangayPortal() {
                 .addTo(this.radarMap)
                 .bindPopup(this.buildTruckPopupHtml());
 
-            // Pulse radar circle
+            // Subtle GPS radius ring (stays strictly locked to real truck lat/lng)
             this.truckPulseCircle = L.circle([truckLat, truckLng], {
-                radius: 250,
+                radius: 120,
                 color: '#10b981',
                 fillColor: '#10b981',
-                fillOpacity: 0.12,
+                fillOpacity: 0.10,
                 weight: 1.5,
                 dashArray: '4, 4'
             }).addTo(this.radarMap);
@@ -2560,7 +2590,7 @@ function barangayPortal() {
             // 4. Draw Collection Route Line
             this.drawRouteLine(truckLat, truckLng, bLat, bLng);
 
-            // 5. Plot Citizen Hazard Reports (if any)
+            // 5. Plot Citizen Hazard Reports (locked to matching Purok coordinates)
             this.plotComplaintHazardMarkers();
 
             // 6. Click-to-Pin exact Purok coordinates handler
@@ -2568,9 +2598,6 @@ function barangayPortal() {
                 if (!this.pinEditorOpen || !this.pinningPurokId) return;
                 this.saveBarangayPurokPin(Number(this.pinningPurokId), e.latlng.lat, e.latlng.lng);
             });
-
-            // Start live radar movement
-            this.startTruckRadarSimulation();
         },
 
         setPurokPinMode(mode) {
@@ -2723,18 +2750,38 @@ function barangayPortal() {
 
             if (this.localComplaints.length === 0 || !this.radarMap) return;
 
-            const bLat = this.currentBarangay.lat || 7.9073;
-            const bLng = this.currentBarangay.lng || 125.0920;
+            const bLat = Number(this.currentBarangay.lat || 7.9068);
+            const bLng = Number(this.currentBarangay.lng || 125.0894);
 
-            this.localComplaints.forEach((comp, idx) => {
-                const cLat = bLat + (idx % 2 === 0 ? 0.0014 : -0.0012) + (idx * 0.0004);
-                const cLng = bLng + (idx % 2 === 0 ? -0.0016 : 0.0015);
+            this.localComplaints.forEach((comp) => {
+                // Lock report pin to its exact matching Purok coordinates (never jumps on zoom/refresh!)
+                const purokText = (comp.purok || comp.address || '').toLowerCase();
+                let matchedPurok = this.purokList.find(p =>
+                    p.name && purokText.includes(p.name.toLowerCase())
+                );
+                if (!matchedPurok) {
+                    const numMatch = purokText.match(/purok\s*(\d+)/i);
+                    if (numMatch) {
+                        const targetNum = Number(numMatch[1]);
+                        matchedPurok = this.purokList.find(p => Number(p.sort_order) === targetNum || (p.name || '').toLowerCase().startsWith('purok ' + targetNum));
+                    }
+                }
+
+                // Deterministic micro-offset from ticket code so multiple reports never shift or stack
+                const keyStr = String(comp.ticket || comp.id || '0');
+                let hash = 0;
+                for (let i = 0; i < keyStr.length; i++) hash = ((hash << 5) - hash) + keyStr.charCodeAt(i);
+                const jitterLat = ((Math.abs(hash) % 9) - 4) * 0.00007;
+                const jitterLng = ((Math.abs(hash >> 4) % 9) - 4) * 0.00007;
+
+                const cLat = matchedPurok && matchedPurok.lat ? Number(matchedPurok.lat) + jitterLat : bLat + 0.0006 + jitterLat;
+                const cLng = matchedPurok && matchedPurok.lng ? Number(matchedPurok.lng) + jitterLng : bLng - 0.0006 + jitterLng;
 
                 const hIcon = L.divIcon({
                     className: 'custom-hazard-icon',
-                    html: `<div style="background-color: #e11d48; color: white; width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3);">⚠️</div>`,
-                    iconSize: [22, 22],
-                    iconAnchor: [11, 11]
+                    html: `<div style="background-color: #e11d48; color: white; width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 6px rgba(225,29,72,0.45);">⚠️</div>`,
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
                 });
 
                 const marker = L.marker([cLat, cLng], { icon: hIcon }).addTo(this.radarMap);
@@ -2743,7 +2790,7 @@ function barangayPortal() {
                     <div style="font-family: inherit; font-size: 12px; color: #0f172a; min-width: 170px;">
                         <strong style="color: #e11d48;">Report: ${comp.ticket || comp.id}</strong><br>
                         <span style="font-size: 11px; font-weight: 600;">${comp.type}</span><br>
-                        <span style="font-size: 10px; color: #64748b;">${comp.purok || ''} &bull; Status: <strong>${comp.status}</strong></span><br>
+                        <span style="font-size: 10px; color: #64748b;">${comp.purok || (matchedPurok ? matchedPurok.name : 'Brgy. ' + comp.barangay)} &bull; Status: <strong>${comp.status}</strong></span><br>
                         <p style="font-size: 10px; margin-top: 3px; font-style: italic; color: #475569;">"${comp.details || ''}"</p>
                         ${photoHtml}
                     </div>
@@ -2753,52 +2800,27 @@ function barangayPortal() {
         },
 
         startTruckRadarSimulation() {
-            if (this.radarInterval) clearInterval(this.radarInterval);
-
-            this.radarInterval = setInterval(() => {
-                if (!this.truckMarker || !this.currentBarangay.lat) return;
-
-                const bLat = this.currentBarangay.lat;
-                const bLng = this.currentBarangay.lng;
-
-                let curLat = this.assignedTruck.lat;
-                let curLng = this.assignedTruck.lng;
-
-                const stepLat = (bLat - curLat) * 0.05;
-                const stepLng = (bLng - curLng) * 0.05;
-
-                curLat += stepLat;
-                curLng += stepLng;
-
-                this.assignedTruck.lat = curLat;
-                this.assignedTruck.lng = curLng;
-
-                if (Number(this.assignedTruck.eta) > 2) {
-                    this.assignedTruck.eta = Math.max(2, Number(this.assignedTruck.eta) - 0.1).toFixed(1);
-                }
-
-                this.truckMarker.setLatLng([curLat, curLng]);
-                this.truckMarker.setPopupContent(this.buildTruckPopupHtml());
-                if (this.truckPulseCircle) {
-                    this.truckPulseCircle.setLatLng([curLat, curLng]);
-                }
-            }, 2500);
+            // Disabled fake truck drifting: truck moves strictly from real Driver GPS telemetry.
+            if (this.radarInterval) {
+                clearInterval(this.radarInterval);
+                this.radarInterval = null;
+            }
         },
 
         updateMapPosition() {
             if (!this.radarMap || !this.currentBarangay.lat) return;
-            const bLat = this.currentBarangay.lat;
-            const bLng = this.currentBarangay.lng;
+            const bLat = Number(this.currentBarangay.lat);
+            const bLng = Number(this.currentBarangay.lng);
 
-            this.radarMap.setView([bLat, bLng], this.isMapExpanded ? 15 : 15);
+            this.radarMap.setView([bLat, bLng], 15);
 
             if (this.barangayMarker) {
                 this.barangayMarker.setLatLng([bLat, bLng]);
                 this.barangayMarker.setPopupContent(this.buildBarangayPopupHtml(bLat, bLng));
             }
 
-            const truckLat = bLat - 0.0045;
-            const truckLng = bLng - 0.0040;
+            const truckLat = Number(this.assignedTruck.lat || this.currentBarangay.truck_lat || bLat);
+            const truckLng = Number(this.assignedTruck.lng || this.currentBarangay.truck_lng || bLng);
             this.assignedTruck.lat = truckLat;
             this.assignedTruck.lng = truckLng;
 

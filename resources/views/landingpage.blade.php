@@ -406,8 +406,8 @@
             <!-- Map Container & Active Fleet / Focused Barangay Truck Card -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 
-                <!-- Map Left: The Leaflet Canvas -->
-                <div data-morph="depth" data-morph-once class="lg:col-span-8 rounded-3xl overflow-hidden border border-slate-200 shadow-xl relative bg-slate-100">
+                <!-- Map Left: The Leaflet Canvas (No ancestor transform/filter to keep markers zoom-locked!) -->
+                <div class="lg:col-span-8 rounded-3xl overflow-hidden border border-slate-200 shadow-xl relative bg-slate-100">
                     <div id="valenciaMap" class="w-full h-[540px] z-10"></div>
                     
                     <!-- Map Floating Legend -->
@@ -1416,7 +1416,7 @@
                     window.addEventListener('storage', () => this.syncLiveStorage());
                     setInterval(() => {
                         if (!document.hidden) this.syncLiveStorage();
-                    }, 12000);
+                    }, 5000);
                     document.addEventListener('visibilitychange', () => {
                         if (!document.hidden) this.syncLiveStorage();
                     });
@@ -1588,9 +1588,9 @@
                         const truckIcon = L.divIcon({
                             className: 'custom-truck-marker',
                             html: `
-                                <div class="relative flex items-center justify-center">
+                                <div style="position:relative;width:32px;height:32px;display:flex;align-items:center;justify-content:center;">
                                     <div class="pulse-ring bg-emerald-500"></div>
-                                    <div class="w-8 h-8 rounded-xl bg-emerald-600 border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold">
+                                    <div style="position:relative;z-index:2;width:32px;height:32px;border-radius:10px;background:#059669;border:2px solid #ffffff;box-shadow:0 3px 10px rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;color:#ffffff;font-size:14px;font-weight:700;">
                                         🚛
                                     </div>
                                 </div>

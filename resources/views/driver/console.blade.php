@@ -1295,7 +1295,7 @@ function driverConsole() {
                         this.gpsCoords.speed = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 18;
                         this.gpsStatusText = `${this.gpsCoords.lat.toFixed(5)}°N, ${this.gpsCoords.lng.toFixed(5)}°E`;
                         this.updateDriverMarker();
-                        this.publishTelemetry();
+                        this.publishTelemetry(true);
                     },
                     (err) => {
                         // Graceful fallback to simulated drive if browser denies geolocation or no GPS chip
@@ -1315,6 +1315,7 @@ function driverConsole() {
             this.gpsCoords.speed = 24;
             this.gpsCoords.accuracy = 8;
             this.gpsStatusText = `Simulating route • ${this.gpsCoords.lat.toFixed(4)}°N, ${this.gpsCoords.lng.toFixed(4)}°E`;
+            this.publishTelemetry(true);
 
             this.simInterval = setInterval(() => {
                 const target = this.nextStop || this.activeStops[this.activeStops.length - 1];
@@ -1349,10 +1350,11 @@ function driverConsole() {
             }
             this.gpsCoords.speed = 0;
             this.gpsStatusText = 'GPS broadcast paused';
+            this.publishTelemetry(true);
             if (!silent) this.showToast('GPS broadcast paused');
         },
 
-        publishTelemetry() {
+        publishTelemetry(force = false) {
             try {
                 const payload = {
                     unitId: this.activeUnit.id,
@@ -1367,9 +1369,9 @@ function driverConsole() {
                 };
                 localStorage.setItem('cleanTrack_driverTelemetry', JSON.stringify(payload));
 
-                // Persist live GPS telemetry to Laravel Database (throttled to every 2.5s)
+                // Persist live GPS telemetry to Laravel Database (immediate if forced, otherwise every 2s)
                 const nowMs = Date.now();
-                if (!this._lastApiTelemetryMs || nowMs - this._lastApiTelemetryMs >= 2500) {
+                if (force || !this._lastApiTelemetryMs || nowMs - this._lastApiTelemetryMs >= 2000) {
                     this._lastApiTelemetryMs = nowMs;
                     fetch('/api/trucks/' + encodeURIComponent(this.activeUnit.id || this.activeUnit.name) + '/telemetry', {
                         method: 'POST',
@@ -1380,6 +1382,7 @@ function driverConsole() {
                             speed: this.gpsCoords.speed,
                             fill_percent: this.loadPercent,
                             status: this.isBroadcasting ? 'En Route' : 'Standby',
+                            current_location: this.nextStop ? (`En route: ${this.nextStop.checkpoint || 'Brgy. ' + this.nextStop.barangay}`) : 'Standby',
                             next_barangay: this.nextStop ? this.nextStop.barangay : 'Shift Complete'
                         })
                     }).catch(() => {});
@@ -1488,7 +1491,8 @@ function driverConsole() {
                 this.driverMap.setView([focusedMarker.stop.lat, focusedMarker.stop.lng], 15);
                 focusedMarker.marker.openPopup();
                 this.focusedStopId = null;
-            } else {
+            } else if (!this._driverMapFittedOnce) {
+                this._driverMapFittedOnce = true;
                 this.fitRouteBounds();
             }
         },

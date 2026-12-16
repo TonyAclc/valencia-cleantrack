@@ -247,8 +247,8 @@ class CleanTrackApiController extends Controller
         }
 
         $validated = $request->validate([
-            'lat' => ['required', 'numeric', 'between:7.5,8.3'],
-            'lng' => ['required', 'numeric', 'between:124.7,125.5'],
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
             'speed' => ['nullable', 'numeric', 'min:0', 'max:150'],
             'fill_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
             'current_tonnage' => ['nullable', 'numeric', 'min:0', 'max:25'],

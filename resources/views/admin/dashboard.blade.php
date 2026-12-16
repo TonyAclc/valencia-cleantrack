@@ -2195,7 +2195,7 @@
                         this.syncServerState(true);
                         this.syncCitizenTickets(true);
                         this.syncDriverAndBarangayFeeds(true);
-                    }, 12000);
+                    }, 5000);
                     document.addEventListener('visibilitychange', () => {
                         if (!document.hidden) this.syncServerState(false);
                     });
@@ -2209,14 +2209,20 @@
 
                 syncDriverAndBarangayFeeds(notify = false) {
                     try {
-                        // 1. Live Driver GPS Telemetry -> moves matching compactor on Admin Map
+                        // 1. Live Driver GPS Telemetry -> moves matching Barangay truck on Admin Map
                         const rawTel = localStorage.getItem('cleanTrack_driverTelemetry');
                         if (rawTel) {
                             const tel = JSON.parse(rawTel);
-                            const truck = this.trucks.find(t => t.name.toLowerCase() === (tel.unitName || '').toLowerCase());
+                            const truck = this.trucks.find(t =>
+                                (t.code && tel.unitId && t.code.toLowerCase() === tel.unitId.toLowerCase()) ||
+                                (t.name && tel.unitName && t.name.toLowerCase() === tel.unitName.toLowerCase())
+                            );
                             if (truck && tel.lat && tel.lng) {
-                                truck.lat = Number(tel.lat);
-                                truck.lng = Number(tel.lng);
+                                const newLat = Number(tel.lat);
+                                const newLng = Number(tel.lng);
+                                const moved = Math.abs(Number(truck.lat) - newLat) > 0.00001 || Math.abs(Number(truck.lng) - newLng) > 0.00001;
+                                truck.lat = newLat;
+                                truck.lng = newLng;
                                 truck.speed = Number(tel.speed || 0);
                                 if (typeof tel.loadPercent === 'number') truck.fill = tel.loadPercent;
                                 if (tel.nextBarangay) truck.location = 'En route: Brgy. ' + tel.nextBarangay;
@@ -2224,10 +2230,15 @@
                                 if (this.truckMarkers[truck.id]) {
                                     this.truckMarkers[truck.id].setLatLng([truck.lat, truck.lng]);
                                 }
-                                truck.trail.push([truck.lat, truck.lng]);
-                                if (truck.trail.length > 30) truck.trail.shift();
-                                if (this.truckPolylines[truck.id]) {
-                                    this.truckPolylines[truck.id].setLatLngs(truck.trail);
+                                if (moved) {
+                                    truck.trail.push([truck.lat, truck.lng]);
+                                    if (truck.trail.length > 30) truck.trail.shift();
+                                    if (this.truckPolylines[truck.id]) {
+                                        this.truckPolylines[truck.id].setLatLngs(truck.trail);
+                                    }
+                                    if (this.focusedMapBarangaySlug && this.focusedMapBarangaySlug === truck.barangay_slug) {
+                                        this.plotFocusedBarangayPuroks(this.focusedMapBarangaySlug, this.focusedMapBarangayName);
+                                    }
                                 }
                             }
                         }
@@ -2286,14 +2297,21 @@
                         .then(data => {
                             if (!data) return;
 
-                            // 1. Live Trucks GPS Telemetry from Database
+                            // 1. Live Trucks GPS Telemetry from Database (Exact Driver GPS)
                             if (Array.isArray(data.trucks)) {
+                                let focusedTruckMoved = false;
                                 data.trucks.forEach(srv => {
-                                    const truck = this.trucks.find(t => t.name.toLowerCase() === (srv.name || '').toLowerCase());
+                                    const truck = this.trucks.find(t =>
+                                        (t.code && srv.code && t.code.toLowerCase() === srv.code.toLowerCase()) ||
+                                        (t.barangay_slug && srv.barangay_slug && t.barangay_slug.toLowerCase() === srv.barangay_slug.toLowerCase()) ||
+                                        (t.name && srv.name && t.name.toLowerCase() === srv.name.toLowerCase())
+                                    );
                                     if (truck && srv.lat && srv.lng) {
-                                        const moved = Math.abs(truck.lat - Number(srv.lat)) > 0.00005 || Math.abs(truck.lng - Number(srv.lng)) > 0.00005;
-                                        truck.lat = Number(srv.lat);
-                                        truck.lng = Number(srv.lng);
+                                        const newLat = Number(srv.lat);
+                                        const newLng = Number(srv.lng);
+                                        const moved = Math.abs(Number(truck.lat) - newLat) > 0.00001 || Math.abs(Number(truck.lng) - newLng) > 0.00001;
+                                        truck.lat = newLat;
+                                        truck.lng = newLng;
                                         if (typeof srv.speed === 'number') truck.speed = srv.speed;
                                         if (typeof srv.fill_percent === 'number') truck.fill = srv.fill_percent;
                                         if (srv.status) truck.status = srv.status;
@@ -2310,9 +2328,15 @@
                                             if (this.truckPolylines[truck.id]) {
                                                 this.truckPolylines[truck.id].setLatLngs(truck.trail);
                                             }
+                                            if (this.focusedMapBarangaySlug && this.focusedMapBarangaySlug === truck.barangay_slug) {
+                                                focusedTruckMoved = true;
+                                            }
                                         }
                                     }
                                 });
+                                if (focusedTruckMoved) {
+                                    this.plotFocusedBarangayPuroks(this.focusedMapBarangaySlug, this.focusedMapBarangayName);
+                                }
                             }
 
                             // 2. Live Citizen Complaints from Database
