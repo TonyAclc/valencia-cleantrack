@@ -380,12 +380,6 @@
                                     </button>
                                 </div>
 
-                                <!-- Pin Exact Purok on Map (Option 2) -->
-                                <button @click="togglePinEditor()" class="px-2 py-1 rounded-md text-[11px] font-semibold border transition flex items-center gap-1"
-                                        :class="pinEditorOpen ? 'bg-amber-600 text-white border-amber-600' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'">
-                                    <span>📍 Pin Purok</span>
-                                </button>
-
                                 <!-- Recenter -->
                                 <button @click="recenterRadarMap()" class="px-2 py-1 rounded-md text-[11px] font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition flex items-center gap-1">
                                     <i data-lucide="crosshair" class="w-3 h-3 text-slate-500"></i>
@@ -400,23 +394,8 @@
                             </div>
                         </div>
 
-                        <!-- Click-to-Pin Exact Purok Bar -->
-                        <div x-show="pinEditorOpen" x-cloak class="px-4 py-2.5 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="font-bold text-amber-900">📍 Set Exact Purok Pin:</span>
-                                <select x-model="pinningPurokId" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-xs font-semibold text-slate-800 focus:outline-none">
-                                    <option value="">Select a Purok...</option>
-                                    <template x-for="p in purokList" :key="p.id">
-                                        <option :value="p.id" x-text="p.name + ' (' + p.collection_day.slice(0,3) + ')'"></option>
-                                    </template>
-                                </select>
-                                <span x-show="pinningPurokId" class="text-[11px] font-semibold text-amber-800 animate-pulse">Now click the exact real location on the map below!</span>
-                            </div>
-                            <button @click="togglePinEditor()" class="text-[11px] font-bold text-amber-900 hover:underline">Done</button>
-                        </div>
-
                         <!-- Map Canvas -->
-                        <div id="barangay-radar-map" class="w-full z-10" :class="[isMapExpanded ? 'h-[540px]' : 'h-[460px]', pinningPurokId ? 'cursor-crosshair' : '']"></div>
+                        <div id="barangay-radar-map" class="w-full z-10" :class="isMapExpanded ? 'h-[540px]' : 'h-[460px]'"></div>
 
                         <!-- Map Footer Status & Legend -->
                         <div class="p-3 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -688,10 +667,6 @@
 
                                         <!-- Actions -->
                                         <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-                                            <button @click="jumpToPinPurok(purok)" title="Set exact Purok pin on Map"
-                                                    class="px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-amber-50 hover:text-amber-800 text-slate-600 transition">
-                                                📍 Pin
-                                            </button>
                                             <button @click="togglePurokCollected(purok)" 
                                                     class="px-2.5 py-1 rounded-md text-xs font-semibold transition"
                                                     :class="purok.collected ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white'">
@@ -1698,8 +1673,6 @@ function barangayPortal() {
         isMapExpanded: false,
         showPurokPins: true,
         purokPinMode: 'today',
-        pinEditorOpen: false,
-        pinningPurokId: '',
 
         tabTitles: {
             'radar': 'Live Truck Radar',
@@ -2803,12 +2776,6 @@ function barangayPortal() {
 
             // 5. Plot Active (Unresolved) Citizen Report Pins (locked to matching Purok coordinates)
             this.plotComplaintHazardMarkers(true);
-
-            // 6. Click-to-Pin exact Purok coordinates handler
-            _bm.map.on('click', (e) => {
-                if (!this.pinEditorOpen || !this.pinningPurokId) return;
-                this.saveBarangayPurokPin(Number(this.pinningPurokId), e.latlng.lat, e.latlng.lng);
-            });
         },
 
         setPurokPinMode(mode) {
@@ -2816,59 +2783,6 @@ function barangayPortal() {
             const bLat = this.currentBarangay.lat || 7.9068;
             const bLng = this.currentBarangay.lng || 125.0894;
             this.plotPurokMarkers(bLat, bLng, true);
-        },
-
-        jumpToPinPurok(purok) {
-            this.switchTab('radar');
-            this.purokPinMode = 'all';
-            this.pinEditorOpen = true;
-            this.pinningPurokId = String(purok.id);
-            setTimeout(() => {
-                const bLat = this.currentBarangay.lat || 7.9068;
-                const bLng = this.currentBarangay.lng || 125.0894;
-                this.plotPurokMarkers(bLat, bLng, true);
-                if (_bm.map && purok.lat && purok.lng) {
-                    _bm.map.flyTo([Number(purok.lat), Number(purok.lng)], 16, { duration: 0.7 });
-                }
-                this.showToast(`Click the exact real location of ${purok.name} on the map to update its pin.`);
-            }, 250);
-        },
-
-        togglePinEditor() {
-            this.pinEditorOpen = !this.pinEditorOpen;
-            if (!this.pinEditorOpen) {
-                this.pinningPurokId = '';
-            } else if (this.todayPuroks.length > 0 && !this.pinningPurokId) {
-                this.pinningPurokId = String(this.todayPuroks[0].id);
-            }
-        },
-
-        async saveBarangayPurokPin(purokId, lat, lng) {
-            const p = this.purokList.find(item => Number(item.id) === Number(purokId));
-            if (!p) return;
-            const newLat = Number(lat.toFixed(6));
-            const newLng = Number(lng.toFixed(6));
-            try {
-                const res = await fetch('/api/puroks/' + p.id, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify({ lat: newLat, lng: newLng })
-                });
-                const data = await res.json();
-                if (!res.ok) {
-                    this.showToast(data.message || 'Could not save Purok pin.');
-                    return;
-                }
-                p.lat = newLat;
-                p.lng = newLng;
-                const bLat = this.currentBarangay.lat || 7.9068;
-                const bLng = this.currentBarangay.lng || 125.0894;
-                this.plotPurokMarkers(bLat, bLng, true);
-                this.drawRouteLine(this.assignedTruck.lat || bLat, this.assignedTruck.lng || bLng, bLat, bLng);
-                this.showToast(`📍 Saved exact pin for ${p.name} (${newLat}, ${newLng}) — synced to Residents & CENRO!`);
-            } catch (e) {
-                this.showToast('Network error saving Purok coordinates.');
-            }
         },
 
         plotPurokMarkers(bLat, bLng, force = false) {

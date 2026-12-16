@@ -431,9 +431,9 @@
                     
                     <!-- Leaflet Map Container (Col 8) -->
                     <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200/80 overflow-hidden relative shadow-2xs h-[560px] flex flex-col">
-                        <div id="admin-map" class="w-full h-full z-0" :class="pinningPurokId ? 'cursor-crosshair' : ''"></div>
+                        <div id="admin-map" class="w-full h-full z-0"></div>
 
-                        <!-- Focused Barangay Floating Controls (Today Only / All / Pin Purok / Reset) -->
+                        <!-- Focused Barangay Floating Controls (Today Only / All / Open / All 31) -->
                         <div x-show="focusedMapBarangayName" x-cloak
                              class="absolute top-3 right-3 z-10 bg-white/95 backdrop-blur-md px-3 py-2 rounded-xl border border-emerald-200 shadow-md flex flex-col gap-1.5 max-w-[92%] sm:max-w-md text-[11px]">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -453,12 +453,6 @@
                                             class="px-2 py-0.5 rounded-md text-[10px] transition">
                                         All
                                     </button>
-                                    <button @click="toggleAdminPinMode()"
-                                            :class="pinningPurokId ? 'bg-amber-600 text-white font-bold' : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'"
-                                            class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition"
-                                            title="Click a Purok then click its exact spot on the map">
-                                        📍 Pin Purok
-                                    </button>
                                     <a :href="'/admin/barangay/' + focusedMapBarangaySlug"
                                        class="px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition">
                                         Open &rarr;
@@ -469,19 +463,8 @@
                                 </div>
                             </div>
 
-                            <!-- Interactive Click-to-Pin Selector (Option 2) -->
-                            <div x-show="pinModeOpen" x-cloak class="pt-1.5 border-t border-slate-100 flex items-center gap-1.5 flex-wrap">
-                                <select x-model="pinningPurokId" class="flex-1 min-w-[140px] px-2 py-1 rounded-lg bg-amber-50/70 border border-amber-300 text-[11px] font-semibold text-slate-800 focus:outline-none">
-                                    <option value="">Select Purok to reposition...</option>
-                                    <template x-for="p in focusedBarangayPuroksList" :key="p.id">
-                                        <option :value="p.id" x-text="p.purok_name + ' (' + p.collection_day.slice(0,3) + ')'"></option>
-                                    </template>
-                                </select>
-                                <span x-show="pinningPurokId" class="text-[10px] font-bold text-amber-700 animate-pulse">Click exact spot on map!</span>
-                            </div>
-
                             <!-- Clickable Today's Purok Quick Pills -->
-                            <div x-show="focusedTodayPuroksList.length > 0 && !pinModeOpen" class="pt-1 border-t border-slate-100 flex items-center gap-1 flex-wrap">
+                            <div x-show="focusedTodayPuroksList.length > 0" class="pt-1 border-t border-slate-100 flex items-center gap-1 flex-wrap">
                                 <span class="text-[10px] font-semibold text-slate-400 mr-0.5" x-text="todayDay.slice(0,3) + ':'"></span>
                                 <template x-for="p in focusedTodayPuroksList" :key="p.id">
                                     <button @click="focusPurokPin(p)"
@@ -1947,8 +1930,6 @@
                 focusedMapBarangaySlug: '',
                 focusedMapBarangayName: '',
                 adminPurokFilterMode: 'today',
-                pinModeOpen: false,
-                pinningPurokId: '',
 
                 // Form states
                 dispatchForm: {
@@ -2882,12 +2863,6 @@
                     _am.purokGroup = L.layerGroup().addTo(_am.map);
                     _am.hazardGroup = L.layerGroup().addTo(_am.map);
 
-                    // Click-to-Pin exact Purok coordinates handler (Option 2)
-                    _am.map.on('click', (e) => {
-                        if (!this.pinModeOpen || !this.pinningPurokId) return;
-                        this.saveAdminPurokPin(Number(this.pinningPurokId), e.latlng.lat, e.latlng.lng);
-                    });
-
                     // Valencia City Sanitary Landfill (Purok 4, Brgy. Barobo) Marker
                     const landfillIcon = L.divIcon({
                         className: 'custom-landfill-icon',
@@ -3040,42 +3015,6 @@
                     }
                 },
 
-                toggleAdminPinMode() {
-                    this.pinModeOpen = !this.pinModeOpen;
-                    if (!this.pinModeOpen) {
-                        this.pinningPurokId = '';
-                    } else if (this.focusedTodayPuroksList.length > 0 && !this.pinningPurokId) {
-                        this.pinningPurokId = String(this.focusedTodayPuroksList[0].id);
-                    }
-                },
-
-                async saveAdminPurokPin(purokId, lat, lng) {
-                    const p = this.purokSchedules.find(item => Number(item.id) === Number(purokId));
-                    if (!p) return;
-                    const newLat = Number(lat.toFixed(6));
-                    const newLng = Number(lng.toFixed(6));
-                    try {
-                        const res = await fetch('/api/puroks/' + p.id, {
-                            method: 'PATCH',
-                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                            body: JSON.stringify({ lat: newLat, lng: newLng })
-                        });
-                        const data = await res.json();
-                        if (!res.ok) {
-                            this.showToast(data.message || 'Could not update Purok coordinates.');
-                            return;
-                        }
-                        p.lat = newLat;
-                        p.lng = newLng;
-                        this.plotFocusedBarangayPuroks(this.focusedMapBarangaySlug, this.focusedMapBarangayName);
-                        const mk = _am.purokMarkerById[p.id];
-                        if (mk) mk.openPopup();
-                        this.showToast(`📍 Saved exact pin for ${p.purok_name} (${newLat}, ${newLng})`);
-                    } catch (e) {
-                        this.showToast('Network error saving Purok coordinates.');
-                    }
-                },
-
                 focusPurokPin(p) {
                     if (!_am.map || !p) return;
                     if (p.lat && p.lng) {
@@ -3176,8 +3115,6 @@
                     _am.purokMarkerById = {};
                     this.focusedMapBarangaySlug = '';
                     this.focusedMapBarangayName = '';
-                    this.pinModeOpen = false;
-                    this.pinningPurokId = '';
                     this.centerValencia();
                 },
 
