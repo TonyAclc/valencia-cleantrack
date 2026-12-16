@@ -1928,10 +1928,8 @@ function barangayPortal() {
                                 photoPreview: c.photo_url || null,
                                 status: (c.status === 'Received (Under Review)' || !c.status) ? 'Pending' : c.status
                             }));
-                        if (matched.length > 0) {
-                            this.localComplaints = matched;
-                            this.plotComplaintHazardMarkers();
-                        }
+                        this.localComplaints = matched;
+                        this.plotComplaintHazardMarkers();
                     }
 
                     // 2. Live Hauling Requests for this Barangay from Database

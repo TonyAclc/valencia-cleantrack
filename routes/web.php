@@ -34,8 +34,10 @@ Route::get('/driver', [DriverController::class, 'index'])
     ->middleware('role:driver')
     ->name('driver.console');
 
-// Session-Authenticated Staff JSON APIs (protected by role + active status middleware)
+// Session-Aware JSON APIs (Public /api/state scopes private reports strictly by signed-in role & Barangay)
 Route::prefix('api')->group(function () {
+    Route::get('/state', [CleanTrackApiController::class, 'state']);
+
     // Self-service Change Password for all signed-in accounts
     Route::post('/account/password', [CleanTrackApiController::class, 'changeOwnPassword'])
         ->middleware('role:cenro_admin,barangay_lgu,driver');

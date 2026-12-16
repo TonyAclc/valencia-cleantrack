@@ -609,31 +609,15 @@
                     <h3 class="text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5"
                         :class="darkMode ? 'text-amber-400' : 'text-amber-700'">
                         <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse" x-show="openReportsCount > 0"></span>
-                        <span>Incoming Citizen Reports (<span x-text="filteredCitizenReports.length"></span>)</span>
+                        <span x-text="'Brgy. ' + (activeUnit.barangay_name || '') + ' Reports (' + filteredCitizenReports.length + ')'"></span>
                     </h3>
-                    <div class="flex items-center gap-1 text-[10px]">
-                        <button @click="reportScope = 'all'"
-                                class="px-2 py-0.5 rounded-md font-bold transition"
-                                :class="reportScope === 'all' ? 'bg-emerald-600 text-white' : (darkMode ? 'bg-slate-800 text-slate-400' : 'bg-slate-200/80 text-slate-600')">
-                            All City
-                        </button>
-                        <button @click="reportScope = 'route'"
-                                class="px-2 py-0.5 rounded-md font-bold transition"
-                                :class="reportScope === 'route' ? 'bg-emerald-600 text-white' : (darkMode ? 'bg-slate-800 text-slate-400' : 'bg-slate-200/80 text-slate-600')">
-                            My Route
-                        </button>
-                    </div>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600/15 text-emerald-600">Barangay Only</span>
                 </div>
 
                 <template x-if="filteredCitizenReports.length === 0">
                     <div class="rounded-xl p-4 border text-center text-xs"
                          :class="darkMode ? 'bg-slate-800/50 border-slate-800 text-slate-400' : 'bg-white border-slate-200 text-slate-500'">
-                        No citizen incident reports in this view.
-                        <button x-show="reportScope === 'route' && citizenReports.length > 0"
-                                @click="reportScope = 'all'"
-                                class="block mx-auto mt-1.5 text-emerald-600 font-bold underline">
-                            Show all <span x-text="citizenReports.length"></span> city reports
-                        </button>
+                        No citizen reports for Brgy. <strong x-text="activeUnit.barangay_name || 'your barangay'"></strong> right now.
                     </div>
                 </template>
 
@@ -980,8 +964,8 @@ function driverConsole() {
         ],
         hazardLogs: [],
 
-        // 2-Way Dispatch & Incoming Reports
-        reportScope: 'all',
+        // 2-Way Dispatch & Incoming Reports (Strictly Scoped to Driver's Own Barangay)
+        reportScope: 'route',
         citizenReports: [],
         lastKnownReportIds: [],
         hasInitialSynced: false,
@@ -1630,27 +1614,27 @@ function driverConsole() {
         },
 
         get openReportsCount() {
-            return this.citizenReports.filter(r => r.status !== 'Resolved').length;
+            return this.filteredCitizenReports.filter(r => r.status !== 'Resolved').length;
         },
 
         get latestOpenReport() {
-            return this.citizenReports.find(r => r.status !== 'Resolved') || null;
+            return this.filteredCitizenReports.find(r => r.status !== 'Resolved') || null;
         },
 
         isReportForMyUnit(rep) {
             if (!rep) return false;
-            if (rep.assignedTruck && this.activeUnit.name && rep.assignedTruck.toLowerCase() === this.activeUnit.name.toLowerCase()) {
+            const myBrgy = (this.activeUnit.barangay_name || '').trim().toLowerCase();
+            if (myBrgy && rep.barangay && rep.barangay.trim().toLowerCase() === myBrgy) {
                 return true;
             }
-            const myBarangays = (this.activeStops || []).map(s => (s.barangay || '').toLowerCase());
-            return rep.barangay && myBarangays.includes(rep.barangay.toLowerCase());
+            if (rep.assignedTruck && this.activeUnit.name && rep.assignedTruck.trim().toLowerCase() === this.activeUnit.name.trim().toLowerCase()) {
+                return true;
+            }
+            return false;
         },
 
         get filteredCitizenReports() {
-            if (this.reportScope === 'route') {
-                return this.citizenReports.filter(r => this.isReportForMyUnit(r));
-            }
-            return this.citizenReports;
+            return this.citizenReports.filter(r => this.isReportForMyUnit(r));
         },
 
         resolveBarangayCoords(barangayName) {
@@ -1937,15 +1921,15 @@ function driverConsole() {
                             code: t.code,
                             reporter: t.reporter_name || 'Citizen Reporter',
                             phone: t.phone || '',
-                            barangay: t.barangay || 'Poblacion',
-                            address: t.address || t.purok || ('Brgy. ' + (t.barangay || 'Poblacion')),
+                            barangay: t.barangay || '',
+                            address: t.address || t.purok || ('Brgy. ' + (t.barangay || '')),
                             type: t.type || 'Uncollected Waste',
                             notes: t.details || '',
                             photo: t.photo_url || null,
                             assignedTruck: t.assigned_truck || null,
                             timestamp: t.time || 'Just now',
                             status: (t.status === 'Received (Under Review)' || !t.status) ? 'Pending' : t.status
-                        }));
+                        })).filter(r => this.isReportForMyUnit(r));
 
                         if (notifyNew && this.hasInitialSynced) {
                             const brandNew = normalized.filter(r => !this.lastKnownReportIds.includes(r.code));
@@ -1983,15 +1967,15 @@ function driverConsole() {
                                 code: t.code || t.id,
                                 reporter: t.reporter || t.name || 'Citizen Reporter',
                                 phone: t.phone || '',
-                                barangay: t.barangay || 'Poblacion',
-                                address: t.address || ('Brgy. ' + (t.barangay || 'Poblacion')),
+                                barangay: t.barangay || '',
+                                address: t.address || ('Brgy. ' + (t.barangay || '')),
                                 type: t.type || t.title || 'Uncollected Waste',
                                 notes: t.notes || t.details || '',
                                 photo: t.photo || t.photoPreview || null,
                                 assignedTruck: t.assignedTruck || null,
                                 timestamp: t.timestamp || t.date || 'Just now',
                                 status: (t.status === 'Received (Under Review)' || !t.status) ? 'Pending' : t.status
-                            }));
+                            })).filter(r => this.isReportForMyUnit(r));
                             this.lastKnownReportIds = normalized.map(r => r.code);
                             this.citizenReports = normalized;
                             this.hasInitialSynced = true;

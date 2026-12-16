@@ -28,20 +28,78 @@ class CleanTrackApiController extends Controller
 {
     /**
      * Unified live state snapshot for cross-portal polling (Public, Admin, Barangay, Driver).
+     * Strictly isolates private Citizen Reports, Hauling Requests & Violations by signed-in Barangay/Driver.
      */
     public function state(Request $request): JsonResponse
     {
+        $actor = $request->user();
+        $role = $actor?->role;
+
         $barangays = Barangay::orderBy('id')->get();
         $trucks = Truck::orderBy('id')->get();
-        $complaints = Complaint::orderByDesc('created_at')->limit(100)->get();
-        $haulRequests = HaulRequest::orderByDesc('created_at')->limit(60)->get();
         $hazards = DriverHazard::where('status', 'Active')->orderByDesc('created_at')->limit(40)->get();
         $weighbridgeLogs = WeighbridgeLog::orderByDesc('created_at')->limit(50)->get();
         $advisories = Advisory::where('is_active', true)->orderByDesc('created_at')->limit(30)->get();
         $radioMessages = RadioMessage::orderByDesc('created_at')->limit(80)->get();
-        $violations = Violation::orderByDesc('created_at')->limit(50)->get();
         $puroks = PurokSchedule::orderBy('barangay_slug')->orderBy('sort_order')->get();
         $disposalTrips = DisposalTrip::orderByDesc('created_at')->limit(80)->get();
+
+        // Resolve actor's own Barangay name & dedicated truck when role is Barangay LGU or Driver
+        $actorBrgyName = null;
+        $actorTruckName = null;
+        if (in_array($role, ['barangay_lgu', 'driver'], true)) {
+            $actorSlug = $actor->barangay_slug;
+            if (!$actorSlug && $actor->truck_code && str_starts_with($actor->truck_code, 'truck-')) {
+                $actorSlug = substr($actor->truck_code, 6);
+            }
+            $matchedBrgy = $actorSlug ? $barangays->firstWhere('slug', strtolower($actorSlug)) : null;
+            $actorBrgyName = $matchedBrgy?->name;
+            $matchedTruck = $actor->truck_code
+                ? $trucks->firstWhere('code', strtolower($actor->truck_code))
+                : ($actorSlug ? $trucks->firstWhere('barangay_slug', strtolower($actorSlug)) : null);
+            $actorTruckName = $matchedTruck?->name;
+        }
+
+        // Strict per-Barangay isolation for Citizen Reports, Hauling Requests & Violations
+        $complaintsQuery = Complaint::orderByDesc('created_at')->limit(100);
+        $haulQuery = HaulRequest::orderByDesc('created_at')->limit(60);
+        $violationsQuery = Violation::orderByDesc('created_at')->limit(50);
+
+        if (in_array($role, ['barangay_lgu', 'driver'], true) && $actorBrgyName) {
+            $brgyLower = strtolower($actorBrgyName);
+            $truckLower = $actorTruckName ? strtolower($actorTruckName) : null;
+            $complaintsQuery->where(function ($q) use ($brgyLower, $truckLower) {
+                $q->whereRaw('LOWER(barangay) = ?', [$brgyLower]);
+                if ($truckLower) {
+                    $q->orWhereRaw('LOWER(assigned_truck) = ?', [$truckLower]);
+                }
+            });
+            $haulQuery->where(function ($q) use ($brgyLower, $truckLower) {
+                $q->whereRaw('LOWER(barangay) = ?', [$brgyLower]);
+                if ($truckLower) {
+                    $q->orWhereRaw('LOWER(assigned_unit) = ?', [$truckLower]);
+                }
+            });
+            $violationsQuery->whereRaw('LOWER(barangay) = ?', [$brgyLower]);
+        }
+
+        $complaints = $complaintsQuery->get();
+        $haulRequests = $haulQuery->get();
+        $violations = $violationsQuery->get();
+
+        // For unauthenticated public residents, omit private phone/reporter details from /api/state
+        $formattedComplaints = $role === null
+            ? $complaints->map(fn (Complaint $c) => [
+                'id' => $c->code,
+                'code' => $c->code,
+                'barangay' => $c->barangay,
+                'type' => $c->type,
+                'status' => $c->status,
+                'assigned_truck' => $c->assigned_truck,
+                'action_note' => $c->action_note,
+                'time' => $c->created_at?->format('M d, h:i A'),
+            ])->values()
+            : $complaints->map(fn (Complaint $c) => $this->formatComplaint($c))->values();
 
         return response()->json([
             'server_time' => now()->toIso8601String(),
@@ -49,7 +107,7 @@ class CleanTrackApiController extends Controller
             'trucks' => $trucks->map(fn (Truck $t) => $this->formatTruck($t))->values(),
             'purok_schedules' => $puroks->map(fn (PurokSchedule $p) => $this->formatPurok($p))->values(),
             'disposal_trips' => $disposalTrips->map(fn (DisposalTrip $d) => $this->formatDisposalTrip($d))->values(),
-            'complaints' => $complaints->map(fn (Complaint $c) => $this->formatComplaint($c))->values(),
+            'complaints' => $formattedComplaints,
             'haul_requests' => $haulRequests->map(fn (HaulRequest $h) => $this->formatHaulRequest($h))->values(),
             'hazards' => $hazards->map(fn (DriverHazard $z) => $this->formatHazard($z))->values(),
             'weighbridge_logs' => $weighbridgeLogs->map(fn (WeighbridgeLog $w) => $this->formatWeighbridge($w))->values(),
@@ -141,18 +199,26 @@ class CleanTrackApiController extends Controller
             $code = 'VC-' . now()->format('Y') . '-' . random_int(1000, 9999);
         }
 
-        // Auto-assign truck based on Barangay assignment if not specified
+        // Auto-assign to the exact Barangay's dedicated garbage truck (strict per-Barangay routing)
+        $cleanBrgyInput = trim(preg_replace('/^brgy\.?\s*/i', '', (string) $validated['barangay']));
+        $brgy = Barangay::whereRaw('LOWER(name) = ?', [strtolower($cleanBrgyInput)])
+            ->orWhereRaw('LOWER(slug) = ?', [strtolower(Str::slug($cleanBrgyInput))])
+            ->first();
+        $canonicalBarangay = $brgy?->name ?: $cleanBrgyInput;
+
         $assignedTruck = $validated['assigned_truck'] ?? null;
         if (!$assignedTruck) {
-            $brgy = Barangay::whereRaw('LOWER(name) = ?', [strtolower($validated['barangay'])])->first();
-            $assignedTruck = $brgy?->truck_unit ?? 'Pending Dispatch';
+            $dedicatedTruck = $brgy
+                ? Truck::where('barangay_slug', $brgy->slug)->orWhere('code', 'truck-' . $brgy->slug)->first()
+                : null;
+            $assignedTruck = $dedicatedTruck?->name ?? $brgy?->truck_unit ?? 'Pending Dispatch';
         }
 
         $complaint = Complaint::create([
             'code' => $code,
             'reporter_name' => $validated['reporter_name'] ?? $validated['name'] ?? 'Valencia Resident',
             'phone' => $validated['phone'] ?? null,
-            'barangay' => $validated['barangay'],
+            'barangay' => $canonicalBarangay,
             'purok' => $validated['purok'] ?? $validated['address'] ?? 'Main Road / Barangay Proper',
             'address' => $validated['address'] ?? $validated['purok'] ?? null,
             'type' => $validated['type'],
@@ -196,6 +262,23 @@ class CleanTrackApiController extends Controller
 
         if (!$complaint) {
             return response()->json(['message' => 'Ticket not found.'], 404);
+        }
+
+        // Strict Barangay isolation: Barangay LGU & Driver may ONLY update reports belonging to their own Barangay
+        $actor = $request->user();
+        if (in_array($actor?->role, ['barangay_lgu', 'driver'], true)) {
+            $actorSlug = $actor->barangay_slug;
+            if (!$actorSlug && $actor->truck_code && str_starts_with($actor->truck_code, 'truck-')) {
+                $actorSlug = substr($actor->truck_code, 6);
+            }
+            $actorBrgy = $actorSlug ? Barangay::where('slug', strtolower($actorSlug))->first() : null;
+            $actorTruck = $actor->truck_code ? Truck::where('code', strtolower($actor->truck_code))->first() : null;
+
+            $matchesBrgy = $actorBrgy && strtolower(trim($complaint->barangay)) === strtolower(trim($actorBrgy->name));
+            $matchesTruck = $actorTruck && $complaint->assigned_truck && strtolower(trim($complaint->assigned_truck)) === strtolower(trim($actorTruck->name));
+            if (!$matchesBrgy && !$matchesTruck) {
+                return response()->json(['message' => 'Access denied. You can only manage reports for your own Barangay.'], 403);
+            }
         }
 
         $validated = $request->validate([
