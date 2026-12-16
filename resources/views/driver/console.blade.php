@@ -473,6 +473,27 @@
                 </button>
             </div>
 
+            <!-- Active Road Hazard Resume Banner (Shows on Route tab until Driver marks Solved) -->
+            <div x-show="hazardLogs.length > 0" x-cloak x-transition
+                 class="rounded-2xl px-4 py-3 border flex flex-wrap items-center justify-between gap-3"
+                 :class="darkMode ? 'bg-rose-950/40 border-rose-700/70 text-rose-200' : 'bg-rose-50 border-rose-200/90 text-rose-950'">
+                <div class="flex items-center gap-2.5 min-w-0 text-xs">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping shrink-0"></span>
+                    <div class="min-w-0">
+                        <div class="font-bold truncate">
+                            Active Hazard: <span x-text="hazardLogs[0]?.type"></span>
+                        </div>
+                        <div class="text-[11px] opacity-80 truncate"
+                             x-text="(hazardLogs[0]?.note || ('Brgy. ' + (hazardLogs[0]?.barangay || activeUnit.barangay_name))) + ' • Tap once road/issue is clear'"></div>
+                    </div>
+                </div>
+                <button type="button" @click="resolveDriverHazard(hazardLogs[0])"
+                        class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 shadow-xs transition active:scale-95 flex items-center gap-1">
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                    <span>Problem Solved — Resume</span>
+                </button>
+            </div>
+
             <!-- Next Stop Spotlight Card -->
             <template x-if="nextStop">
                 <div class="morph-card rounded-2xl p-4 border-2 shadow-sm space-y-3"
@@ -718,7 +739,11 @@
                                 <div class="text-[11px]" :class="darkMode ? 'text-slate-400' : 'text-slate-500'" x-text="'Brgy. ' + log.barangay + (log.note ? ' — ' + log.note : '')"></div>
                                 <div class="text-[10px] font-mono text-slate-400" x-text="log.time + ' • ' + log.coords"></div>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-500/15 text-rose-500 shrink-0">Sent</span>
+                            <button type="button" @click="resolveDriverHazard(log)"
+                                    class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 transition active:scale-95 flex items-center gap-1">
+                                <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+                                <span>Solved — Resume</span>
+                            </button>
                         </div>
                     </template>
                 </div>
@@ -2239,6 +2264,41 @@ function driverConsole() {
                 this.showToast('Network error sending hazard alert. Check your connection.');
             } finally {
                 this.isSendingHazard = false;
+            }
+        },
+
+        async resolveDriverHazard(log) {
+            if (!log?.id) return;
+            try {
+                const res = await fetch('/api/hazards?code=' + encodeURIComponent(log.id), {
+                    method: 'DELETE',
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    this.showToast(err.message || 'Could not resolve hazard alert.');
+                    return;
+                }
+                this.hazardLogs = this.hazardLogs.filter(h => h.id !== log.id);
+                try {
+                    localStorage.setItem('cleanTrack_driverHazards', JSON.stringify(this.hazardLogs));
+                } catch (e) {}
+
+                const timeStr = new Date().toLocaleTimeString('en-US', {
+                    timeZone: 'Asia/Manila',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                });
+                this.dispatchFeed.unshift({
+                    id: Date.now(),
+                    from: 'driver',
+                    time: timeStr,
+                    text: `✅ RESOLVED: ${log.type} is now cleared — ${this.activeUnit.name} is resuming collection route.`
+                });
+                this.showToast(`✅ ${log.type} resolved — Resuming collection route!`);
+            } catch (e) {
+                this.showToast('Network error resolving hazard alert.');
             }
         },
 

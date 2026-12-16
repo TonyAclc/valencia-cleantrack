@@ -2150,7 +2150,10 @@ function barangayPortal() {
                         );
                         if (this.lastDriverHazardCount > 0 && matchedHz.length > this.lastDriverHazardCount && matchedHz[0]) {
                             this.showToast(`⚠️ Driver Hazard: ${matchedHz[0].type} (${matchedHz[0].driver_name})`);
+                        } else if (this.lastDriverHazardCount > 0 && matchedHz.length < this.lastDriverHazardCount && !this._localClearedHazard) {
+                            this.showToast(`✅ Road hazard resolved — ${this.assignedTruck.name} resuming collection route!`);
                         }
+                        this._localClearedHazard = false;
                         this.lastDriverHazardCount = matchedHz.length;
                         this.driverHazards = matchedHz;
                     }
@@ -2196,23 +2199,25 @@ function barangayPortal() {
 
         dismissDriverHazard(hz) {
             if (!hz?.code) return;
+            this._localClearedHazard = true;
             this.driverHazards = this.driverHazards.filter(h => h.code !== hz.code);
             this.lastDriverHazardCount = this.driverHazards.length;
             fetch('/api/hazards?code=' + encodeURIComponent(hz.code), {
                 method: 'DELETE',
                 headers: { 'Accept': 'application/json' }
             }).catch(() => {});
-            this.showToast(`Cleared driver hazard alert (${hz.type}).`);
+            this.showToast(`Cleared driver hazard alert (${hz.type}) — notified driver!`);
         },
 
         clearBarangayHazards() {
+            this._localClearedHazard = true;
             this.driverHazards = [];
             this.lastDriverHazardCount = 0;
             fetch('/api/hazards', {
                 method: 'DELETE',
                 headers: { 'Accept': 'application/json' }
             }).catch(() => {});
-            this.showToast('All driver road hazard alerts cleared.');
+            this.showToast('All driver road hazard alerts cleared — notified driver!');
         },
 
         get puroksCompletedCount() {

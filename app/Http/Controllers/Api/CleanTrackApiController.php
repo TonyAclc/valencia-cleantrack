@@ -658,7 +658,10 @@ class CleanTrackApiController extends Controller
     }
 
     /**
-     * Clear active road hazards (CENRO Admin: all or by code; Barangay LGU: own Barangay only).
+     * Resolve / clear active road hazards with automatic 2-way Radio confirmation.
+     * - Driver: can resolve hazards belonging to own Barangay/truck ("Problem Solved — Resuming Route").
+     * - Barangay LGU: can clear hazards belonging to own Barangay.
+     * - CENRO Admin: can clear all or any specific hazard.
      */
     public function clearHazards(Request $request): JsonResponse
     {
@@ -666,7 +669,19 @@ class CleanTrackApiController extends Controller
         $code = $request->query('code');
         $query = DriverHazard::where('status', 'Active');
 
-        if ($actor?->role === 'barangay_lgu') {
+        $actorTruck = null;
+        if ($actor?->role === 'driver') {
+            $tCode = $actor->truck_code ?: ($actor->barangay_slug ? 'truck-' . $actor->barangay_slug : null);
+            $actorTruck = $tCode ? Truck::whereRaw('LOWER(code) = ?', [strtolower($tCode)])->first() : null;
+            $brgyName = $actorTruck?->barangay_name ?: ucfirst((string) ($actor->barangay_slug ?: 'poblacion'));
+            $truckName = $actorTruck?->name;
+            $query->where(function ($q) use ($brgyName, $truckName) {
+                $q->whereRaw('LOWER(barangay) = ?', [strtolower($brgyName)]);
+                if ($truckName) {
+                    $q->orWhereRaw('LOWER(unit_name) = ?', [strtolower($truckName)]);
+                }
+            });
+        } elseif ($actor?->role === 'barangay_lgu') {
             $brgy = Barangay::where('slug', strtolower((string) ($actor->barangay_slug ?: 'poblacion')))->first();
             $brgyName = $brgy?->name ?: ucfirst((string) ($actor->barangay_slug ?: 'poblacion'));
             $query->whereRaw('LOWER(barangay) = ?', [strtolower($brgyName)]);
@@ -676,9 +691,44 @@ class CleanTrackApiController extends Controller
             $query->where('code', $code);
         }
 
+        $resolvedRows = (clone $query)->get();
         $query->update(['status' => 'Cleared']);
 
-        return response()->json(['message' => 'Road hazard alert cleared.']);
+        // Broadcast automatic 2-Way Radio "Road Clear / Resuming Route" confirmation
+        foreach ($resolvedRows as $hz) {
+            $matchedTruck = $actorTruck
+                ?: Truck::whereRaw('LOWER(name) = ?', [strtolower((string) $hz->unit_name)])->first();
+            $truckCode = $matchedTruck?->code ?: Str::slug((string) $hz->unit_name);
+
+            if ($actor?->role === 'driver') {
+                $senderRole = 'driver';
+                $senderName = 'Driver ' . trim(preg_replace('/\s*\(.*\)$/', '', (string) ($actor->name ?: $hz->driver_name)));
+                $msgText = '✅ RESOLVED: ' . $hz->type . ' is now cleared — ' . $hz->unit_name . ' is resuming collection route.';
+            } elseif ($actor?->role === 'barangay_lgu') {
+                $senderRole = 'barangay_lgu';
+                $senderName = 'Brgy. ' . $hz->barangay . ' LGU';
+                $msgText = '✅ ROAD CLEAR: Brgy. ' . $hz->barangay . ' LGU cleared "' . $hz->type . '" — safe for ' . $hz->unit_name . ' to proceed.';
+            } else {
+                $senderRole = 'cenro_admin';
+                $senderName = 'CENRO Dispatch (' . ($actor?->name ?? 'Admin') . ')';
+                $msgText = '✅ ROAD CLEAR: CENRO Dispatch cleared "' . $hz->type . '" in Brgy. ' . $hz->barangay . ' — safe to resume route.';
+            }
+
+            RadioMessage::create([
+                'truck_code' => strtolower($truckCode),
+                'truck_name' => $hz->unit_name,
+                'sender_role' => $senderRole,
+                'sender_name' => $senderName,
+                'message' => $msgText,
+            ]);
+        }
+
+        return response()->json([
+            'message' => $actor?->role === 'driver'
+                ? 'Hazard marked solved — resuming collection route!'
+                : 'Road hazard alert cleared.',
+            'cleared_count' => $resolvedRows->count(),
+        ]);
     }
 
     /**
